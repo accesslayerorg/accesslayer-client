@@ -23,6 +23,7 @@ describe('Timezone store and formatting helpers (#1489)', () => {
 		const utcResult = formatDateTime(testTime);
 		expect(utcResult).toContain('Jun 15, 2026');
 		expect(utcResult).toContain('12:00');
+		expect(formatDate(testTime)).toContain('Jun 15, 2026');
 
 		useTimezone.getState().setTimezone('America/New_York', false);
 		const nyResult = formatDateTime(testTime);

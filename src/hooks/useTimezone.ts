@@ -100,7 +100,9 @@ export const useTimezone = create<TimezoneState>((set, get) => {
 					STORAGE_KEY,
 					JSON.stringify({ timezone: newZone, isAuto: false })
 				);
-			} catch {}
+			} catch {
+				// Ignore storage errors
+			}
 
 			if (syncToProfile) {
 				const profileStore = useProfileStore.getState();
@@ -127,7 +129,9 @@ export const useTimezone = create<TimezoneState>((set, get) => {
 					STORAGE_KEY,
 					JSON.stringify({ timezone: browserZone, isAuto: true })
 				);
-			} catch {}
+			} catch {
+				// Ignore storage errors
+			}
 		},
 
 		getEffectiveZone: () => {

@@ -1,5 +1,4 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
-import { Link } from 'react-router';
 import PrefetchLink from '@/components/common/PrefetchLink';
 import { useAccount } from 'wagmi';
 import { useConnectedWallet } from '@/hooks/useWatchlist';

@@ -4,7 +4,6 @@ import {
 	type HeatmapRange,
 	type HeatmapMetric,
 	SHORT_WEEKDAYS,
-	formatHourLabel,
 } from '@/hooks/useActivityHeatmap';
 import { useTimezone } from '@/hooks/useTimezone';
 import { formatNumber, formatCompactNumber } from '@/utils/numberFormat.utils';
