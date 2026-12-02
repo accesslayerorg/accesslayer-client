@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useEffect, useMemo } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { useAccount } from 'wagmi';
 import { useCreatorDetail } from '@/hooks/useCreators';
 import { useWalletHoldings } from '@/hooks/useWallet';
 import { useCreatorPrices } from '@/hooks/useCreatorPrices';
+import { usePerformanceBond } from '@/hooks/usePerformanceBond';
+import { useTopUpPerformanceBondMutation } from '@/hooks/useCreatorContractActions';
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
 import { ProfileTabPillGroup } from '@/components/common/ProfileTabPill';
 import CreatorMetadataForm from '@/components/common/CreatorMetadataForm';
@@ -11,6 +13,7 @@ import AuctionSetupPanel from '@/components/common/AuctionSetupPanel';
 import LaunchPenaltyPanel from '@/components/common/LaunchPenaltyPanel';
 import MaxBuyQuantityPanel from '@/components/common/MaxBuyQuantityPanel';
 import QuorumSettingsPanel from '@/components/common/QuorumSettingsPanel';
+import ContentGatePanel from '@/components/common/ContentGatePanel';
 import GraduatedCurvePanel from '@/components/common/GraduatedCurvePanel';
 import BuyCooldownPanel from '@/components/common/BuyCooldownPanel';
 import DeprecateKeyPanel from '@/components/common/DeprecateKeyPanel';
@@ -34,6 +37,7 @@ import {
 import { useKeyVesting, useKeyVestingClaims } from '@/hooks/useKeyVesting';
 import { useCurveMigrations } from '@/hooks/useCurveMigrations';
 import { useCreatorWhitelist } from '@/hooks/useCreatorWhitelist';
+import { useCreatorOnboardingChecklist } from '@/hooks/useCreatorOnboardingChecklist';
 import { isOwnWallet } from '@/utils/isOwnWallet';
 import {
 	formatDisplayKeyPrice,
@@ -44,8 +48,15 @@ import { useUpdateCreatorProfile } from '@/hooks/useUpdateCreatorProfile';
 
 import { GraduatedCurveMilestoneChart } from '@/components/common/GraduatedCurveMilestoneChart';
 import CreatorRevenuePanel from '@/components/common/CreatorRevenuePanel';
+import DistributeRevenuePanel from '@/components/common/DistributeRevenuePanel';
 import CreatorAnnouncementsPanel from '@/components/common/CreatorAnnouncementsPanel';
+import CreatorEventsPanel from '@/components/events/CreatorEventsPanel';
+import CreatorBroadcastsPanel from '@/components/broadcasts/CreatorBroadcastsPanel';
 import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer';
+import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
+import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
+import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
+import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
@@ -60,6 +71,7 @@ const CARD_CLASS =
 export default function CreatorDashboardPage() {
 	const { id = '' } = useParams<{ id: string }>();
 	const [searchParams, setSearchParams] = useSearchParams();
+	const { hash } = useLocation();
 	const { address } = useAccount();
 
 	const { data: creator, isLoading, isError } = useCreatorDetail(id);
@@ -86,6 +98,7 @@ export default function CreatorDashboardPage() {
 	const {
 		entries: whitelistEntries,
 		isWhitelistEnabled,
+		isLoading: isWhitelistLoading,
 		addAddresses: addWhitelistAddresses,
 		removeAddress: removeWhitelistAddress,
 		disableWhitelist,
@@ -98,6 +111,22 @@ export default function CreatorDashboardPage() {
 	// The vesting schedule is only meaningful to the wallet the allocation is
 	// registered to (#960), so both queries stay disabled for everyone else.
 	const isKeyCreator = isOwnWallet(address, creator?.instructorId);
+
+	// Setup checklist for newly created keys (#1248). Status is derived from the
+	// same query entries the panels below write to, so it updates live.
+	const onboardingChecklist = useCreatorOnboardingChecklist({
+		keyId: id,
+		enabled: isKeyCreator,
+		whitelistEntryCount: whitelistEntries.length,
+		isWhitelistLoading,
+	});
+	const {
+		data: performanceBond,
+		isLoading: isPerformanceBondLoading,
+		isError: isPerformanceBondError,
+		refetch: refetchPerformanceBond,
+	} = usePerformanceBond(isKeyCreator ? id : undefined);
+	const topUpPerformanceBond = useTopUpPerformanceBondMutation(id);
 	const {
 		data: vestingData,
 		vesting,
@@ -157,6 +186,15 @@ export default function CreatorDashboardPage() {
 			{ replace: true }
 		);
 	};
+
+	// Checklist CTAs link to `?tab=…#section`. Client-side navigation doesn't
+	// scroll to a hash by itself, and the target section only exists once its
+	// tab has rendered, so scroll after render (#1248).
+	useEffect(() => {
+		if (!hash || isLoading || !creator) return;
+		const target = document.getElementById(hash.slice(1));
+		target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+	}, [hash, activeTab, isLoading, creator]);
 
 	if (isLoading) {
 		return (
@@ -222,6 +260,15 @@ export default function CreatorDashboardPage() {
 						>
 							Spotlight auction
 						</Link>
+						{isKeyCreator && (
+							<Link
+								to={`/creator/media-kit?key=${encodeURIComponent(id)}`}
+								className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+								data-testid="creator-dashboard-media-kit-link"
+							>
+								Media kit
+							</Link>
+						)}
 					</div>
 				</div>
 
@@ -246,6 +293,13 @@ export default function CreatorDashboardPage() {
 							</div>
 						</div>
 					</div>
+				)}
+
+				{isKeyCreator && (
+					<OnboardingChecklistCard
+						keyId={id}
+						checklist={onboardingChecklist}
+					/>
 				)}
 
 				<ProfileTabPillGroup
@@ -302,6 +356,19 @@ export default function CreatorDashboardPage() {
 							</dl>
 						</section>
 
+						{isKeyCreator && (
+							<PerformanceBondCard
+								bond={performanceBond}
+								isLoading={isPerformanceBondLoading}
+								isError={isPerformanceBondError}
+								isTopUpPending={topUpPerformanceBond.isPending}
+								onRetry={() => void refetchPerformanceBond()}
+								onTopUp={async amountXlm => {
+									await topUpPerformanceBond.mutateAsync(amountXlm);
+								}}
+							/>
+						)}
+
 						<GraduatedCurveMilestoneChart
 							keyId={id}
 							currentSupply={creator.creatorShareSupply ?? 100}
@@ -309,9 +376,12 @@ export default function CreatorDashboardPage() {
 					</div>
 				)}
 
+				{activeTab === 'overview' && <KeyFeeHistoryChart keyId={id} />}
+
 				{activeTab === 'overview' && (
 					<section
 						className={CARD_CLASS}
+						id="dashboard-announcements-section"
 						aria-labelledby="dashboard-announcements-heading"
 						data-testid="dashboard-announcements-section"
 					>
@@ -328,6 +398,46 @@ export default function CreatorDashboardPage() {
 					</section>
 				)}
 
+				{activeTab === 'overview' && (
+					<section
+						className={CARD_CLASS}
+						id="dashboard-events-section"
+						aria-labelledby="dashboard-events-heading"
+						data-testid="dashboard-events-section"
+					>
+						<h2
+							id="dashboard-events-heading"
+							className="mb-1 font-grotesque text-xl font-black tracking-tight"
+						>
+							Holder events
+						</h2>
+						<p className="mb-6 text-sm text-white/50">
+							Create redeemable passes and manage your active events.
+						</p>
+						<CreatorEventsPanel creatorId={id} />
+					</section>
+				)}
+
+				{activeTab === 'overview' && isKeyCreator && (
+					<section
+						className={CARD_CLASS}
+						id="dashboard-broadcasts-section"
+						aria-labelledby="dashboard-broadcasts-heading"
+						data-testid="dashboard-broadcasts-section"
+					>
+						<h2
+							id="dashboard-broadcasts-heading"
+							className="mb-1 font-grotesque text-xl font-black tracking-tight"
+						>
+							Email broadcasts
+						</h2>
+						<p className="mb-6 text-sm text-white/50">
+							Email holders who opted in to hear from you.
+						</p>
+						<CreatorBroadcastsPanel keyId={id} keyName={creator.title} />
+					</section>
+				)}
+
 				{activeTab === 'revenue' && (
 					<div
 						className="space-y-8"
@@ -337,6 +447,16 @@ export default function CreatorDashboardPage() {
 						data-testid="dashboard-revenue-panel"
 					>
 						<CreatorRevenuePanel creatorId={id} wallet={address} />
+
+						{/* Revenue distribution to key holders — creator wallets only */}
+						{isKeyCreator && (
+							<div id="distribute-revenue-section">
+								<DistributeRevenuePanel
+									creatorId={id}
+									wallet={address}
+								/>
+							</div>
+						)}
 					</div>
 				)}
 
@@ -456,6 +576,7 @@ export default function CreatorDashboardPage() {
 						{isKeyCreator && (
 							<section
 								className={CARD_CLASS}
+								id="whitelist-section"
 								data-testid="whitelist-section"
 							>
 								<WhitelistManagementPanel
@@ -475,6 +596,17 @@ export default function CreatorDashboardPage() {
 									}
 								/>
 							</section>
+						)}
+
+						{/* Staking reward pool funding — the target of the "Fund staking pool"
+						    onboarding step (#1248), creator wallets only */}
+						{isKeyCreator && (
+							<div
+								id="staking-pool-section"
+								data-testid="staking-pool-section"
+							>
+								<FundRewardPoolForm keyId={id} />
+							</div>
 						)}
 
 						<section
@@ -543,6 +675,23 @@ export default function CreatorDashboardPage() {
 
 						<section
 							className={CARD_CLASS}
+							data-testid="content-gate-section"
+						>
+							<h2 className="mb-1 font-grotesque text-xl font-black tracking-tight">
+								Content Gate
+							</h2>
+
+							<p className="mb-6 text-sm text-white/50">
+								Choose who can view the gated content attached to this
+								key.
+							</p>
+
+							<ContentGatePanel creatorId={id} wallet={address} />
+						</section>
+
+						<section
+							className={CARD_CLASS}
+							id="graduated-curve-section"
 							data-testid="graduated-curve-section"
 						>
 							<h2 className="mb-1 font-grotesque text-xl font-black tracking-tight">

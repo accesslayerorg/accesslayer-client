@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AccessibleChart from '@/components/common/AccessibleChart';
 import {
 	ResponsiveContainer,
 	LineChart,
@@ -21,6 +22,7 @@ import {
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { formatCompactNumber } from '@/utils/numberFormat.utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { TwapWindow } from '@/hooks/useKeyTwap';
 
 export interface BondingCurveDataPoint {
@@ -185,6 +187,8 @@ const BondingCurveChart: React.FC<BondingCurveChartProps> = ({
 	const [internalTwapWindow, setInternalTwapWindow] = useState<TwapWindow>('24h');
 	const [internalOverlayVisible, setInternalOverlayVisible] = useState<boolean>(true);
 
+	const reducedMotion = useReducedMotion();
+
 	const effectiveTwapWindow = twapWindow ?? internalTwapWindow;
 	const isOverlayVisible =
 		(showTwapOverlay ?? internalOverlayVisible) && twapPriceStroops != null;
@@ -285,8 +289,23 @@ const BondingCurveChart: React.FC<BondingCurveChartProps> = ({
 	const displayHeight = typeof height === 'number' ? `${height}px` : height;
 	const displayWidth = typeof width === 'number' ? `${width}px` : width;
 
+	const curveSummary = `Bonding Curve: Current supply is ${effectiveCurrentSupply ?? 0} keys at ${formatDisplayKeyPrice(effectiveCurrentPriceStroops ?? 0)}. Total data points: ${chartData.length}.`;
+	const tableData = chartData.map(d => ({
+		supply: d.supply,
+		price: formatDisplayKeyPrice(d.priceStroops),
+	}));
+
 	return (
-		<div className={cn('w-full', className)}>
+		<AccessibleChart
+			title="Bonding Curve"
+			summary={curveSummary}
+			tableHeaders={['Supply', 'Price']}
+			tableData={tableData}
+			getRowValues={row => [String(row.supply), String(row.price)]}
+			className={cn('w-full', className)}
+			data-testid="bonding-curve-chart"
+		>
+			<div>
 			{/* TWAP overlay controls (#931) */}
 			{shouldShowTwapControls && (
 				<div
@@ -440,6 +459,7 @@ const BondingCurveChart: React.FC<BondingCurveChartProps> = ({
 							dot={false}
 							activeDot={{ r: 6, fill: '#f59e0b', stroke: '#1e293b', strokeWidth: 2 }}
 							name="Bonding Curve Price"
+							isAnimationActive={!reducedMotion}
 						/>
 						{/* Price floor indicator line (#1152) */}
 						{priceFloorStroops != null && priceFloorStroops > 0 && (
@@ -606,7 +626,8 @@ const BondingCurveChart: React.FC<BondingCurveChartProps> = ({
 					)}
 				</div>
 			)}
-		</div>
+			</div>
+		</AccessibleChart>
 	);
 };
 

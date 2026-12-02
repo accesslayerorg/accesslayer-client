@@ -3,8 +3,11 @@ import { Link } from 'react-router';
 import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import Change24hBadge from '@/components/common/Change24hBadge';
+import ReputationScoreBadge from '@/components/common/ReputationScoreBadge';
 import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToCompareButton from '@/components/common/AddToCompareButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatCreatorHandle } from '@/utils/handleDisplay.utils';
 import {
@@ -12,6 +15,8 @@ import {
 	resolveCreatorKeyPriceStroops,
 } from '@/utils/keyPriceDisplay.utils';
 import { cn } from '@/lib/utils';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 
 export interface DiscoveryKeyCardProps {
 	creator: Course;
@@ -27,9 +32,13 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 	className,
 }) => {
 	const displayName =
-		normalizeCreatorDisplayName(creator.title || creator.name) || 'Unnamed creator';
-	const handle = formatCreatorHandle(creator.socialHandle || creator.instructorId);
+		normalizeCreatorDisplayName(creator.title || creator.name) ||
+		'Unnamed creator';
+	const handle = formatCreatorHandle(
+		creator.socialHandle || creator.instructorId
+	);
 	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
+	const priceStroops = resolveCreatorKeyPriceStroops(creator);
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
@@ -100,6 +109,7 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 							{handle}
 						</p>
 					)}
+					{creator.isVerified && <VerifiedBadge verified className="mt-1.5" />}
 				</div>
 			</div>
 
@@ -109,19 +119,28 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 					Price
 				</span>
 				<div className="flex min-w-0 items-center gap-2">
-					<div className="flex items-center gap-1.5">
-						<img
-							src="/icons/key.svg"
-							alt=""
-							className="size-3.5 opacity-60 invert"
-							aria-hidden="true"
+					<div className="flex min-w-0 flex-col items-start">
+						<div className="flex items-center gap-1.5">
+							<img
+								src="/icons/key.svg"
+								alt=""
+								className="size-3.5 opacity-60 invert"
+								aria-hidden="true"
+							/>
+							<span
+								data-testid="discovery-card-price"
+								className="font-jakarta text-sm font-extrabold text-white"
+							>
+								{priceFormatted}
+							</span>
+						</div>
+						<FiatValue
+							xlmAmount={
+								priceStroops == null
+									? null
+									: priceStroops / STROOPS_PER_XLM
+							}
 						/>
-						<span
-							data-testid="discovery-card-price"
-							className="font-jakarta text-sm font-extrabold text-white"
-						>
-							{priceFormatted}
-						</span>
 					</div>
 					{/* Raised above the full-card link overlay so it stays clickable. */}
 					<AddToBatchButton
@@ -130,6 +149,11 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 						priceStroops={resolveCreatorKeyPriceStroops(creator) ?? 0}
 						currentSupply={creator.creatorShareSupply ?? null}
 						thumbnail={avatarSrc}
+						className="relative z-20 shrink-0"
+					/>
+					<AddToCompareButton
+						keyId={creator.id}
+						keyName={displayName}
 						className="relative z-20 shrink-0"
 					/>
 					<AddToBundleButton
@@ -141,6 +165,11 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 						className="relative z-20 shrink-0 px-2 py-1 text-xs"
 					/>
 				</div>
+			</div>
+
+			{/* Composite reputation score badge (#1143) */}
+			<div className="relative z-20 mt-2 flex justify-end">
+				<ReputationScoreBadge keyId={creator.id} />
 			</div>
 		</article>
 	);

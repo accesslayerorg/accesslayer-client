@@ -4,6 +4,9 @@ import OracleAccessPanel from '@/components/admin/OracleAccessPanel';
 import AclWhitelistPanel from '@/components/admin/AclWhitelistPanel';
 import UpgradeProxyPanel from '@/components/admin/UpgradeProxyPanel';
 import TreasuryPanel from '@/components/admin/TreasuryPanel';
+import TreasuryManagementDashboard from '@/components/admin/TreasuryManagementDashboard';
+import { Link } from 'react-router';
+import FeeChangeAdminPanel from '@/components/admin/FeeChangeAdminPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import { isAdminWallet } from '@/utils/adminAccess';
@@ -31,8 +34,8 @@ export default function AdminDashboardPage() {
 							Access denied
 						</h2>
 						<p className="mt-2 text-sm text-white/60">
-							Your connected wallet is not in the protocol signer set and cannot
-							view or approve multi-sig actions.
+							Your connected wallet is not in the protocol signer set and
+							cannot view or approve multi-sig actions.
 						</p>
 					</div>
 				</div>
@@ -43,19 +46,34 @@ export default function AdminDashboardPage() {
 	return (
 		<main className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12">
 			<div className="mx-auto max-w-5xl space-y-8">
-				<header>
-					<h1 className="font-grotesque text-3xl font-black tracking-tight">
-						Admin dashboard
-					</h1>
-					<p className="mt-2 text-sm text-white/50">
-						Manage protocol integrations and access control.
-					</p>
+				<header className="flex flex-wrap items-start justify-between gap-4">
+					<div>
+						<h1 className="font-grotesque text-3xl font-black tracking-tight">
+							Admin dashboard
+						</h1>
+						<p className="mt-2 text-sm text-white/50">
+							Manage protocol integrations and access control.
+						</p>
+					</div>
+					{isAdmin && (
+						<Link
+							to="/admin/audit"
+							className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-2 text-sm font-semibold text-white/80 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+						>
+							View audit log
+						</Link>
+					)}
 				</header>
 
 				{isAdmin && (
 					<>
 						<SectionErrorBoundary sectionName="treasury">
 							<TreasuryPanel adminAddress={address ?? ''} />
+						</SectionErrorBoundary>
+						<SectionErrorBoundary sectionName="treasury management">
+							<TreasuryManagementDashboard
+								adminAddress={address ?? ''}
+							/>
 						</SectionErrorBoundary>
 						<SectionErrorBoundary sectionName="integration ACL">
 							<AclWhitelistPanel />
@@ -65,6 +83,9 @@ export default function AdminDashboardPage() {
 						</SectionErrorBoundary>
 						<SectionErrorBoundary sectionName="timelock queue">
 							<TimelockQueuePanel isAdmin={isAdmin} />
+						</SectionErrorBoundary>
+						<SectionErrorBoundary sectionName="fee changes">
+							<FeeChangeAdminPanel />
 						</SectionErrorBoundary>
 						<SectionErrorBoundary sectionName="multi-signature administration">
 							<MultiSigAdminPanel isAdmin={isAdmin} />

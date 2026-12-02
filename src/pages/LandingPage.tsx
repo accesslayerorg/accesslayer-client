@@ -21,6 +21,7 @@ import { CreatorCardGridSkeleton } from '@/components/common/CreatorCardSkeleton
 import EmptyState from '@/components/common/EmptyState';
 import HoldingsEmptyState from '@/components/common/HoldingsEmptyState';
 import PortfolioHoldingRow from '@/components/common/PortfolioHoldingRow';
+import GiftReceivedBanner from '@/components/common/GiftReceivedBanner';
 import EmptySearchSuggestions from '@/components/common/EmptySearchSuggestions';
 import SectionDivider from '@/components/common/SectionDivider';
 import { Button } from '@/components/ui/button';
@@ -117,6 +118,8 @@ import { useBatchBuyStore, selectItemCount } from '@/hooks/useBatchBuyStore';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
 import SharePortfolioModal from '@/components/common/SharePortfolioModal';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 
 const FEATURED_CREATOR_FACTS = [
 	{ label: 'Membership', value: 'Collectors Circle' },
@@ -1571,6 +1574,7 @@ function LandingPage() {
 						spacing="default"
 						className="marketplace-card-surface rounded-[2rem] border p-6 shadow-[0_24px_80px_-60px_rgba(8,17,31,0.95)] backdrop-blur-sm md:p-8"
 					>
+						<GiftReceivedBanner className="mb-6" />
 						<div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
 							<div>
 								<p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-amber-300/80">
@@ -1608,6 +1612,15 @@ function LandingPage() {
 									)}
 									{portfolioValueDisplay}
 								</div>
+								<FiatValue
+									xlmAmount={
+										displayedPortfolioValue.totalStroops == null
+											? null
+											: displayedPortfolioValue.totalStroops /
+												STROOPS_PER_XLM
+									}
+									className="mt-1 block text-sm text-white/50"
+								/>
 								<p className="mt-2 text-xs leading-relaxed text-white/55">
 									{portfolioValueHelperText}
 								</p>
@@ -1758,6 +1771,7 @@ function LandingPage() {
 														recipients,
 													});
 												}}
+												onGift={() => {}}
 												isSubmitting={
 													tradeSubmitting ||
 													batchTransferMutation.isPending

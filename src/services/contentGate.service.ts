@@ -1,5 +1,6 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { creatorKeysContractService } from './creatorKeysContract.service';
+import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
 import { NO_CONTENT_GATE, type ContentGateConfig } from '@/types/contentGate';
 import { resolveContentGateType } from '@/utils/contentGate.utils';
 
@@ -21,8 +22,8 @@ function asOptionalNumber(value: unknown): number | null {
 /**
  * Normalises the gate payload into a {@link ContentGateConfig}.
  *
- * A payload without a usable gate type means "no gate" — the content is open
- * until the creator configures otherwise.
+ * A payload without a usable gate type means "no gate" — the content is
+ * open until the creator configures otherwise.
  */
 export function normalizeContentGateConfig(value: unknown): ContentGateConfig {
 	const raw = asRecord(value);
@@ -50,7 +51,7 @@ export function normalizeContentGateConfig(value: unknown): ContentGateConfig {
 class ContentGateService extends BaseApiService {
 	/**
 	 * Current content gate configuration for a key:
-	 * GET /keys/:keyId/gate (#1207).
+	 * GET /keys/:keyId/gate (#1221).
 	 */
 	async getGateConfig(keyId: string): Promise<ContentGateConfig> {
 		try {
@@ -62,7 +63,8 @@ class ContentGateService extends BaseApiService {
 		} catch (error) {
 			const apiError = this.handleError(error);
 			// The endpoint may not be deployed yet; an unconfigured key has no
-			// gate, so the section stays hidden.
+			// gate, so the panel opens on "No Gate" and the key detail page
+			// renders without a gated content section.
 			if (apiError.status === 404) {
 				return { ...NO_CONTENT_GATE };
 			}
@@ -88,17 +90,37 @@ class ContentGateService extends BaseApiService {
 
 export const contentGateService = new ContentGateService();
 
-/** Convenience wrapper for reading a key's content gate configuration. */
+/**
+ * Convenience wrapper for reading a key's content gate configuration.
+ */
 export function fetchContentGateConfig(
 	keyId: string
 ): Promise<ContentGateConfig> {
 	return contentGateService.getGateConfig(keyId);
 }
 
-/** Convenience wrapper for the contract access check. */
+/**
+ * Convenience wrapper for the contract access check (#1207).
+ */
 export function checkContentGateAccess(
 	keyId: string,
 	walletAddress: string
 ): Promise<{ allowed: boolean; reason: string | null }> {
 	return contentGateService.checkAccess(keyId, walletAddress);
+}
+
+/**
+ * Submits the `set_gate` contract call for a key's content gate.
+ */
+export async function setContentGate(
+	keyId: string,
+	config: ContentGateConfig,
+	wallet?: string
+): Promise<{ success: true }> {
+	return submitCreatorContractCall('set_gate', {
+		creatorId: keyId,
+		gateType: config.gateType,
+		thresholdAmount: config.thresholdAmount,
+		wallet,
+	});
 }

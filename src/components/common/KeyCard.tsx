@@ -10,7 +10,11 @@ import {
 	resolveCreatorKeyPriceStroops,
 } from '@/utils/keyPriceDisplay.utils';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
+import IssuerVerificationBadge from '@/components/common/IssuerVerificationBadge';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 import { cn } from '@/lib/utils';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 
 export interface KeyCardProps {
 	creator: Course;
@@ -32,6 +36,7 @@ export const KeyCard: React.FC<KeyCardProps> = ({ creator, className }) => {
 		creator.socialHandle || creator.instructorId
 	);
 	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
+	const priceStroops = resolveCreatorKeyPriceStroops(creator);
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
@@ -84,6 +89,13 @@ export const KeyCard: React.FC<KeyCardProps> = ({ creator, className }) => {
 							{handle}
 						</p>
 					)}
+					{creator.isVerified && (
+						<VerifiedBadge verified className="mt-1.5" />
+					)}
+					<IssuerVerificationBadge
+						wallet={creator.instructorId}
+						className="mt-1.5"
+					/>
 				</div>
 			</div>
 
@@ -98,6 +110,13 @@ export const KeyCard: React.FC<KeyCardProps> = ({ creator, className }) => {
 					>
 						{priceFormatted}
 					</span>
+					<FiatValue
+						xlmAmount={
+							priceStroops == null
+								? null
+								: priceStroops / STROOPS_PER_XLM
+						}
+					/>
 				</div>
 				{creator.category && (
 					<span

@@ -1,8 +1,8 @@
 /**
- * Gate types a creator can configure for a key's gated content (#1207).
+ * Gate types a creator can configure for their key's gated content (#1221).
  *
  * `none` disables the gate entirely; the other three are the access rules the
- * key detail page renders for holders.
+ * `SubscriptionAccessGate` component renders for holders.
  */
 export type ContentGateType = 'none' | 'holder' | 'subscriber' | 'threshold';
 
@@ -17,7 +17,7 @@ export interface ContentGateConfig {
 	thresholdAmount: number | null;
 }
 
-/** A key without a configured gate: all content is open. */
+/** A key without a configured gate: all content is open (#1207). */
 export const NO_CONTENT_GATE: ContentGateConfig = {
 	gateType: 'none',
 	thresholdAmount: null,
