@@ -62,8 +62,8 @@ export function getSignatureErrorMessage(error: unknown): string {
 	}
 
 	const decoded = decodeContractError(error);
-	if (decoded.code !== null) {
-		return decoded.message;
+	if (decoded.rawCode !== null) {
+		return decoded.entry.message;
 	}
 
 	return WALLET_ERROR_COPY.SIGNATURE_FAILED;

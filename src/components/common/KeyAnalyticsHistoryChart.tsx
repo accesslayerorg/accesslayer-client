@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import AccessibleChart, { generateTimeSeriesSummary } from '@/components/common/AccessibleChart';
+import AccessibleChart from '@/components/common/AccessibleChart';
+import { generateTimeSeriesSummary } from '@/utils/accessibleChart.utils';
 import {
 	ResponsiveContainer,
 	LineChart,

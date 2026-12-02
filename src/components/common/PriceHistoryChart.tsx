@@ -15,9 +15,8 @@ import type {
 	PriceHistoryInterval,
 	PriceHistoryPoint,
 } from '@/services/course.service';
-import AccessibleChart, {
-	generateTimeSeriesSummary,
-} from '@/components/common/AccessibleChart';
+import AccessibleChart from '@/components/common/AccessibleChart';
+import { generateTimeSeriesSummary } from '@/utils/accessibleChart.utils';
 import type { GenericDataPoint } from '@/components/common/AccessibleChart';
 
 interface PriceHistoryChartProps {

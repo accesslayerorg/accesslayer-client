@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import AccessibleChart, { generateTimeSeriesSummary } from '@/components/common/AccessibleChart';
+import AccessibleChart from '@/components/common/AccessibleChart';
+import { generateTimeSeriesSummary } from '@/utils/accessibleChart.utils';
 import { AlertCircle, TrendingDown, TrendingUp } from 'lucide-react';
 import {
 	CartesianGrid,

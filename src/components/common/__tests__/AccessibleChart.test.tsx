@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	generateTimeSeriesSummary,
 	type TimeSeriesPoint,
-} from '../AccessibleChart';
+} from '@/utils/accessibleChart.utils';
 
 describe('generateTimeSeriesSummary', () => {
 	it('returns no data message for empty array', () => {

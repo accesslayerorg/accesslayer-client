@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import AccessibleChart, { generateTimeSeriesSummary } from '@/components/common/AccessibleChart';
+import AccessibleChart from '@/components/common/AccessibleChart';
 import {
 	ResponsiveContainer,
 	LineChart,

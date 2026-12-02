@@ -27,10 +27,8 @@ import {
 } from '@/utils/pricePreview.utils';
 import { BUY_QUANTITY_BOUNDS, FEE_BOUNDS } from '@/constants/fees';
 import showToast from '@/utils/toast.util';
-import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
-import { decodeContractError } from '@/lib/contractErrors';
+import { decodeContractError, type DecodedContractError } from '@/lib/contractErrors';
 import TransactionErrorDialog from '@/components/common/TransactionErrorDialog';
-import type { DecodedContractError } from '@/lib/contractErrors';
 import type { KeyConfig } from '@/services/course.service';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
 import HoldingCapIndicator from '@/components/common/HoldingCapIndicator';
@@ -47,6 +45,8 @@ import {
 } from '@/utils/tradeLimit.utils';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
+import PaymentAssetSelect from '@/components/common/PaymentAssetSelect';
+import type { PaymentAsset } from '@/types/paymentAsset.types';
 export interface BuySellTradeParams {
 	creatorId?: string;
 	side: 'buy' | 'sell';
@@ -56,6 +56,9 @@ export interface BuySellTradeParams {
 	minPriceStroops?: number | null;
 	slippageTolerancePercent: number;
 	pricePreview?: FeeBreakdown | null;
+	paymentAsset?: string;
+	maxPay?: number;
+	convertedQuote?: number;
 }
 
 export interface BuySellKeyFlowProps {
@@ -151,7 +154,13 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	>(null);
 	const [confirmationOpen, setConfirmationOpen] = useState(false);
 	const [internalSubmitting, setInternalSubmitting] = useState(false);
-	const [txErrorDecoded, setTxErrorDecoded] = useState<import('@/lib/contractErrors').DecodedContractError | null>(null);
+	const [txErrorDecoded, setTxErrorDecoded] = useState<DecodedContractError | null>(null);
+	const [paymentAssetInfo, setPaymentAssetInfo] = useState<{
+		asset?: PaymentAsset;
+		maxPay?: number;
+		convertedQuote?: number;
+		hasSufficientBalance?: boolean;
+	}>({});
 	const { paused: globalPaused } = useGlobalPause();
 	const isOffline = useOfflineStatus();
 	// Trading is blocked by a platform-wide pause OR a pause on this key (#777).
@@ -369,7 +378,6 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	const impactAcknowledgementKey = `${side}:${parsedAmount}:${currentSupply ?? 0}:${slippageTolerancePercent}`;
 	const impactAcknowledged =
 		acknowledgedImpactKey === impactAcknowledgementKey;
-
 	// Early sell launch penalty
 	const launchPenalty = useMemo(() => {
 		return calculateLaunchPenalty(
@@ -420,6 +428,9 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			minPriceStroops: slippageBounds?.minPriceStroops ?? null,
 			slippageTolerancePercent,
 			pricePreview,
+			paymentAsset: paymentAssetInfo.asset?.code,
+			maxPay: paymentAssetInfo.maxPay,
+			convertedQuote: paymentAssetInfo.convertedQuote,
 		};
 
 		showToast.loading(
@@ -455,7 +466,9 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 
 	let reviewButtonLabel = 'Review Sell Order';
 	if (side === 'buy') {
-		if (isCapLimitReached) {
+		if (paymentAssetInfo.hasSufficientBalance === false) {
+			reviewButtonLabel = `Insufficient ${paymentAssetInfo.asset?.code || 'Asset'} Balance`;
+		} else if (isCapLimitReached) {
 			reviewButtonLabel = 'Holding Cap Reached';
 		} else if (isCapBreached) {
 			reviewButtonLabel = 'Holding Cap Exceeded';
@@ -697,6 +710,15 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				</div>
 			)}
 
+			{/* Payment Asset Selector with Converted Quote & Slippage (#1445) */}
+			{side === 'buy' && totalStroops != null && (
+				<PaymentAssetSelect
+					quoteStroops={totalStroops}
+					slippageTolerancePercent={slippageTolerancePercent}
+					onAssetChange={setPaymentAssetInfo}
+				/>
+			)}
+
 			{/* Slippage Tolerance Selector (0.5%, 1%, 2%, custom) */}
 			{!confirmationOpen && (
 				<div className="border-t border-white/10 pt-3">
@@ -749,7 +771,8 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 						isOffline ||
 						(impactWarningActive && !impactAcknowledged) ||
 						paused ||
-						(side === 'sell' && isFloorActive)
+						(side === 'sell' && isFloorActive) ||
+						(side === 'buy' && paymentAssetInfo.hasSufficientBalance === false)
 					}
 					data-testid="trade-review-button"
 					className={cn(
