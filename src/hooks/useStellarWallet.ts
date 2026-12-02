@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Networks } from '@stellar/stellar-sdk';
 import { useSigner } from '@/hooks/useSigner';
 import { env } from '@/utils/env.utils';
+
+declare global {
+	interface Window {
+		freighter?: { isConnected?: boolean; isAllowed?: boolean };
+		xBullSDK?: unknown;
+		xBull?: unknown;
+		lobstr?: unknown;
+		albedo?: unknown;
+		rabet?: unknown;
+	}
+}
 
 const networkPassphrase =
 	env.VITE_STELLAR_NETWORK === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
@@ -95,25 +106,13 @@ interface WalletDefinition {
 	probe?: (win: Window) => WalletFailureReason | undefined;
 }
 
-interface StellarWalletWindow extends Window {
-	freighter?: {
-		isConnected?: boolean;
-		isAllowed?: boolean;
-	};
-	xBullSDK?: unknown;
-	xBull?: unknown;
-	lobstr?: unknown;
-	albedo?: unknown;
-	rabet?: unknown;
-}
-
 const WALLET_DEFINITIONS: WalletDefinition[] = [
 	{
 		id: 'freighter',
 		name: 'Freighter',
-		isPresent: win => Boolean((win as StellarWalletWindow).freighter),
+		isPresent: win => Boolean(win.freighter),
 		probe: win => {
-			const freighter = (win as StellarWalletWindow).freighter;
+			const freighter = win.freighter;
 			if (!freighter) return undefined;
 			if (freighter.isConnected === false && freighter.isAllowed === false) {
 				return 'locked';
@@ -124,25 +123,22 @@ const WALLET_DEFINITIONS: WalletDefinition[] = [
 	{
 		id: 'xbull',
 		name: 'xBull',
-		isPresent: win => {
-			const walletWin = win as StellarWalletWindow;
-			return Boolean(walletWin.xBullSDK || walletWin.xBull);
-		},
+		isPresent: win => Boolean(win.xBullSDK || win.xBull),
 	},
 	{
 		id: 'lobstr',
 		name: 'Lobstr',
-		isPresent: win => Boolean((win as StellarWalletWindow).lobstr),
+		isPresent: win => Boolean(win.lobstr),
 	},
 	{
 		id: 'albedo',
 		name: 'Albedo',
-		isPresent: win => Boolean((win as StellarWalletWindow).albedo),
+		isPresent: win => Boolean(win.albedo),
 	},
 	{
 		id: 'rabet',
 		name: 'Rabet',
-		isPresent: win => Boolean((win as StellarWalletWindow).rabet),
+		isPresent: win => Boolean(win.rabet),
 	},
 ];
 
@@ -290,7 +286,7 @@ export function useWalletDetection(): WalletDetectionState {
 		return {
 			userAgent: win?.navigator?.userAgent ?? 'unknown',
 			networkPassphrase,
-			appVersion: env.VITE_APP_VERSION ?? 'unknown',
+			appVersion: import.meta.env.MODE ?? 'unknown',
 			extensions,
 			detectedReason,
 			detectedWalletId,

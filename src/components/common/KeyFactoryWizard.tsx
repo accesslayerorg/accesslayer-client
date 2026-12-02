@@ -387,14 +387,14 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 									onChange={() =>
 										onDraftChange({ launchMode: option.value })
 									}
+									className="mt-1 accent-amber-400"
 									data-testid={`key-factory-launch-${option.value}`}
-									className="mt-1"
 								/>
-								<span>
+								<span className="space-y-1">
 									<span className="block text-sm font-bold text-white">
 										{option.label}
 									</span>
-									<span className="mt-1 block text-xs text-white/55">
+									<span className="block text-xs text-white/50">
 										{option.description}
 									</span>
 								</span>
@@ -417,9 +417,7 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 								value={draft.auctionPriceXlm}
 								disabled={isDeploying}
 								placeholder="5.00"
-								aria-invalid={
-									errorFor('auctionPriceXlm') ? 'true' : undefined
-								}
+								aria-invalid={errorFor('auctionPriceXlm') ? 'true' : undefined}
 								onChange={event =>
 									onDraftChange({ auctionPriceXlm: event.target.value })
 								}
@@ -465,18 +463,12 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 										? `Auction at ${draft.auctionPriceXlm || '—'} XLM`
 										: 'Direct launch',
 							},
-							{
-								label: 'Max supply',
-								value: draft.maxSupply || '—',
-							},
+							{ label: 'Max supply', value: draft.maxSupply || '—' },
 							{
 								label: 'Whitelisted wallets',
 								value: String(whitelist.addresses.length),
 							},
-							{
-								label: 'Deployer',
-								value: deployer || '—',
-							},
+							{ label: 'Deployer', value: deployer || '—' },
 						].map(row => (
 							<div
 								key={row.label}
@@ -514,9 +506,7 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 									aria-hidden="true"
 								/>
 							)}
-							<span>
-								{DEPLOYMENT_STATUS_COPY[deploymentStatus]}
-							</span>
+							<span>{DEPLOYMENT_STATUS_COPY[deploymentStatus]}</span>
 							{transactionHash && (
 								<span
 									className="font-mono text-xs text-white/50"
@@ -530,7 +520,6 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 				</div>
 			)}
 
-			{/* Wizard navigation */}
 			<div className="mt-8 flex flex-wrap items-center gap-3">
 				<Button
 					type="button"
@@ -542,15 +531,12 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 				>
 					Back
 				</Button>
-
 				<Button
 					type="button"
 					className="rounded-xl"
 					onClick={handleNext}
 					disabled={isDeploying}
-					data-testid={
-						isLastStep ? 'key-factory-deploy' : 'key-factory-next'
-					}
+					data-testid={isLastStep ? 'key-factory-deploy' : 'key-factory-next'}
 				>
 					{isLastStep ? (
 						<>
@@ -567,3 +553,4 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 };
 
 export default KeyFactoryWizard;
+	

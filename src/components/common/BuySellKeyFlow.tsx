@@ -47,6 +47,8 @@ import { UnavailableAction } from '@/components/ui/unavailable-action';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import PaymentAssetSelect from '@/components/common/PaymentAssetSelect';
 import type { PaymentAsset } from '@/types/paymentAsset.types';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 export interface BuySellTradeParams {
 	creatorId?: string;
 	side: 'buy' | 'sell';
@@ -378,6 +380,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	const impactAcknowledgementKey = `${side}:${parsedAmount}:${currentSupply ?? 0}:${slippageTolerancePercent}`;
 	const impactAcknowledged =
 		acknowledgedImpactKey === impactAcknowledgementKey;
+
 	// Early sell launch penalty
 	const launchPenalty = useMemo(() => {
 		return calculateLaunchPenalty(
@@ -690,6 +693,10 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 							{formatDisplayKeyPrice(totalStroops)}
 						</span>
 					</div>
+					<FiatValue
+						xlmAmount={totalStroops / STROOPS_PER_XLM}
+						className="block text-right text-amber-300/70"
+					/>
 					{slippageBounds && (
 						<div className="flex items-center justify-between border-t border-white/5 pt-1.5 text-[11px]">
 							<span className="text-white/50">

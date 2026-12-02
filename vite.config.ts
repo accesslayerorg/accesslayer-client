@@ -20,6 +20,7 @@ export default defineConfig({
 			manifest: false,
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,ico,png,svg,avif,woff2}'],
+				maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
 				runtimeCaching: [
 					{
 						urlPattern: ({ url, request }) => {
