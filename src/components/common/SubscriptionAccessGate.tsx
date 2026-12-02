@@ -3,19 +3,33 @@ import { useWalletHoldings } from '@/hooks/useWallet';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import { Button } from '@/components/ui/button';
 import { formatDistanceToNow } from 'date-fns';
+import type { ContentGateType } from '@/types/contentGate';
+import { getContentGateRequirementLabel } from '@/utils/contentGate.utils';
+
+/**
+ * The gate types the holder-facing gate can enforce. The creator-facing
+ * configuration adds a "none" type, which disables the gate entirely (#1207).
+ */
+export type GateType = Exclude<ContentGateType, 'none'>;
 
 interface SubscriptionAccessGateProps {
 	creatorId: string;
+	gateType?: GateType;
 	minimumHolding?: number;
 	children: ReactNode;
 	onBuyClick?: () => void;
+	onSubscribeClick?: () => void;
+	hasGate?: boolean;
 }
 
 export default function SubscriptionAccessGate({
 	creatorId,
+	gateType = 'holder',
 	minimumHolding = 1,
 	children,
 	onBuyClick,
+	onSubscribeClick,
+	hasGate = true,
 }: SubscriptionAccessGateProps) {
 	const profile = useProfileStore(state => state.profile);
 	const userAddress = profile?.id;
@@ -24,24 +38,44 @@ export default function SubscriptionAccessGate({
 		userAddress ?? ''
 	);
 
+	if (!hasGate) {
+		return <>{children}</>;
+	}
+
 	const userPosition = holdings.find(h => h.creatorId === creatorId);
 	const quantity = userPosition?.quantity ?? 0;
 	const isUnlocked = quantity >= minimumHolding;
+
+	const requirementLabel = getContentGateRequirementLabel({
+		gateType,
+		thresholdAmount: gateType === 'threshold' ? minimumHolding : null,
+	});
+
+	const handleCtaClick =
+		gateType === 'subscriber'
+			? (onSubscribeClick ?? onBuyClick)
+			: (onBuyClick ?? onSubscribeClick);
 
 	// Mock expiry countdown for now (e.g. 30 days from last buy, defaulting to 30 days from now if not present)
 	const expiryDate = userPosition?.last_buy_timestamp
 		? new Date(
 				new Date(userPosition.last_buy_timestamp).getTime() +
 					30 * 24 * 60 * 60 * 1000
-		  )
+			)
 		: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
 	if (!userAddress) {
 		return (
-			<div className="rounded-2xl border border-white/10 bg-[#06111f] p-8 text-center" data-testid="subscription-gate-unconnected">
-				<h3 className="mb-2 text-xl font-bold text-white">Wallet Not Connected</h3>
+			<div
+				className="rounded-2xl border border-white/10 bg-[#06111f] p-8 text-center"
+				data-testid="subscription-gate-unconnected"
+			>
+				<h3 className="mb-2 text-xl font-bold text-white">
+					Wallet Not Connected
+				</h3>
 				<p className="mb-4 text-white/70">
-					Connect your wallet to verify your key holdings and access this content.
+					Connect your wallet to verify your key holdings and access this
+					content.
 				</p>
 			</div>
 		);
@@ -49,7 +83,10 @@ export default function SubscriptionAccessGate({
 
 	if (isLoading) {
 		return (
-			<div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-white/50 animate-pulse" data-testid="subscription-gate-loading">
+			<div
+				className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-white/50 animate-pulse"
+				data-testid="subscription-gate-loading"
+			>
 				Checking subscription status...
 			</div>
 		);
@@ -57,13 +94,17 @@ export default function SubscriptionAccessGate({
 
 	if (!isUnlocked) {
 		return (
-			<div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-8 text-center" data-testid="subscription-gate-locked">
+			<div
+				className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-8 text-center"
+				data-testid="subscription-gate-locked"
+			>
 				<div className="mb-4 text-rose-400">
 					<svg
 						className="mx-auto h-12 w-12"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
+						aria-hidden="true"
 					>
 						<path
 							strokeLinecap="round"
@@ -73,31 +114,55 @@ export default function SubscriptionAccessGate({
 						/>
 					</svg>
 				</div>
-				<h3 className="mb-2 text-xl font-bold text-white">Content Locked</h3>
-				<p className="mb-6 text-white/70">
-					You need at least {minimumHolding} key{minimumHolding === 1 ? '' : 's'}{' '}
-					to access this creator's gated content. You currently hold {quantity}.
+				<h3 className="mb-2 text-xl font-bold text-white">
+					Content Locked
+				</h3>
+				<p
+					className="mb-2 text-sm font-semibold uppercase tracking-wider text-rose-300"
+					data-testid="subscription-gate-requirement"
+				>
+					{requirementLabel}
 				</p>
-				                {onBuyClick && (
-                    <>
-                        <div className="mb-3 flex items-center justify-center gap-3 text-sm text-white/70">
-                            <label htmlFor="subscription-duration">Duration</label>
-                            <select
-                                id="subscription-duration"
-                                value={durationDays}
-                                onChange={event => setDurationDays(Number(event.target.value))}
-                                className="rounded border border-white/10 bg-slate-900 px-2 py-1 text-white"
-                            >
-                                <option value={7}>7 days</option>
-                                <option value={30}>30 days</option>
-                                <option value={90}>90 days</option>
-                            </select>
-                        </div>
-                        <Button onClick={onBuyClick} variant="default" className="font-bold">
-                            Subscribe for {durationDays} days
-                        </Button>
-                    </>
-                )}
+				<p className="mb-6 text-white/70">
+					{gateType === 'subscriber'
+						? "An active subscription is required to access this creator's gated content."
+						: `You need at least ${minimumHolding} ${
+								gateType === 'threshold' ? 'token' : 'key'
+							}${minimumHolding === 1 ? '' : 's'} to access this creator's gated content.`}{' '}
+					You currently hold {quantity}.
+				</p>
+				{handleCtaClick && (
+					<>
+						{gateType === 'subscriber' && (
+							<div className="mb-3 flex items-center justify-center gap-3 text-sm text-white/70">
+								<label htmlFor="subscription-duration">Duration</label>
+								<select
+									id="subscription-duration"
+									value={durationDays}
+									onChange={event =>
+										setDurationDays(Number(event.target.value))
+									}
+									className="rounded border border-white/10 bg-slate-900 px-2 py-1 text-white"
+								>
+									<option value={7}>7 days</option>
+									<option value={30}>30 days</option>
+									<option value={90}>90 days</option>
+								</select>
+							</div>
+						)}
+						<Button
+							type="button"
+							onClick={handleCtaClick}
+							variant="default"
+							className="font-bold"
+							data-testid="subscription-gate-cta"
+						>
+							{gateType === 'subscriber'
+								? `Subscribe for ${durationDays} days`
+								: 'Buy Key'}
+						</Button>
+					</>
+				)}
 			</div>
 		);
 	}
@@ -112,6 +177,7 @@ export default function SubscriptionAccessGate({
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
+							aria-hidden="true"
 						>
 							<path
 								strokeLinecap="round"
@@ -122,7 +188,9 @@ export default function SubscriptionAccessGate({
 						</svg>
 					</div>
 					<div>
-						<h4 className="font-bold text-emerald-400">Active Subscription</h4>
+						<h4 className="font-bold text-emerald-400">
+							Active Subscription
+						</h4>
 						<p className="text-xs text-emerald-400/80">
 							You hold {quantity} key{quantity === 1 ? '' : 's'}
 						</p>
@@ -134,7 +202,9 @@ export default function SubscriptionAccessGate({
 							Expires
 						</p>
 						<p className="font-mono text-sm font-semibold text-emerald-400">
-							{formatDistanceToNow(expiryDate, { addSuffix: true })}
+							{formatDistanceToNow(expiryDate, {
+								addSuffix: true,
+							})}
 						</p>
 					</div>
 				)}

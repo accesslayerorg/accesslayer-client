@@ -47,8 +47,7 @@ export const queryKeys = {
 			['creators', creatorId, 'spotlight-bids'] as const,
 		announcements: (creatorId: string) =>
 			['creators', creatorId, 'announcements'] as const,
-		tips: (creatorId: string) =>
-			['creators', creatorId, 'tips'] as const,
+		tips: (creatorId: string) => ['creators', creatorId, 'tips'] as const,
 		uniqueTraders: (creatorId: string) =>
 			['creators', creatorId, 'unique-traders'] as const,
 		curveConfig: (creatorId: string) =>
@@ -59,6 +58,12 @@ export const queryKeys = {
 			['creators', creatorId, 'buyback'] as const,
 		keyConfig: (creatorId: string) =>
 			['creators', creatorId, 'key-config'] as const,
+		gateConfig: (creatorId: string) =>
+			['creators', creatorId, 'gate-config'] as const,
+		// Wallet-scoped access check (#1207): connecting or disconnecting a
+		// wallet resolves a different key and reruns the `check_access` read.
+		contentGateAccess: (creatorId: string, walletAddress: string) =>
+			['creators', creatorId, 'gate-access', walletAddress] as const,
 		vesting: (creatorId: string) =>
 			['creators', creatorId, 'vesting'] as const,
 		vestingClaims: (creatorId: string, wallet: string) =>
@@ -109,7 +114,8 @@ export const queryKeys = {
 			['wallet', address, 'stakingPositions'] as const,
 		xlmBalance: (address: string) =>
 			['wallet', address, 'xlmBalance'] as const,
-		feeDiscount: (address: string) => ['wallet', address, 'fee-discount'] as const,
+		feeDiscount: (address: string) =>
+			['wallet', address, 'fee-discount'] as const,
 	},
 	lp: {
 		all: () => ['lp'] as const,
