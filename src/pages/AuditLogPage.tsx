@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAuditLog } from '../hooks/useAuditLog';
 import { useAdminRole } from '../hooks/useAdminRole';
 import { redactSecrets } from '../utils/auditRedaction.utils';
@@ -14,7 +14,6 @@ export interface AuditLogEntry {
   after?: Record<string, unknown> | null;
   payload?: Record<string, unknown> | null;
 }
-
 
 function formatJson(value: unknown): string {
   try {
@@ -39,7 +38,7 @@ function toCsvValue(value: unknown): string {
 
 const CSV_ROW_LIMIT = 5000;
 
-export default function AuditLogPage(): JSX.Element {
+export default function AuditLogPage(): React.JSX.Element | null {
   const navigate = useNavigate();
   const { isAdminWallet, loading: roleLoading } = useAdminRole();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,17 +67,15 @@ export default function AuditLogPage(): JSX.Element {
     };
   }, []);
 
-  const filters = useMemo(
-    () => ({
-      actor: actor || undefined,
-      action: action || undefined,
-      from: from || undefined,
-      to: to || undefined,
-    }),
-    [actor, action, from, to],
-  );
-
-  const { entries, loading, error, hasMore, loadMore, refetch } = useAuditLog(filters);
+  const {
+    entries,
+    isLoading: loading,
+    isError: error,
+    hasNextPage: hasMore,
+    fetchNextPage: loadMore,
+    isFetchingNextPage: loadingMore,
+    refetch,
+  } = useAuditLog();
 
   const updateFilter = useCallback(
     (key: string, value: string) => {
@@ -227,7 +224,7 @@ export default function AuditLogPage(): JSX.Element {
       {error && (
         <div className="audit-log-error" role="alert">
           Failed to load audit log.{' '}
-          <button type="button" onClick={refetch}>
+          <button type="button" onClick={() => void refetch()}>
             Retry
           </button>
         </div>
@@ -308,8 +305,13 @@ export default function AuditLogPage(): JSX.Element {
 
       {hasMore && (
         <div className="audit-log-load-more">
-          <button type="button" onClick={loadMore} disabled={loading} data-testid="audit-log-load-more">
-            {loading ? 'Loading…' : 'Load more'}
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore || loading}
+            data-testid="audit-log-load-more"
+          >
+            {loadingMore ? 'Loading…' : 'Load more'}
           </button>
         </div>
       )}
@@ -317,7 +319,7 @@ export default function AuditLogPage(): JSX.Element {
   );
 }
 
-function AuditLogSkeleton(): JSX.Element {
+function AuditLogSkeleton(): React.JSX.Element {
   return (
     <div className="audit-log-skeleton" data-testid="audit-log-skeleton" aria-busy="true">
       {Array.from({ length: 6 }).map((_, index) => (

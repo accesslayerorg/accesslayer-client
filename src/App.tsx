@@ -32,7 +32,7 @@ function App() {
 	const reducedMotion = useReducedMotion();
 	const motionOverride = useMotionOverrideStore(state => state.override);
 	const { address } = useWallet();
-	const { removeSubscription } = usePushSubscription();
+	const { disable: removeSubscription } = usePushSubscription();
 
 	// Remove the backend push subscription when the wallet signs out (#1413)
 	useEffect(() => {
