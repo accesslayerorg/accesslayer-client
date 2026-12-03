@@ -1,9 +1,8 @@
-﻿import { Navigate, Outlet } from 'react-router';
-import { useAuth } from '../../hooks/useAuth'; // ADJUST: must expose the user's role
+import { Navigate, Outlet } from 'react-router';
+import { authService } from '@/services/auth.service';
 
 export default function RequireAdmin() {
-  const { user, isLoading } = useAuth();
-  if (isLoading) return null;
-  if (user?.role !== 'admin') return <Navigate to="/" replace />;
-  return <Outlet />;
+	const user = authService.getUser();
+	if (!user) return <Navigate to="/" replace />;
+	return <Outlet />;
 }
