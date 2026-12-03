@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import React from 'react';
@@ -45,10 +46,15 @@ const baseHookReturn = {
 };
 
 function renderPage() {
+	const queryClient = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
 	return render(
-		<MemoryRouter initialEntries={['/discovery']}>
-			<DiscoveryPage />
-		</MemoryRouter>
+		<QueryClientProvider client={queryClient}>
+			<MemoryRouter initialEntries={['/discovery']}>
+				<DiscoveryPage />
+			</MemoryRouter>
+		</QueryClientProvider>
 	);
 }
 
@@ -69,6 +75,20 @@ describe('DiscoveryPage (#937)', () => {
 		expect(screen.getByTestId('discovery-poll-status')).toHaveTextContent(
 			'Data refreshes every 60s'
 		);
+	});
+
+	it('renders the real bundle discovery section with stub marketplace bundles', async () => {
+		renderPage();
+
+		expect(
+			screen.getByTestId('bundle-discovery-section')
+		).toBeInTheDocument();
+		expect(
+			await screen.findByText('Art Collector Starter')
+		).toBeInTheDocument();
+		expect(
+			screen.getAllByTestId('bundle-discovery-item').length
+		).toBeGreaterThan(0);
 	});
 
 	it('shows loading skeletons while initial data is fetching', () => {

@@ -12,8 +12,11 @@ import {
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyDiscovery } from '@/hooks/useKeyDiscovery';
-import { useDiscoveryAdvancedSearch } from '@/hooks/useDiscoveryAdvancedSearch';
-import { useSavedViews } from '@/hooks/useSavedViews';
+import {
+	useDiscoveryAdvancedSearch,
+	useSavedViews,
+	type SavedViewSort,
+} from '@/hooks/useDiscoveryAdvancedSearch';
 import AdvancedSearchDrawer from '@/components/common/AdvancedSearchDrawer';
 import ActiveDiscoveryFilterChips from '@/components/common/ActiveDiscoveryFilterChips';
 import SavedViewsMenu from '@/components/common/SavedViewsMenu';
@@ -62,22 +65,22 @@ export default function DiscoveryPage() {
 	);
 	const activeFilterCount = countActiveDiscoveryFilters(filters);
 
+	const savedViewSort = useMemo<SavedViewSort>(
+		() => ({ field: 'featured', direction: 'desc' }),
+		[]
+	);
 	const {
 		views: savedViews,
-		saveView,
-		renameView,
-		deleteView,
-	} = useSavedViews();
-	const [appliedViewId, setAppliedViewId] = useState<string | null>(null);
-	const [appliedViewSnapshot, setAppliedViewSnapshot] = useState<string | null>(
-		null
-	);
-	const currentFiltersSnapshot = useMemo(
-		() => JSON.stringify(filters),
-		[filters]
-	);
-	const isViewModified =
-		appliedViewId !== null && appliedViewSnapshot !== currentFiltersSnapshot;
+		save: saveView,
+		apply: applyView,
+		rename: renameView,
+		delete: deleteView,
+		appliedView,
+		isModified: isViewModified,
+	} = useSavedViews({
+		currentFilters: filters,
+		currentSort: savedViewSort,
+	});
 
 	const {
 		trendingKeys: discoveredTrendingKeys,
@@ -111,22 +114,16 @@ export default function DiscoveryPage() {
 	};
 
 	const applySavedView = (viewId: string) => {
-		const view = savedViews.find(candidate => candidate.id === viewId);
+		const view = applyView(viewId);
 		if (!view) return;
 		setSearchParams(previous =>
 			discoveryFiltersToSearchParams(view.filters, previous)
 		);
-		setAppliedViewId(view.id);
-		setAppliedViewSnapshot(JSON.stringify(view.filters));
 	};
 
 	const saveCurrentView = (name: string) => {
-		const created = saveView({ name, filters });
-		if (created) {
-			setAppliedViewId(created.id);
-			setAppliedViewSnapshot(currentFiltersSnapshot);
-		}
-		return created;
+		const result = saveView(name);
+		return result.ok ? result.view : null;
 	};
 
 	const renameSavedView = (viewId: string, name: string) => {
@@ -135,10 +132,6 @@ export default function DiscoveryPage() {
 
 	const deleteSavedView = (viewId: string) => {
 		deleteView(viewId);
-		if (appliedViewId === viewId) {
-			setAppliedViewId(null);
-			setAppliedViewSnapshot(null);
-		}
 	};
 
 	const removeFilter = (params: readonly string[]) => {
@@ -235,7 +228,7 @@ export default function DiscoveryPage() {
 
 						<SavedViewsMenu
 							views={savedViews}
-							activeViewId={appliedViewId}
+							activeViewId={appliedView?.id ?? null}
 							isModified={isViewModified}
 							onApply={applySavedView}
 							onSave={saveCurrentView}
