@@ -83,7 +83,7 @@ export function CurveParametersPanel({
 		parsedIntercept >= 0 &&
 		validationError === null;
 
-	const _impactPreview = useMemo(() => {
+	const impactPreview = useMemo(() => {
 		if (!isValid || parsedSlope === null || parsedIntercept === null) {
 			return null;
 		}

@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Rocket } from 'lucide-react';
+import WhitelistUploadInput from '@/components/common/WhitelistUploadInput';
+import { formatXlmPrice } from '@/utils/numberFormat.utils';
+import { truncateTxHash } from '@/constants/stellar';
 import { Button } from '@/components/ui/button';
 import Stepper from '@/components/common/Stepper';
 import KeyFactoryCurvePreview from '@/components/common/KeyFactoryCurvePreview';
@@ -34,6 +37,13 @@ export interface KeyFactoryWizardProps {
 	className?: string;
 }
 
+const DEPLOYMENT_STATUS_COPY: Record<KeyDeploymentStatus, string> = {
+	submitted: 'Deployment submitted. Waiting for the factory contract…',
+	pending: 'Deployment pending on-chain…',
+	confirmed: 'Deployment confirmed. Opening your new key…',
+	failed: 'Deployment failed. No key was created.',
+};
+
 const fieldClass =
 	'w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/30 outline-none transition-colors focus:border-amber-400/40 focus:ring-[3px] focus:ring-amber-400/20 disabled:opacity-50';
 
@@ -47,12 +57,12 @@ const fieldClass =
  * deployment redirects to the new key's detail page.
  */
 export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
-	deployer: _deployer,
+	deployer,
 	draft,
 	onDraftChange,
 	isDeploying = false,
 	deploymentStatus = null,
-	transactionHash: _transactionHash = null,
+	transactionHash = null,
 	deployedKeyId = null,
 	onDeploy,
 	className,
@@ -63,8 +73,8 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 
 	const step = KEY_FACTORY_STEPS[stepIndex];
 	const validation = validateKeyFactoryStep(step.value, draft);
-	const _draftValidation = validateKeyFactoryDraft(draft);
-	const _whitelist = useMemo(
+	const draftValidation = validateKeyFactoryDraft(draft);
+	const whitelist = useMemo(
 		() => parseWhitelistInput(draft.whitelistInput),
 		[draft.whitelistInput]
 	);
@@ -73,10 +83,10 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 		showErrors ? validation.errors[field] : undefined;
 
 	const isLastStep = stepIndex === KEY_FACTORY_STEPS.length - 1;
-	const _isDeploymentSettled =
+	const isDeploymentSettled =
 		deploymentStatus === 'confirmed' || deploymentStatus === 'failed';
 
-	const _handleNext = () => {
+	const handleNext = () => {
 		if (!validation.isValid) {
 			setShowErrors(true);
 			return;
@@ -89,7 +99,7 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 		setStepIndex(index => Math.min(index + 1, KEY_FACTORY_STEPS.length - 1));
 	};
 
-	const _handleBack = () => {
+	const handleBack = () => {
 		setShowErrors(false);
 		setStepIndex(index => Math.max(index - 1, 0));
 	};

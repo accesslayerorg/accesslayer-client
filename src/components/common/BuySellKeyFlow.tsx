@@ -151,7 +151,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	const [touched, setTouched] = useState(false);
 	const [slippageTolerancePercent, setSlippageTolerancePercent] =
 		useSlippageTolerancePreference();
-	const [_acknowledgedImpactKey, setAcknowledgedImpactKey] = useState<
+	const [acknowledgedImpactKey, setAcknowledgedImpactKey] = useState<
 		string | null
 	>(null);
 	const [confirmationOpen, setConfirmationOpen] = useState(false);
