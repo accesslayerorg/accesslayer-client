@@ -28,8 +28,6 @@ export interface UsePushSubscriptionResult extends PushSubscriptionState {
   enable: (preferences?: PushEventPreferences) => Promise<void>;
   /** Unsubscribe and remove the subscription from the backend. */
   disable: () => Promise<void>;
-  /** Replace all event preferences and sync them to the backend. */
-  updatePreferences: (preferences: PushEventPreferences) => Promise<void>;
   /** Toggle a single event type and sync preferences to the backend. */
   toggleEvent: (event: PushEventType) => Promise<void>;
   /** Re-check the current permission/subscription state. */
@@ -204,6 +202,8 @@ export function usePushSubscription(): UsePushSubscriptionResult {
 
     setLoading(true);
     setError(null);
+    const subscriptionPreferences = nextPreferences ?? preferences;
+    if (nextPreferences) setPreferences(nextPreferences);
 
     try {
       // Request permission only after an explicit user action.
@@ -231,9 +231,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
       }
 
       subscriptionRef.current = subscription;
-      const effectivePreferences = nextPreferences ?? preferences;
-      await postSubscription(subscriptionToJSON(subscription), effectivePreferences);
-      setPreferences(effectivePreferences);
+      await postSubscription(subscriptionToJSON(subscription), subscriptionPreferences);
       setSubscribed(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to enable push notifications.');
@@ -268,12 +266,19 @@ export function usePushSubscription(): UsePushSubscriptionResult {
     }
   }, [supported]);
 
-  const updatePreferences = useCallback(
-    async (nextPreferences: PushEventPreferences) => {
+  const toggleEvent = useCallback(
+    async (event: PushEventType) => {
+      const nextPreferences: PushEventPreferences = {
+        ...preferences,
+        [event]: !preferences[event],
+      };
+
+      // Optimistically update local state.
       setPreferences(nextPreferences);
       setError(null);
 
       if (!subscribed) {
+        // Preferences are stored locally and sent when the user subscribes.
         return;
       }
 
@@ -281,6 +286,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
       try {
         await patchPreferences(nextPreferences);
       } catch (err) {
+        // Roll back on failure.
         setPreferences(preferences);
         setError(err instanceof Error ? err.message : 'Failed to update notification preferences.');
       } finally {
@@ -288,16 +294,6 @@ export function usePushSubscription(): UsePushSubscriptionResult {
       }
     },
     [preferences, subscribed],
-  );
-
-  const toggleEvent = useCallback(
-    async (event: PushEventType) => {
-      await updatePreferences({
-        ...preferences,
-        [event]: !preferences[event],
-      });
-    },
-    [preferences, updatePreferences],
   );
 
   // Remove the subscription from the backend on sign-out.
@@ -332,7 +328,6 @@ export function usePushSubscription(): UsePushSubscriptionResult {
     error,
     enable,
     disable,
-    updatePreferences,
     toggleEvent,
     refresh,
   };

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchTransferModal from '../BatchTransferModal';
-import type { RoyaltyEnforcement } from '@/hooks/useRoyaltyEnforcement';
+import type { RoyaltyEnforcement } from '@/hooks/useKeyConfig';
 import { MAX_BATCH_TRANSFER_RECIPIENTS } from '@/utils/batchTransfer.utils';
 import * as stellarService from '@/services/stellar';
 import { truncateAddress } from '@/utils/whitelist.utils';
@@ -15,7 +15,7 @@ vi.mock('@/hooks/useWallet', () => ({
 	useBatchTransferMutation: () => ({ mutateAsync, isPending: false }),
 }));
 
-vi.mock('@/hooks/useRoyaltyEnforcement', () => ({
+vi.mock('@/hooks/useKeyConfig', () => ({
 	useRoyaltyEnforcement: mockRoyaltyEnforcement,
 }));
 
@@ -33,8 +33,9 @@ function enforcement(
 	overrides: Partial<RoyaltyEnforcement> = {}
 ): RoyaltyEnforcement {
 	return {
-		enforced: true,
+		enabled: true,
 		locked: false,
+		approvedMarketplaceIds: [],
 		approvedMarketplaces: [],
 		...overrides,
 	};
@@ -370,15 +371,8 @@ describe('BatchTransferModal', () => {
 		const marketplace = validAddress('A');
 		mockRoyaltyEnforcement.mockReturnValue({
 			data: enforcement({
-				approvedMarketplaces: [
-					{
-						id: 'marketplace-1',
-						name: 'Marketplace',
-						url: 'https://marketplace.example',
-						approvedAt: '2026-01-01T00:00:00.000Z',
-						address: marketplace,
-					},
-				],
+				approvedMarketplaceIds: [marketplace],
+				approvedMarketplaces: [marketplace],
 			}),
 		});
 		renderModal({ liquidBalance: 10 });

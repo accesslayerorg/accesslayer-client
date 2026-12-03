@@ -27,7 +27,8 @@ import {
 } from '@/utils/pricePreview.utils';
 import { BUY_QUANTITY_BOUNDS, FEE_BOUNDS } from '@/constants/fees';
 import showToast from '@/utils/toast.util';
-import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { decodeContractError, type DecodedContractError } from '@/lib/contractErrors';
+import TransactionErrorDialog from '@/components/common/TransactionErrorDialog';
 import type { KeyConfig } from '@/services/course.service';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
 import HoldingCapIndicator from '@/components/common/HoldingCapIndicator';
@@ -43,8 +44,11 @@ import {
 	isTradeLimitReached,
 } from '@/utils/tradeLimit.utils';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
+import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import PaymentAssetSelect from '@/components/common/PaymentAssetSelect';
 import type { PaymentAsset } from '@/types/paymentAsset.types';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 export interface BuySellTradeParams {
 	creatorId?: string;
 	side: 'buy' | 'sell';
@@ -152,6 +156,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	>(null);
 	const [confirmationOpen, setConfirmationOpen] = useState(false);
 	const [internalSubmitting, setInternalSubmitting] = useState(false);
+	const [txErrorDecoded, setTxErrorDecoded] = useState<DecodedContractError | null>(null);
 	const [paymentAssetInfo, setPaymentAssetInfo] = useState<{
 		asset?: PaymentAsset;
 		maxPay?: number;
@@ -159,6 +164,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 		hasSufficientBalance?: boolean;
 	}>({});
 	const { paused: globalPaused } = useGlobalPause();
+	const isOffline = useOfflineStatus();
 	// Trading is blocked by a platform-wide pause OR a pause on this key (#777).
 	const paused = globalPaused || tradingPaused;
 	// Price floor active (#1152) blocks sell trades when spot price <= floor price.
@@ -453,8 +459,8 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			setConfirmationOpen(false);
 			onSuccess?.(tradeParams);
 		} catch (error) {
-			const message = getSignatureErrorMessage(error);
-			showToast.error(message);
+			const decoded = decodeContractError(error);
+			setTxErrorDecoded(decoded);
 			onError?.(error);
 		} finally {
 			setInternalSubmitting(false);
@@ -687,6 +693,10 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 							{formatDisplayKeyPrice(totalStroops)}
 						</span>
 					</div>
+					<FiatValue
+						xlmAmount={totalStroops / STROOPS_PER_XLM}
+						className="block text-right text-amber-300/70"
+					/>
 					{slippageBounds && (
 						<div className="flex items-center justify-between border-t border-white/5 pt-1.5 text-[11px]">
 							<span className="text-white/50">
@@ -748,13 +758,15 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 
 			{/* Review / Proceed to Confirmation Button */}
 			<UnavailableAction
-				disabled={paused || (side === 'sell' && isFloorActive)}
+				disabled={isOffline || paused || (side === 'sell' && isFloorActive)}
 				reason={
-					globalPaused
-						? 'Platform Paused'
-						: side === 'sell' && isFloorActive
-							? 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.'
-							: 'Trading is currently paused'
+					isOffline
+						? 'Trading is disabled while offline'
+						: globalPaused
+							? 'Platform Paused'
+							: side === 'sell' && isFloorActive
+								? 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.'
+								: 'Trading is currently paused'
 				}
 			>
 				<Button
@@ -763,6 +775,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 					disabled={
 						!isValid ||
 						isSubmitting ||
+						isOffline ||
 						(impactWarningActive && !impactAcknowledged) ||
 						paused ||
 						(side === 'sell' && isFloorActive) ||
@@ -800,6 +813,18 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				onConfirm={handleConfirmSubmission}
 				onCancel={() => setConfirmationOpen(false)}
 				isSubmitting={isSubmitting}
+			/>
+
+			{/* Contract Error Dialog */}
+			<TransactionErrorDialog
+				open={txErrorDecoded !== null}
+				onClose={() => setTxErrorDecoded(null)}
+				decoded={txErrorDecoded}
+				onRecovery={action => {
+					if (action === 'adjust-slippage') {
+						setSlippageTolerancePercent(2.0);
+					}
+				}}
 			/>
 		</div>
 	);

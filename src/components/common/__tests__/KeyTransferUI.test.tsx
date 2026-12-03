@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import KeyTransferUI from '../KeyTransferUI';
-import type { RoyaltyEnforcement } from '@/hooks/useRoyaltyEnforcement';
+import type { RoyaltyEnforcement } from '@/hooks/useKeyConfig';
 import * as stellarService from '@/services/stellar';
 
 const VALID_ADDR = 'GB5XVAABEQMY63WTHDQ5RXADGYF345VWMNPTN2GFUDZT57D57ZQTJ7PS';
 
 const mockRoyaltyEnforcement = vi.hoisted(() => vi.fn());
 
-vi.mock('@/hooks/useRoyaltyEnforcement', () => ({
+vi.mock('@/hooks/useKeyConfig', () => ({
 	useRoyaltyEnforcement: mockRoyaltyEnforcement,
 }));
 
@@ -16,8 +16,9 @@ function enforcement(
 	overrides: Partial<RoyaltyEnforcement> = {}
 ): RoyaltyEnforcement {
 	return {
-		enforced: true,
+		enabled: true,
 		locked: false,
+		approvedMarketplaceIds: [],
 		approvedMarketplaces: [],
 		...overrides,
 	};
@@ -129,15 +130,8 @@ describe('KeyTransferUI', () => {
 	it('allows an approved marketplace recipient under royalty enforcement', () => {
 		mockRoyaltyEnforcement.mockReturnValue({
 			data: enforcement({
-				approvedMarketplaces: [
-					{
-						id: 'marketplace-1',
-						name: 'Marketplace',
-						url: 'https://marketplace.example',
-						approvedAt: '2026-01-01T00:00:00.000Z',
-						address: VALID_ADDR,
-					},
-				],
+				approvedMarketplaceIds: [VALID_ADDR],
+				approvedMarketplaces: [VALID_ADDR],
 			}),
 		});
 

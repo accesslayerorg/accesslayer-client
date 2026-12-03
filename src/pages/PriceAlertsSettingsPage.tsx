@@ -1,12 +1,10 @@
-import { useMemo } from 'react';
 import { Bell, ArrowLeft, Wifi, WifiOff } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { cn } from '@/lib/utils';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { usePriceAlertMonitor } from '@/hooks/usePriceAlertMonitor';
-import { usePriceHistory } from '@/hooks/useCreators';
 import PriceAlertRow from '@/components/common/PriceAlertRow';
-import PriceChart, { type PricePoint } from '@/components/charts/PriceChart';
+import PriceChart from '@/components/charts/PriceChart';
 
 export default function PriceAlertsSettingsPage() {
 	const navigate = useNavigate();
@@ -15,26 +13,7 @@ export default function PriceAlertsSettingsPage() {
 
 	// The chart tools operate on a single key; use the most recently configured
 	// alert's key so annotations and export target a concrete chart.
-	const selectedAlert = alerts.length > 0 ? alerts[alerts.length - 1] : null;
-	const selectedKey = selectedAlert?.creatorId ?? null;
-	const { data: priceHistory = [] } = usePriceHistory(selectedKey ?? '', '24h');
-	const chartData = useMemo<PricePoint[]>(
-		() =>
-			priceHistory
-				.map(point => {
-					const time = Date.parse(point.timestamp);
-					return {
-						time,
-						open: point.price,
-						high: point.price,
-						low: point.price,
-						close: point.price,
-						volume: 0,
-					};
-				})
-				.filter(point => Number.isFinite(point.time)),
-		[priceHistory]
-	);
+	const selectedKey = alerts.length > 0 ? alerts[alerts.length - 1].creatorId : null;
 
 	return (
 		<main className="mx-auto max-w-2xl px-6 py-16">
@@ -82,9 +61,9 @@ export default function PriceAlertsSettingsPage() {
 			{selectedKey && (
 				<section className="mb-8" aria-label="Price chart">
 					<PriceChart
-						data={chartData}
 						chartKey={selectedKey}
-						title={selectedAlert?.creatorTitle ?? 'Price chart'}
+						symbol={selectedKey}
+						data={[]}
 					/>
 				</section>
 			)}

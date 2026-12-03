@@ -1,7 +1,13 @@
-import { env } from '@/utils/env.utils';
+﻿import { env } from '@/utils/env.utils';
 import { recordRecentError } from '@/utils/recentErrors.utils';
 import axios, { type AxiosInstance, AxiosError } from 'axios';
 import Cookies from 'js-cookie';
+
+export const apiClient = axios.create({
+	baseURL: env.VITE_BACKEND_URL,
+	withCredentials: true,
+});
+export const api = apiClient;
 
 export interface APIResponse<T = undefined> {
 	success: boolean;
@@ -277,15 +283,6 @@ export class BaseApiService {
 		Cookies.remove(this.REFRESH_TOKEN);
 	}
 }
-
-class SharedApiClient extends BaseApiService {
-	public get client(): AxiosInstance {
-		return this.api;
-	}
-}
-
-export const apiClient: AxiosInstance = new SharedApiClient().client;
-export const api = apiClient;
 
 // Standalone fetch for the public OpenAPI document (#1416). The docs portal
 // must be able to load the spec even when the user is signed out, so this

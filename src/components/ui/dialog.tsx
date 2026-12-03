@@ -4,18 +4,7 @@ import { XIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import {
-	useWalletDetection,
-	type WalletId,
-} from '@/hooks/useStellarWallet';
-
-const WALLET_DOWNLOAD_URLS: Record<WalletId, string> = {
-	freighter: 'https://freighter.me/',
-	xbull: 'https://xbull.app/',
-	lobstr: 'https://lobstr.co/',
-	albedo: 'https://albedo.link/',
-	rabet: 'https://rabet.io/',
-};
+import { useWalletDetection } from '@/hooks/useStellarWallet';
 
 function Dialog({
 	...props
@@ -187,11 +176,8 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 		recheck,
 		getDiagnostics,
 	} = useWalletDetection();
-	const diagnostics = React.useMemo(
-		() => JSON.stringify(getDiagnostics(), null, 2),
-		[getDiagnostics],
-	);
-	const reasonLabel = reason ? reason.replace(/-/g, ' ') : undefined;
+	const reasonLabel = reason?.replaceAll('-', ' ');
+	const diagnostics = JSON.stringify(getDiagnostics(), null, 2);
 	const [copied, setCopied] = React.useState(false);
 
 	const copyDiagnostics = React.useCallback(async () => {
@@ -234,7 +220,7 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 								</div>
 								{!wallet.installed && (
 									<a
-										href={WALLET_DOWNLOAD_URLS[wallet.id]}
+										href={`https://www.google.com/search?q=${encodeURIComponent(wallet.name + ' Stellar wallet')}`}
 										target="_blank"
 										rel="noopener noreferrer"
 										className="text-primary text-sm underline"
@@ -315,7 +301,7 @@ const checklistItems: Array<{
 		fix: 'Allow pop-ups for this site in your browser settings, then try connecting again.',
 	},
 	{
-		reason: 'ad-blocker',
+		reason: 'adblocker',
 		title: 'Ad blocker or extension conflict',
 		fix: 'Disable ad blockers or conflicting extensions for this site, then press Recheck.',
 	},

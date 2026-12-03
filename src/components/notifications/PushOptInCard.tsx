@@ -52,14 +52,14 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
   className,
 }) => {
   const {
-    supported,
+    supported: isSupported,
     permission,
-    subscribed,
-    loading,
+    subscribed: isSubscribed,
+    loading: isLoading,
     error,
     enable,
     disable,
-    updatePreferences,
+    toggleEvent,
   } = usePushSubscription();
 
   const [preferences, setPreferences] = useState<PushPreferences>({
@@ -76,7 +76,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
   }, [initialPreferences]);
 
   const isDenied = permission === 'denied';
-  const isEnabled = subscribed && permission === 'granted';
+  const isEnabled = isSubscribed && permission === 'granted';
 
   const handleEnableToggle = useCallback(async () => {
     setActionError(null);
@@ -116,7 +116,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
 
       setIsToggling(true);
       try {
-        await updatePreferences(nextPreferences);
+        await toggleEvent(key);
       } catch (err) {
         // Revert optimistic update on failure.
         setPreferences(preferences);
@@ -132,17 +132,17 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
         setIsToggling(false);
       }
     },
-    [preferences, isEnabled, updatePreferences, onPreferencesChange],
+    [preferences, isEnabled, toggleEvent, onPreferencesChange],
   );
 
   const statusLabel = useMemo(() => {
-    if (!supported) return 'Not supported';
+    if (!isSupported) return 'Not supported';
     if (isDenied) return 'Blocked';
     if (isEnabled) return 'Enabled';
     return 'Disabled';
-  }, [supported, isDenied, isEnabled]);
+  }, [isSupported, isDenied, isEnabled]);
 
-  if (!supported) {
+  if (!isSupported) {
     return (
       <section
         className={className}
@@ -158,7 +158,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
     );
   }
 
-  const busy = loading || isToggling;
+  const busy = isLoading || isToggling;
 
   return (
     <section

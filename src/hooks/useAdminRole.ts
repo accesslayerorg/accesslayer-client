@@ -1,14 +1,10 @@
-import { useStellarWallet } from '@/hooks/useStellarWallet';
+import { useWallet } from '@/hooks/useWallet';
 import { isAdminWallet } from '@/utils/adminAccess';
 
-/** Admin access for the connected wallet, derived from the configured allowlist. */
 export function useAdminRole() {
-	const { address, isConnected, loading } = useStellarWallet();
-
+	const { address, isConnected } = useWallet();
 	return {
-		isAdminWallet: isConnected && isAdminWallet(address),
-		loading,
+		isAdminWallet: isAdminWallet(address),
+		loading: !isConnected && !address,
 	};
 }
-
-export default useAdminRole;

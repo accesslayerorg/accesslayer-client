@@ -40,6 +40,10 @@ export interface UseAuditLogResult {
   hasNextPage: boolean;
   fetchNextPage: () => void;
   isFetchingNextPage: boolean;
+  loading: boolean;
+  error: Error | null;
+  hasMore: boolean;
+  loadMore: () => void;
   refetch: () => Promise<unknown>;
 }
 
@@ -131,7 +135,7 @@ async function fetchAuditLogPage(
   };
 }
 
-export function useAuditLog(): UseAuditLogResult {
+export function useAuditLog(_filters?: Partial<AuditLogFilters>): UseAuditLogResult {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = useMemo<AuditLogFilters>(() => {
@@ -145,7 +149,7 @@ export function useAuditLog(): UseAuditLogResult {
   const setFilter = useCallback(
     (key: keyof AuditLogFilters, value: string) => {
       setSearchParams(
-        (prev: URLSearchParams) => {
+        (prev) => {
           const next = new URLSearchParams(prev);
           if (value) {
             next.set(key, value);
@@ -162,7 +166,7 @@ export function useAuditLog(): UseAuditLogResult {
 
   const clearFilters = useCallback(() => {
     setSearchParams(
-      (prev: URLSearchParams) => {
+      (prev) => {
         const next = new URLSearchParams(prev);
         for (const key of FILTER_KEYS) {
           next.delete(key);
@@ -204,6 +208,10 @@ export function useAuditLog(): UseAuditLogResult {
     hasNextPage: Boolean(query.hasNextPage),
     fetchNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
+    loading: query.isLoading,
+    error: query.error,
+    hasMore: Boolean(query.hasNextPage),
+    loadMore: fetchNextPage,
     refetch: query.refetch,
   };
 }

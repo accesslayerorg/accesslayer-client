@@ -1,4 +1,4 @@
-import React, {
+﻿import React, {
   useCallback,
   useEffect,
   useMemo,
@@ -86,7 +86,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   } | null>(null);
   const [annotationText, setAnnotationText] = useState('');
 
-  const { address, isConnected } = useWallet();
+  const { isConnected, address } = useWallet();
   const annotationsKey = chartKey ?? symbol ?? 'default';
   const { annotations, addAnnotation, removeAnnotation } = useChartAnnotations(
     annotationsKey,
@@ -487,8 +487,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   );
 
   const handleExport = useCallback(async () => {
-    const container = containerRef.current;
-    if (!container) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     const rangeLabel =
       visibleData.length > 0
         ? `${formatTime(visibleData[0].time)} - ${formatTime(
@@ -496,10 +496,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           )}`
         : 'No data';
     await exportChartPng({
-      element: container,
+      element: canvas,
       title: title ?? symbol ?? 'Price Chart',
       rangeLabel,
-      fileName: `${(symbol ?? 'chart').toLowerCase()}-${Date.now()}`,
+      fileName: `${(symbol ?? 'chart').toLowerCase()}-${Date.now()}.png`,
     });
   }, [visibleData, title, symbol]);
 

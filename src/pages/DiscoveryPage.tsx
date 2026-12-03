@@ -12,14 +12,9 @@ import {
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyDiscovery } from '@/hooks/useKeyDiscovery';
-import {
-	useDiscoveryAdvancedSearch,
-	useSavedViews,
-	type SavedViewSort,
-} from '@/hooks/useDiscoveryAdvancedSearch';
+import { useDiscoveryAdvancedSearch } from '@/hooks/useDiscoveryAdvancedSearch';
 import AdvancedSearchDrawer from '@/components/common/AdvancedSearchDrawer';
 import ActiveDiscoveryFilterChips from '@/components/common/ActiveDiscoveryFilterChips';
-import SavedViewsMenu from '@/components/common/SavedViewsMenu';
 import {
 	clearDiscoveryFilterSearchParams,
 	countActiveDiscoveryFilters,
@@ -65,22 +60,6 @@ export default function DiscoveryPage() {
 	);
 	const activeFilterCount = countActiveDiscoveryFilters(filters);
 
-	const savedViewSort = useMemo<SavedViewSort>(
-		() => ({ field: 'featured', direction: 'desc' }),
-		[]
-	);
-	const {
-		views: savedViews,
-		save: saveView,
-		apply: applyView,
-		rename: renameView,
-		delete: deleteView,
-		appliedView,
-		isModified: isViewModified,
-	} = useSavedViews({
-		currentFilters: filters,
-		currentSort: savedViewSort,
-	});
 
 	const {
 		trendingKeys: discoveredTrendingKeys,
@@ -113,26 +92,6 @@ export default function DiscoveryPage() {
 		setSearchParams(previous => clearDiscoveryFilterSearchParams(previous));
 	};
 
-	const applySavedView = (viewId: string) => {
-		const view = applyView(viewId);
-		if (!view) return;
-		setSearchParams(previous =>
-			discoveryFiltersToSearchParams(view.filters, previous)
-		);
-	};
-
-	const saveCurrentView = (name: string) => {
-		const result = saveView(name);
-		return result.ok ? result.view : null;
-	};
-
-	const renameSavedView = (viewId: string, name: string) => {
-		renameView(viewId, name);
-	};
-
-	const deleteSavedView = (viewId: string) => {
-		deleteView(viewId);
-	};
 
 	const removeFilter = (params: readonly string[]) => {
 		setSearchParams(previous => {
@@ -226,15 +185,6 @@ export default function DiscoveryPage() {
 							)}
 						</Button>
 
-						<SavedViewsMenu
-							views={savedViews}
-							activeViewId={appliedView?.id ?? null}
-							isModified={isViewModified}
-							onApply={applySavedView}
-							onSave={saveCurrentView}
-							onRename={renameSavedView}
-							onDelete={deleteSavedView}
-						/>
 
 						<Button
 							variant="outline"
@@ -352,13 +302,16 @@ export default function DiscoveryPage() {
 									<div
 										data-testid="trending-keys-grid"
 										className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+										role="grid"
+										aria-rowcount={trendingKeys.length}
 									>
 										{trendingKeys.map((creator, index) => (
-											<DiscoveryKeyCard
-												key={creator.id}
-												creator={creator}
-												rank={index + 1}
-											/>
+											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+												<DiscoveryKeyCard
+													creator={creator}
+													rank={index + 1}
+												/>
+											</div>
 										))}
 									</div>
 								)}
@@ -428,13 +381,16 @@ export default function DiscoveryPage() {
 									<div
 										data-testid="new-listings-grid"
 										className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+										role="grid"
+										aria-rowcount={newListings.length}
 									>
-										{newListings.map(creator => (
-											<DiscoveryKeyCard
-												key={creator.id}
-												creator={creator}
-												badgeLabel="NEW"
-											/>
+										{newListings.map((creator, index) => (
+											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+												<DiscoveryKeyCard
+													creator={creator}
+													badgeLabel="NEW"
+												/>
+											</div>
 										))}
 									</div>
 								)}
