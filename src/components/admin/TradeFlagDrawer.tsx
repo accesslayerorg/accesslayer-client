@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { useReviewTradeFlag } from '../../hooks/useTradeFlags';
 import type { FlagDecision, TradeFlag } from '../../types/tradeFlags';
 
-export const walletPath = (addr: string) => `/wallet/${addr}`; // ADJUST: wallet profile route
+import { walletPath } from '../../utils/walletPath';
 
 const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
 

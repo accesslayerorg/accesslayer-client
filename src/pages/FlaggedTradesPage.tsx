@@ -1,7 +1,8 @@
 ﻿import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTradeFlags } from '../hooks/useTradeFlags';
-import TradeFlagDrawer, { walletPath } from '../components/admin/TradeFlagDrawer';
+import TradeFlagDrawer from '../components/admin/TradeFlagDrawer';
+import { walletPath } from '../utils/walletPath';
 import type { TradeFlag, TradeFlagFilters } from '../types/tradeFlags';
 
 const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
