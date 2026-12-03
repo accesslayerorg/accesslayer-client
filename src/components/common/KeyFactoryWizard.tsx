@@ -9,6 +9,7 @@ import Stepper from '@/components/common/Stepper';
 import KeyFactoryCurvePreview from '@/components/common/KeyFactoryCurvePreview';
 import {
 	canAdvanceToStep,
+	getDraftInitialPriceXlm,
 	KEY_FACTORY_STEPS,
 	parseWhitelistInput,
 	validateKeyFactoryDraft,
