@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Networks } from '@stellar/stellar-sdk';
 import { useSigner } from '@/hooks/useSigner';
 import { env } from '@/utils/env.utils';
+
+declare global {
+	interface Window {
+		freighter?: { isConnected?: boolean; isAllowed?: boolean };
+		xBullSDK?: unknown;
+		xBull?: unknown;
+		lobstr?: unknown;
+		albedo?: unknown;
+		rabet?: unknown;
+	}
+}
 
 const networkPassphrase =
 	env.VITE_STELLAR_NETWORK === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
@@ -287,7 +298,7 @@ export function useWalletDetection(): WalletDetectionState {
 		return {
 			userAgent: win?.navigator?.userAgent ?? 'unknown',
 			networkPassphrase,
-			appVersion: env.VITE_APP_VERSION ?? 'unknown',
+			appVersion: import.meta.env.MODE ?? 'unknown',
 			extensions,
 			detectedReason,
 			detectedWalletId,

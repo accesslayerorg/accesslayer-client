@@ -9,6 +9,7 @@ import AddressBookPanel from '@/components/settings/AddressBookPanel';
 import MotionSettingsSection from '@/components/settings/MotionSettingsSection';
 import EmbeddedWalletSection from '@/components/settings/EmbeddedWalletSection';
 import DisplaySettingsSection from '@/components/settings/DisplaySettingsSection';
+import TimezoneSetting from '@/components/settings/TimezoneSetting';
 
 /**
  * Account settings page (#1111).
@@ -90,6 +91,8 @@ export default function AccountSettingsPage() {
 			<AddressBookPanel className="mb-6" />
 
 			<MotionSettingsSection className="mb-6" />
+
+			<TimezoneSetting className="mb-6" />
 
 			<MyTicketsSection />
 		</main>

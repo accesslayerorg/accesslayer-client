@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
 import {
@@ -77,10 +77,14 @@ export default function BatchTransferModal({
 	const firstInputRef = useRef<HTMLInputElement | null>(null);
 
 	const isSubmitting = externalIsSubmitting ?? isInternalSubmitting;
-	const enforcementActive = Boolean(enforcement?.enabled || enforcement?.locked);
+	const enforcementActive = !!(enforcement?.enabled || enforcement?.locked);
 	const approvedMarketplaces = useMemo(
 		() =>
-			new Set(enforcement?.approvedMarketplaceIds ?? []),
+			new Set(
+				(enforcement?.approvedMarketplaces ?? enforcement?.approvedMarketplaceIds ?? []).map(m =>
+					m.toUpperCase()
+				)
+			),
 		[enforcement]
 	);
 

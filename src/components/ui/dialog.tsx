@@ -172,11 +172,11 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 	const {
 		wallets,
 		detectedReason: reason,
-		recheck,
 		checking: isRechecking,
+		recheck,
 		getDiagnostics,
 	} = useWalletDetection();
-	const reasonLabel = reason?.replace(/-/g, ' ');
+	const reasonLabel = reason?.replaceAll('-', ' ');
 	const diagnostics = JSON.stringify(getDiagnostics(), null, 2);
 	const [copied, setCopied] = React.useState(false);
 
@@ -228,7 +228,7 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 								</div>
 								{!wallet.installed && (
 									<a
-										href={downloadUrls[wallet.id]}
+										href={`https://www.google.com/search?q=${encodeURIComponent(wallet.name + ' Stellar wallet')}`}
 										target="_blank"
 										rel="noopener noreferrer"
 										className="text-primary text-sm underline"

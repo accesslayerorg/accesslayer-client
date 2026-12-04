@@ -6,10 +6,13 @@
 import { useParams } from 'react-router';
 import { Helmet } from 'react-helmet-async';
 import { useCollectionDetail, useFollowCollectionMutation } from '@/hooks/useCollections';
+import { useWallet } from '@/hooks/useWallet';
+import { isAdminWallet } from '@/utils/adminAccess';
 
 export function CollectionDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data: collection, isLoading, error } = useCollectionDetail(slug || '');
+  const { address } = useWallet();
   const followMutation = useFollowCollectionMutation();
 
   if (!slug) {
@@ -35,6 +38,8 @@ export function CollectionDetailPage() {
       </div>
     );
   }
+
+  const isEditor = isAdminWallet(address);
 
   return (
     <>

@@ -192,7 +192,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [supported, syncState]);
 
-  const enable = useCallback(async (nextPreferences = preferences) => {
+  const enable = useCallback(async (nextPreferences?: PushEventPreferences) => {
     if (!supported) {
       setError(UNSUPPORTED_GUIDANCE);
       return;
@@ -204,6 +204,8 @@ export function usePushSubscription(): UsePushSubscriptionResult {
 
     setLoading(true);
     setError(null);
+    const subscriptionPreferences = nextPreferences ?? preferences;
+    if (nextPreferences) setPreferences(nextPreferences);
 
     try {
       // Request permission only after an explicit user action.
@@ -231,7 +233,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
       }
 
       subscriptionRef.current = subscription;
-      await postSubscription(subscriptionToJSON(subscription), nextPreferences);
+      await postSubscription(subscriptionToJSON(subscription), subscriptionPreferences);
       setSubscribed(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to enable push notifications.');

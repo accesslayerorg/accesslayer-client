@@ -12,10 +12,7 @@ import {
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyDiscovery } from '@/hooks/useKeyDiscovery';
-import {
-	useDiscoveryAdvancedSearch,
-	useSavedViews,
-} from '@/hooks/useDiscoveryAdvancedSearch';
+import { useDiscoveryAdvancedSearch } from '@/hooks/useDiscoveryAdvancedSearch';
 import AdvancedSearchDrawer from '@/components/common/AdvancedSearchDrawer';
 import ActiveDiscoveryFilterChips from '@/components/common/ActiveDiscoveryFilterChips';
 import {
@@ -64,22 +61,6 @@ export default function DiscoveryPage() {
 	);
 	const activeFilterCount = countActiveDiscoveryFilters(filters);
 
-	const currentSort = useMemo(() => {
-		const [field = 'volume', direction = 'desc'] = (
-			searchParams.get('sort') ?? 'volume_desc'
-		).split('_');
-		return { field, direction: direction === 'asc' ? 'asc' : 'desc' } as const;
-	}, [searchParams]);
-	const {
-		views: savedViews,
-		appliedView,
-		isModified: isViewModified,
-		canSaveMore,
-		save: saveView,
-		apply: selectSavedView,
-		rename: renameView,
-		delete: deleteView,
-	} = useSavedViews({ currentFilters: filters, currentSort });
 
 	const {
 		trendingKeys: discoveredTrendingKeys,
@@ -112,32 +93,6 @@ export default function DiscoveryPage() {
 		setSearchParams(previous => clearDiscoveryFilterSearchParams(previous));
 	};
 
-	const applySavedView = (viewId: string) => {
-		const view = selectSavedView(viewId);
-		if (!view) return;
-		setSearchParams(previous => {
-			const next = discoveryFiltersToSearchParams(view.filters, previous);
-			next.set('sort', `${view.sort.field}_${view.sort.direction}`);
-			return next;
-		});
-	};
-
-	const saveCurrentView = (name: string) => {
-		const result = saveView(name);
-		if (!result.ok) {
-			showToast.error(result.message);
-		}
-		return result;
-	};
-
-	const renameSavedView = (viewId: string, name: string) => {
-		const result = renameView(viewId, name);
-		if (!result.ok) showToast.error(result.message);
-	};
-
-	const deleteSavedView = (viewId: string) => {
-		deleteView(viewId);
-	};
 
 	const removeFilter = (params: readonly string[]) => {
 		setSearchParams(previous => {
@@ -231,56 +186,6 @@ export default function DiscoveryPage() {
 							)}
 						</Button>
 
-						<div className="flex items-center gap-1.5">
-							<select
-								aria-label="Saved discovery views"
-								value={appliedView?.id ?? ''}
-								onChange={event => applySavedView(event.target.value)}
-								className="h-7 max-w-36 rounded-full border border-white/15 bg-slate-950 px-2 text-xs text-white"
-							>
-								<option value="">Saved views</option>
-								{savedViews.map(view => (
-									<option key={view.id} value={view.id}>
-										{view.name}
-									</option>
-								))}
-							</select>
-							<Button
-								variant="outline"
-								size="xs"
-								disabled={!canSaveMore}
-								onClick={() => {
-									const name = window.prompt('Name this view');
-									if (name) saveCurrentView(name);
-								}}
-							>
-								Save
-							</Button>
-							{appliedView && (
-								<>
-									<Button
-										variant="outline"
-										size="xs"
-										onClick={() => {
-											const name = window.prompt('Rename view', appliedView.name);
-											if (name) renameSavedView(appliedView.id, name);
-										}}
-									>
-										Rename
-									</Button>
-									<Button
-										variant="outline"
-										size="xs"
-										onClick={() => deleteSavedView(appliedView.id)}
-									>
-										Delete
-									</Button>
-									{isViewModified && (
-										<span className="text-[10px] text-white/50">Modified</span>
-									)}
-								</>
-							)}
-						</div>
 
 						<Button
 							variant="outline"
@@ -398,13 +303,16 @@ export default function DiscoveryPage() {
 									<div
 										data-testid="trending-keys-grid"
 										className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+										role="grid"
+										aria-rowcount={trendingKeys.length}
 									>
 										{trendingKeys.map((creator, index) => (
-											<DiscoveryKeyCard
-												key={creator.id}
-												creator={creator}
-												rank={index + 1}
-											/>
+											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+												<DiscoveryKeyCard
+													creator={creator}
+													rank={index + 1}
+												/>
+											</div>
 										))}
 									</div>
 								)}
@@ -474,13 +382,16 @@ export default function DiscoveryPage() {
 									<div
 										data-testid="new-listings-grid"
 										className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+										role="grid"
+										aria-rowcount={newListings.length}
 									>
-										{newListings.map(creator => (
-											<DiscoveryKeyCard
-												key={creator.id}
-												creator={creator}
-												badgeLabel="NEW"
-											/>
+										{newListings.map((creator, index) => (
+											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+												<DiscoveryKeyCard
+													creator={creator}
+													badgeLabel="NEW"
+												/>
+											</div>
 										))}
 									</div>
 								)}

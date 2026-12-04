@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { redactSecrets, useAuditLog } from '../hooks/useAuditLog';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useAuditLog } from '../hooks/useAuditLog';
+import { useAdminRole } from '../hooks/useAdminRole';
 
 export interface AuditLogEntry {
   id: string;
@@ -10,6 +12,27 @@ export interface AuditLogEntry {
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   payload?: Record<string, unknown> | null;
+}
+
+const SECRET_KEY_PATTERN = /(secret|password|token|apikey|api_key|private|credential|authorization|auth)/i;
+const REDACTED = '[REDACTED]';
+
+function redactSecrets(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => redactSecrets(item));
+  }
+  if (value && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (SECRET_KEY_PATTERN.test(key)) {
+        result[key] = REDACTED;
+      } else {
+        result[key] = redactSecrets(val);
+      }
+    }
+    return result;
+  }
+  return value;
 }
 
 function formatJson(value: unknown): string {
@@ -35,7 +58,15 @@ function toCsvValue(value: unknown): string {
 
 const CSV_ROW_LIMIT = 5000;
 
-export default function AuditLogPage(): React.JSX.Element {
+export default function AuditLogPage(): React.ReactElement | null {
+  const navigate = useNavigate();
+  const { isAdminWallet, loading: roleLoading } = useAdminRole();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const actor = searchParams.get('actor') ?? '';
+  const action = searchParams.get('action') ?? '';
+  const from = searchParams.get('from') ?? '';
+  const to = searchParams.get('to') ?? '';
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -274,7 +305,7 @@ export default function AuditLogPage(): React.JSX.Element {
   );
 }
 
-function AuditLogSkeleton(): React.JSX.Element {
+function AuditLogSkeleton(): React.ReactElement {
   return (
     <div className="audit-log-skeleton" data-testid="audit-log-skeleton" aria-busy="true">
       {Array.from({ length: 6 }).map((_, index) => (

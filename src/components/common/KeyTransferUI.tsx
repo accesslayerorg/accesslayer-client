@@ -65,10 +65,12 @@ export default function KeyTransferUI({
 	const addToAddressBook = useAddressBook(state => state.add);
 
 	const { data: enforcement } = useRoyaltyEnforcement(keyId);
-	const enforcementOn = Boolean(enforcement?.enabled || enforcement?.locked);
+	const enforcementOn = !!(enforcement?.enabled || enforcement?.enforced);
 	const recipientIsApprovedMarketplace =
 		!!resolvedRecipient &&
-		!!enforcement?.approvedMarketplaceIds?.includes(resolvedRecipient);
+		!!(enforcement?.approvedMarketplaces ?? enforcement?.approvedMarketplaceIds)?.some(
+			m => m === resolvedRecipient
+		);
 	const directTransferBlocked = enforcementOn && !recipientIsApprovedMarketplace;
 
 	const { register, handleSubmit, reset } = useForm<KeyTransferFormData>({
@@ -348,7 +350,7 @@ export default function KeyTransferUI({
 								</div>
 
 								{enforcementOn && resolvedRecipient && !recipientIsApprovedMarketplace && (
-									<Alert className="border-red-500/30 bg-red-500/10 text-red-200">
+									<Alert className="border-destructive text-destructive">
 										<AlertDescription>
 											This recipient is not an approved marketplace. The
 											transfer will be blocked under royalty enforcement.

@@ -4,11 +4,17 @@ import { cn } from '@/lib/utils';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { usePriceAlertMonitor } from '@/hooks/usePriceAlertMonitor';
 import PriceAlertRow from '@/components/common/PriceAlertRow';
+import PriceChart from '@/components/charts/PriceChart';
 
 export default function PriceAlertsSettingsPage() {
 	const navigate = useNavigate();
 	const { alerts, removeAlert } = usePriceAlerts();
 	const { isConnected } = usePriceAlertMonitor();
+
+	// The chart tools operate on a single key; use the most recently configured
+	// alert's key so annotations and export target a concrete chart.
+	const selectedKey = alerts.length > 0 ? alerts[alerts.length - 1].creatorId : null;
+
 	return (
 		<main className="mx-auto max-w-2xl px-6 py-16">
 			{/* Header */}
@@ -50,6 +56,17 @@ export default function PriceAlertsSettingsPage() {
 					)}
 				</div>
 			</div>
+
+			{/* Price chart with zoom, crosshair, export and annotations */}
+			{selectedKey && (
+				<section className="mb-8" aria-label="Price chart">
+					<PriceChart
+						chartKey={selectedKey}
+						symbol={selectedKey}
+						data={[]}
+					/>
+				</section>
+			)}
 
 			{/* Alert list */}
 			{alerts.length === 0 ? (

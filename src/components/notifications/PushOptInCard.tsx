@@ -52,14 +52,14 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
   className,
 }) => {
   const {
-    supported,
+    supported: isSupported,
     permission,
-    subscribed,
-    loading,
+    subscribed: isSubscribed,
+    loading: isLoading,
     error,
     enable,
     disable,
-    updatePreferences,
+    toggleEvent,
   } = usePushSubscription();
 
   const [preferences, setPreferences] = useState<PushPreferences>({
@@ -85,7 +85,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
       if (isEnabled) {
         await disable();
       } else {
-        await updatePreferences(preferences);
+        // Permission is requested only here, after an explicit user action.
         await enable(preferences);
       }
     } catch (err) {
@@ -95,7 +95,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
     } finally {
       setIsToggling(false);
     }
-  }, [isEnabled, preferences, disable, enable, updatePreferences]);
+  }, [isEnabled, preferences, enable, disable]);
 
   const handleEventToggle = useCallback(
     async (key: PushEventType) => {
@@ -116,7 +116,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
 
       setIsToggling(true);
       try {
-        await updatePreferences(nextPreferences);
+        await toggleEvent(key);
       } catch (err) {
         // Revert optimistic update on failure.
         setPreferences(preferences);
@@ -132,7 +132,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
         setIsToggling(false);
       }
     },
-    [preferences, isEnabled, updatePreferences, onPreferencesChange],
+    [preferences, isEnabled, toggleEvent, onPreferencesChange],
   );
 
   const statusLabel = useMemo(() => {

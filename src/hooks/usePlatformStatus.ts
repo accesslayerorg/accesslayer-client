@@ -1,8 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-	statusService,
-	type PlatformStatus,
-} from '@/services/status.service';
+import { statusService, type PlatformStatus } from '@/services/status.service';
 import { queryKeys } from '@/lib/queryKeys';
 
 /** Auto-refresh interval required by #1051 — the page polls every 60 seconds. */
@@ -72,6 +69,7 @@ export interface UsePlatformStatusResult {
 	data: PlatformStatus | undefined;
 	/** Last known good normalized status, or `undefined` before first success. */
 	status: NormalizedPlatformStatus | undefined;
+	data?: PlatformStatus;
 	/** Whether the initial fetch is still in flight. */
 	isLoading: boolean;
 	/** Whether any fetch is currently in flight. */
@@ -96,6 +94,8 @@ export interface UsePlatformStatusResult {
 	isUnderMaintenance: boolean;
 	/** Whether trading should be disabled (maintenance active). */
 	isTradingDisabled: boolean;
+	isFetching: boolean;
+	refetch: () => Promise<unknown>;
 }
 
 const DEFAULT_NOTE =
@@ -362,10 +362,13 @@ export function usePlatformStatus(): UsePlatformStatusResult {
 	return {
 		data: query.data,
 		status,
+		data: query.data,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		refetch: query.refetch,
 		isError: query.isError,
+		isFetching: query.isFetching,
+		refetch: query.refetch,
 		error: query.error,
 		isOperational: overall === 'operational',
 		isDegraded: overall === 'degraded',
