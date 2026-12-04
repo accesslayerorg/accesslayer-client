@@ -3,14 +3,20 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchTransferModal from '../BatchTransferModal';
+import type { RoyaltyEnforcement } from '@/hooks/useKeyConfig';
 import { MAX_BATCH_TRANSFER_RECIPIENTS } from '@/utils/batchTransfer.utils';
 import * as stellarService from '@/services/stellar';
 import { truncateAddress } from '@/utils/whitelist.utils';
 
 const mutateAsync = vi.fn();
+const mockRoyaltyEnforcement = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useWallet', () => ({
 	useBatchTransferMutation: () => ({ mutateAsync, isPending: false }),
+}));
+
+vi.mock('@/hooks/useKeyConfig', () => ({
+	useRoyaltyEnforcement: mockRoyaltyEnforcement,
 }));
 
 vi.mock('@/utils/toast.util', () => ({
@@ -22,6 +28,18 @@ vi.mock('@/utils/toast.util', () => ({
 }));
 
 const validAddress = (char: string) => `G${char.repeat(55)}`;
+
+function enforcement(
+	overrides: Partial<RoyaltyEnforcement> = {}
+): RoyaltyEnforcement {
+	return {
+		enabled: true,
+		locked: false,
+		approvedMarketplaceIds: [],
+		approvedMarketplaces: [],
+		...overrides,
+	};
+}
 
 const renderModal = (
 	props?: Partial<React.ComponentProps<typeof BatchTransferModal>>
@@ -48,6 +66,7 @@ describe('BatchTransferModal', () => {
 		vi.clearAllMocks();
 		stellarService.clearFederationCache();
 		mutateAsync.mockResolvedValue({ success: true });
+		mockRoyaltyEnforcement.mockReturnValue({ data: undefined });
 	});
 
 	it('renders modal dialog with initial 1 recipient row and total keys', () => {
@@ -323,5 +342,58 @@ describe('BatchTransferModal', () => {
 
 		const submitBtn = screen.getByTestId('batch-transfer-submit');
 		expect(submitBtn).toBeDisabled();
+	});
+
+	it('blocks unapproved direct-wallet recipients under royalty enforcement', async () => {
+		const user = userEvent.setup();
+		mockRoyaltyEnforcement.mockReturnValue({ data: enforcement() });
+		renderModal({ liquidBalance: 10 });
+
+		await user.type(
+			screen.getByTestId('batch-transfer-address-0'),
+			validAddress('A')
+		);
+
+		expect(
+			screen.getByTestId('batch-transfer-enforcement-notice')
+		).toBeInTheDocument();
+		expect(
+			screen.getByTestId('batch-transfer-row-error-0')
+		).toHaveTextContent('Recipient is not an approved marketplace');
+		expect(screen.getByTestId('batch-transfer-submit')).toBeDisabled();
+
+		await user.click(screen.getByTestId('batch-transfer-submit'));
+		expect(mutateAsync).not.toHaveBeenCalled();
+	});
+
+	it('allows an approved marketplace recipient under royalty enforcement', async () => {
+		const user = userEvent.setup();
+		const marketplace = validAddress('A');
+		mockRoyaltyEnforcement.mockReturnValue({
+			data: enforcement({
+				approvedMarketplaceIds: [marketplace],
+				approvedMarketplaces: [marketplace],
+			}),
+		});
+		renderModal({ liquidBalance: 10 });
+
+		await user.type(
+			screen.getByTestId('batch-transfer-address-0'),
+			marketplace
+		);
+
+		expect(
+			screen.queryByTestId('batch-transfer-row-error-0')
+		).not.toBeInTheDocument();
+		expect(screen.getByTestId('batch-transfer-submit')).toBeEnabled();
+
+		await user.click(screen.getByTestId('batch-transfer-submit'));
+
+		await waitFor(() => {
+			expect(mutateAsync).toHaveBeenCalledWith({
+				creatorId: 'creator-1',
+				recipients: [{ address: marketplace, quantity: 1 }],
+			});
+		});
 	});
 });

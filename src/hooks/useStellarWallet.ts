@@ -97,13 +97,27 @@ export interface WalletDiagnostics {
 	timestamp: string;
 }
 
+interface FreighterProvider {
+	isConnected?: boolean;
+	isAllowed?: boolean;
+}
+
+type WalletWindow = Window & {
+	freighter?: FreighterProvider;
+	xBullSDK?: unknown;
+	xBull?: unknown;
+	lobstr?: unknown;
+	albedo?: unknown;
+	rabet?: unknown;
+};
+
 interface WalletDefinition {
 	id: WalletId;
 	name: string;
 	/** Returns true when the wallet provider is present on window. */
-	isPresent: (win: Window) => boolean;
+	isPresent: (win: WalletWindow) => boolean;
 	/** Optional probe that returns a failure reason when present but unusable. */
-	probe?: (win: Window) => WalletFailureReason | undefined;
+	probe?: (win: WalletWindow) => WalletFailureReason | undefined;
 }
 
 const WALLET_DEFINITIONS: WalletDefinition[] = [
@@ -173,7 +187,8 @@ function runDetection(win: Window | undefined): {
 	detectedReason?: WalletFailureReason;
 	detectedWalletId?: WalletId;
 } {
-	if (!win) {
+	const walletWindow = win as WalletWindow | undefined;
+	if (!walletWindow) {
 		return {
 			wallets: WALLET_DEFINITIONS.map(def => ({
 				id: def.id,
@@ -187,7 +202,7 @@ function runDetection(win: Window | undefined): {
 	}
 
 	const wallets: WalletDetectionResult[] = WALLET_DEFINITIONS.map(def => {
-		const installed = def.isPresent(win);
+		const installed = def.isPresent(walletWindow);
 		if (!installed) {
 			return {
 				id: def.id,
@@ -197,7 +212,7 @@ function runDetection(win: Window | undefined): {
 				reason: 'not-installed' as WalletFailureReason,
 			};
 		}
-		const probeReason = def.probe?.(win);
+		const probeReason = def.probe?.(walletWindow);
 		if (probeReason) {
 			return {
 				id: def.id,
@@ -231,9 +246,9 @@ function runDetection(win: Window | undefined): {
 		}
 	} else {
 		// Wallets are present; check for environmental blockers.
-		if (detectBlockedPopup(win)) {
+		if (detectBlockedPopup(walletWindow)) {
 			detectedReason = 'blocked-popup';
-		} else if (detectAdBlocker(win)) {
+		} else if (detectAdBlocker(walletWindow)) {
 			detectedReason = 'ad-blocker';
 		}
 	}
@@ -274,7 +289,7 @@ export function useWalletDetection(): WalletDetectionState {
 	}, [run]);
 
 	const getDiagnostics = useCallback((): WalletDiagnostics => {
-		const win = typeof window !== 'undefined' ? window : undefined;
+		const win = typeof window !== 'undefined' ? (window as WalletWindow) : undefined;
 		const extensions = WALLET_DEFINITIONS.reduce(
 			(acc, def) => {
 				acc[def.id] = win ? def.isPresent(win) : false;
