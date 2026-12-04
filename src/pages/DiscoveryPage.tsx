@@ -32,6 +32,7 @@ import CampaignsSection from '@/components/marketplace/CampaignsSection';
 import BundleDiscoverySection from '@/components/common/BundleDiscoverySection';
 import { Button } from '@/components/ui/button';
 import { useBatchTradeStore, selectBatchItemCount } from '@/hooks/useBatchTradeStore';
+import showToast from '@/utils/toast.util';
 
 /**
  * Key Discovery Page (#937).

@@ -190,6 +190,14 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 		}
 	}, [diagnostics]);
 
+	const downloadUrls: Record<string, string> = {
+		freighter: 'https://www.freighter.app/',
+		xbull: 'https://xbull.app/',
+		lobstr: 'https://lobstr.co/',
+		albedo: 'https://albedo.link/',
+		rabet: 'https://rabet.io/',
+	};
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-h-[85vh] overflow-y-auto">

@@ -21,7 +21,7 @@ export function useRoyaltyEnforcement(keyId: string | undefined) {
 	return useQuery<RoyaltyEnforcement>({
 		queryKey: ['keys', keyId ?? '', 'royalty-enforcement'],
 		queryFn: async () => {
-			const res = await api.get<RoyaltyEnforcement>(`/v1/keys/${keyId}/royalty-enforcement`);
+			const res = await apiClient.get<RoyaltyEnforcement>(`/v1/keys/${keyId}/royalty-enforcement`);
 			return res.data;
 		},
 		enabled: Boolean(keyId),

@@ -84,14 +84,6 @@ export function CollectionDetailPage() {
             </button>
           </div>
 
-          {isEditor && (
-            <div className="mb-8 p-4 bg-slate-700 rounded-lg border border-slate-600">
-              <p className="text-sm text-slate-300">
-                Editor mode: You can edit this collection
-              </p>
-            </div>
-          )}
-
           <div className="space-y-4">
             {collection.keys.map((key, index) => (
               <div

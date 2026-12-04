@@ -76,7 +76,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
   }, [initialPreferences]);
 
   const isDenied = permission === 'denied';
-  const isEnabled = isSubscribed && permission === 'granted';
+  const isEnabled = subscribed && permission === 'granted';
 
   const handleEnableToggle = useCallback(async () => {
     setActionError(null);
@@ -136,13 +136,13 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
   );
 
   const statusLabel = useMemo(() => {
-    if (!isSupported) return 'Not supported';
+    if (!supported) return 'Not supported';
     if (isDenied) return 'Blocked';
     if (isEnabled) return 'Enabled';
     return 'Disabled';
-  }, [isSupported, isDenied, isEnabled]);
+  }, [supported, isDenied, isEnabled]);
 
-  if (!isSupported) {
+  if (!supported) {
     return (
       <section
         className={className}
@@ -158,7 +158,7 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
     );
   }
 
-  const busy = isLoading || isToggling;
+  const busy = loading || isToggling;
 
   return (
     <section

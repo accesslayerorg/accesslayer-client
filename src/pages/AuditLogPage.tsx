@@ -74,12 +74,6 @@ export default function AuditLogPage(): React.ReactElement | null {
   const copyTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!roleLoading && !isAdminWallet) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [roleLoading, isAdminWallet, navigate]);
-
-  useEffect(() => {
     return () => {
       if (copyTimeoutRef.current !== null) {
         window.clearTimeout(copyTimeoutRef.current);
@@ -87,34 +81,21 @@ export default function AuditLogPage(): React.ReactElement | null {
     };
   }, []);
 
-  const filters = useMemo(
-    () => ({
-      actor: actor || undefined,
-      action: action || undefined,
-      from: from || undefined,
-      to: to || undefined,
-    }),
-    [actor, action, from, to],
-  );
-
-  const { entries, loading, error, hasMore, loadMore, refetch } = useAuditLog(filters);
-
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      const next = new URLSearchParams(searchParams);
-      if (value) {
-        next.set(key, value);
-      } else {
-        next.delete(key);
-      }
-      setSearchParams(next, { replace: true });
-    },
-    [searchParams, setSearchParams],
-  );
-
-  const clearFilters = useCallback(() => {
-    setSearchParams(new URLSearchParams(), { replace: true });
-  }, [setSearchParams]);
+  const {
+    entries,
+    filters,
+    setFilter,
+    clearFilters,
+    isLoading: loading,
+    isError,
+    hasNextPage: hasMore,
+    fetchNextPage: loadMore,
+    isFetchingNextPage,
+    query,
+  } = useAuditLog();
+  const error = isError ? query.error : null;
+  const refetch = () => void query.refetch();
+  const { actor, action, from, to } = filters;
 
   const toggleExpanded = useCallback((id: string) => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -168,18 +149,6 @@ export default function AuditLogPage(): React.ReactElement | null {
     }
   }, [entries]);
 
-  if (roleLoading) {
-    return (
-      <div className="audit-log-page" data-testid="audit-log-role-loading">
-        <AuditLogSkeleton />
-      </div>
-    );
-  }
-
-  if (!isAdminWallet) {
-    return null;
-  }
-
   const hasActiveFilters = Boolean(actor || action || from || to);
 
   return (
@@ -204,7 +173,7 @@ export default function AuditLogPage(): React.ReactElement | null {
             type="text"
             value={actor}
             placeholder="Filter by actor"
-            onChange={(e) => updateFilter('actor', e.target.value)}
+            onChange={(e) => setFilter('actor', e.target.value)}
             data-testid="audit-log-filter-actor"
           />
         </label>
@@ -214,7 +183,7 @@ export default function AuditLogPage(): React.ReactElement | null {
             type="text"
             value={action}
             placeholder="Filter by action"
-            onChange={(e) => updateFilter('action', e.target.value)}
+            onChange={(e) => setFilter('action', e.target.value)}
             data-testid="audit-log-filter-action"
           />
         </label>
@@ -223,7 +192,7 @@ export default function AuditLogPage(): React.ReactElement | null {
           <input
             type="date"
             value={from}
-            onChange={(e) => updateFilter('from', e.target.value)}
+            onChange={(e) => setFilter('from', e.target.value)}
             data-testid="audit-log-filter-from"
           />
         </label>
@@ -232,7 +201,7 @@ export default function AuditLogPage(): React.ReactElement | null {
           <input
             type="date"
             value={to}
-            onChange={(e) => updateFilter('to', e.target.value)}
+            onChange={(e) => setFilter('to', e.target.value)}
             data-testid="audit-log-filter-to"
           />
         </label>
@@ -327,8 +296,8 @@ export default function AuditLogPage(): React.ReactElement | null {
 
       {hasMore && (
         <div className="audit-log-load-more">
-          <button type="button" onClick={loadMore} disabled={loading} data-testid="audit-log-load-more">
-            {loading ? 'Loading…' : 'Load more'}
+          <button type="button" onClick={loadMore} disabled={isFetchingNextPage} data-testid="audit-log-load-more">
+            {isFetchingNextPage ? 'Loading…' : 'Load more'}
           </button>
         </div>
       )}

@@ -65,11 +65,17 @@ export interface NormalizedPlatformStatus {
 
 /** Result returned by {@link usePlatformStatus}. */
 export interface UsePlatformStatusResult {
+	/** Raw platform snapshot used by pages that display service and incident lists. */
+	data: PlatformStatus | undefined;
 	/** Last known good normalized status, or `undefined` before first success. */
 	status: NormalizedPlatformStatus | undefined;
 	data?: PlatformStatus;
 	/** Whether the initial fetch is still in flight. */
 	isLoading: boolean;
+	/** Whether any fetch is currently in flight. */
+	isFetching: boolean;
+	/** Refetches the platform snapshot immediately. */
+	refetch: () => Promise<unknown>;
 	/**
 	 * Whether the most recent fetch failed. Kept separate from `status` so a
 	 * transient failure never surfaces a false outage — the last known good
@@ -354,9 +360,12 @@ export function usePlatformStatus(): UsePlatformStatusResult {
 		overall === 'maintenance' || status?.maintenance?.isActive === true;
 
 	return {
+		data: query.data,
 		status,
 		data: query.data,
 		isLoading: query.isLoading,
+		isFetching: query.isFetching,
+		refetch: query.refetch,
 		isError: query.isError,
 		isFetching: query.isFetching,
 		refetch: query.refetch,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2, Loader2, Rocket } from 'lucide-react';
 import WhitelistUploadInput from '@/components/common/WhitelistUploadInput';
@@ -9,10 +9,7 @@ import Stepper from '@/components/common/Stepper';
 import KeyFactoryCurvePreview from '@/components/common/KeyFactoryCurvePreview';
 import {
 	canAdvanceToStep,
-	getDraftInitialPriceXlm,
 	KEY_FACTORY_STEPS,
-	parseWhitelistInput,
-	validateKeyFactoryDraft,
 	validateKeyFactoryStep,
 	type KeyFactoryDraft,
 } from '@/utils/keyFactory.utils';
@@ -58,12 +55,10 @@ const fieldClass =
  * deployment redirects to the new key's detail page.
  */
 export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
-	deployer,
 	draft,
 	onDraftChange,
 	isDeploying = false,
 	deploymentStatus = null,
-	transactionHash = null,
 	deployedKeyId = null,
 	onDeploy,
 	className,
@@ -74,18 +69,7 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 
 	const step = KEY_FACTORY_STEPS[stepIndex];
 	const validation = validateKeyFactoryStep(step.value, draft);
-	const draftValidation = validateKeyFactoryDraft(draft);
-	const whitelist = useMemo(
-		() => parseWhitelistInput(draft.whitelistInput),
-		[draft.whitelistInput]
-	);
-
-	const errorFor = (field: string): string | undefined =>
-		showErrors ? validation.errors[field] : undefined;
-
 	const isLastStep = stepIndex === KEY_FACTORY_STEPS.length - 1;
-	const isDeploymentSettled =
-		deploymentStatus === 'confirmed' || deploymentStatus === 'failed';
 
 	const handleNext = () => {
 		if (!validation.isValid) {
@@ -104,6 +88,9 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 		setShowErrors(false);
 		setStepIndex(index => Math.max(index - 1, 0));
 	};
+
+	const errorFor = (field: string): string | undefined =>
+		showErrors ? validation.errors[field] : undefined;
 
 	const handleStepClick = (targetIndex: number) => {
 		if (!canAdvanceToStep(draft, targetIndex)) return;

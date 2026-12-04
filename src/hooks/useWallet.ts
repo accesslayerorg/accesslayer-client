@@ -5,6 +5,7 @@ import {
 	useQueryClient,
 } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { useStellarWallet } from '@/hooks/useStellarWallet';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import { resolveBondingCurveParams } from '@/utils/portfolioValue.utils';
 import { computeBuyCost } from '@/utils/bondingCurve.utils';
@@ -30,6 +31,11 @@ import { useStellarWallet } from '@/hooks/useStellarWallet';
 
 export function useWallet() {
 	return useStellarWallet();
+}
+
+export function useWallet() {
+	const { address, isConnected } = useStellarWallet();
+	return { address, isConnected };
 }
 
 export function useWalletHoldings(address: string) {

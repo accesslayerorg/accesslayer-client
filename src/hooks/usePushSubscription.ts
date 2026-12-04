@@ -28,6 +28,8 @@ export interface UsePushSubscriptionResult extends PushSubscriptionState {
   enable: (preferences?: PushEventPreferences) => Promise<void>;
   /** Unsubscribe and remove the subscription from the backend. */
   disable: () => Promise<void>;
+  /** Replace the event preferences and sync them when subscribed. */
+  updatePreferences: (preferences: PushEventPreferences) => Promise<void>;
   /** Toggle a single event type and sync preferences to the backend. */
   toggleEvent: (event: PushEventType) => Promise<void>;
   /** Re-check the current permission/subscription state. */
@@ -266,7 +268,32 @@ export function usePushSubscription(): UsePushSubscriptionResult {
     }
   }, [supported]);
 
-  const toggleEvent = useCallback(
+  const updatePreferences = useCallback(
+    async (nextPreferences: PushEventPreferences) => {
+      const previousPreferences = preferences;
+      setPreferences(nextPreferences);
+      setError(null);
+      if (!subscribed) return;
+
+      setLoading(true);
+      try {
+        await patchPreferences(nextPreferences);
+      } catch (err) {
+        setPreferences(previousPreferences);
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Failed to update notification preferences.';
+        setError(message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [preferences, subscribed],
+  );
+
+    const toggleEvent = useCallback(
     async (event: PushEventType) => {
       const nextPreferences: PushEventPreferences = {
         ...preferences,
@@ -328,6 +355,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
     error,
     enable,
     disable,
+    updatePreferences,
     toggleEvent,
     refresh,
   };

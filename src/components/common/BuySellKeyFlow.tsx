@@ -137,6 +137,8 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	priceFloorActive,
 	className,
 }) => {
+	const { address } = useAccount();
+	const tradeCooldown = useTradeCooldown(creatorId ?? '', address);
 	const effectiveHoldingCap = useMemo(
 		() =>
 			holdingCap ??
@@ -757,6 +759,13 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			)}
 
 			{/* Review / Proceed to Confirmation Button */}
+			{tradeCooldown.isCoolingDown && (
+				<CooldownBadge
+					keyId={creatorId}
+					wallet={address}
+					className="mb-2"
+				/>
+			)}
 			<UnavailableAction
 				disabled={isOffline || paused || (side === 'sell' && isFloorActive)}
 				reason={
@@ -813,6 +822,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				onConfirm={handleConfirmSubmission}
 				onCancel={() => setConfirmationOpen(false)}
 				isSubmitting={isSubmitting}
+				disabled={tradeCooldown.isCoolingDown}
 			/>
 
 			{/* Contract Error Dialog */}

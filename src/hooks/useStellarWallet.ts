@@ -101,9 +101,21 @@ interface WalletDefinition {
 	id: WalletId;
 	name: string;
 	/** Returns true when the wallet provider is present on window. */
-	isPresent: (win: Window) => boolean;
+	isPresent: (win: WalletProviderWindow) => boolean;
 	/** Optional probe that returns a failure reason when present but unusable. */
-	probe?: (win: Window) => WalletFailureReason | undefined;
+	probe?: (win: WalletProviderWindow) => WalletFailureReason | undefined;
+}
+
+interface WalletProviderWindow extends Window {
+	freighter?: {
+		isConnected?: boolean;
+		isAllowed?: boolean;
+	};
+	xBullSDK?: unknown;
+	xBull?: unknown;
+	lobstr?: unknown;
+	albedo?: unknown;
+	rabet?: unknown;
 }
 
 const WALLET_DEFINITIONS: WalletDefinition[] = [
@@ -168,7 +180,7 @@ function detectBlockedPopup(win: Window): boolean {
 	}
 }
 
-function runDetection(win: Window | undefined): {
+function runDetection(win: WalletProviderWindow | undefined): {
 	wallets: WalletDetectionResult[];
 	detectedReason?: WalletFailureReason;
 	detectedWalletId?: WalletId;
