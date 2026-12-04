@@ -48,6 +48,8 @@ import StakingVaultPanel from '@/components/common/StakingVaultPanel';
 import DeprecationNotice from '@/components/common/DeprecationNotice';
 import DeprecationBanner from '@/components/common/DeprecationBanner';
 import SubscriptionAccessGate from '@/components/common/SubscriptionAccessGate';
+import GatedContentSection from '@/components/common/GatedContentSection';
+import { useContentGateConfig } from '@/hooks/useContentGate';
 import SectionErrorBoundary from '@/components/common/SectionErrorBoundary';
 import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
 import { Button } from '@/components/ui/button';
@@ -361,6 +363,10 @@ function CreatorDetailPageContent() {
 	const { data: keyConfig, isLoading: isKeyConfigLoading } = useKeyConfig(
 		id || ''
 	);
+
+	// Configured content gate for the key (#1207). Unconfigured keys keep the
+	// gated content section hidden.
+	const { config: contentGate } = useContentGateConfig(id || '');
 
 	const spotPriceStroops = creator
 		? resolveCreatorKeyPriceStroops(creator)
@@ -1881,6 +1887,18 @@ function CreatorDetailPageContent() {
 						<AnnouncementFeed creatorId={creator.id} />
 					</SectionErrorBoundary>
 				</div>
+
+				{/* Gated content access check (#1207) */}
+				<SectionErrorBoundary sectionName="gated content">
+					<GatedContentSection
+						creatorId={creator.id}
+						gateConfig={contentGate}
+						walletAddress={userAddress}
+						holdingsCount={holdingsCount}
+						onBuyClick={() => setBuyDialogOpen(true)}
+						onSubscribeClick={() => setBuyDialogOpen(true)}
+					/>
+				</SectionErrorBoundary>
 
 				{/* Royalty earnings dashboard (#1177) */}
 				<div className="mt-8">

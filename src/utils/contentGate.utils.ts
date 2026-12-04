@@ -1,4 +1,4 @@
-import type { ContentGateType } from '@/types/contentGate';
+import type { ContentGateConfig, ContentGateType } from '@/types/contentGate';
 
 /**
  * The gate types a creator can pick, with the copy shown in the panel (#1221).
@@ -100,4 +100,35 @@ export function getGateThresholdError(input: string): string | null {
 	}
 
 	return null;
+}
+
+/** Whether the key has a gate that must be enforced (#1207). */
+export function isContentGateConfigured(config: ContentGateConfig): boolean {
+	return config.gateType !== 'none';
+}
+
+/**
+ * Requirement copy shown in the locked state for a gate (#1207):
+ * "Holder Required", "Subscriber Required" or "Threshold (X tokens)".
+ */
+export function getContentGateRequirementLabel(
+	config: ContentGateConfig
+): string {
+	switch (config.gateType) {
+		case 'holder':
+			return 'Holder Required';
+		case 'subscriber':
+			return 'Subscriber Required';
+		case 'threshold': {
+			const amount = config.thresholdAmount ?? 1;
+			return `Threshold (${amount} token${amount === 1 ? '' : 's'})`;
+		}
+		default:
+			return '';
+	}
+}
+
+/** Call-to-action copy for the gate's unlock button (#1207). */
+export function getContentGateCtaLabel(config: ContentGateConfig): string {
+	return config.gateType === 'subscriber' ? 'Subscribe' : 'Buy Key';
 }

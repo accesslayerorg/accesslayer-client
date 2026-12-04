@@ -120,6 +120,10 @@ export const queryKeys = {
 		// Content gate configuration for the creator dashboard panel (#1221).
 		gateConfig: (creatorId: string) =>
 			['creators', creatorId, 'gate-config'] as const,
+		// Wallet-scoped access check (#1207): connecting or disconnecting a
+		// wallet resolves a different key and reruns the `check_access` read.
+		contentGateAccess: (creatorId: string, walletAddress: string) =>
+			['creators', creatorId, 'gate-access', walletAddress] as const,
 		paymentSchedule: (creatorId: string) =>
 			['creators', creatorId, 'payment-schedule'] as const,
 		publicProfile: (address: string) =>
@@ -273,7 +277,8 @@ export const queryKeys = {
 	},
 	oracle: {
 		all: () => ['oracle'] as const,
-		status: (asset: string) => ['oracle', 'status', asset.toUpperCase()] as const,
+		status: (asset: string) =>
+			['oracle', 'status', asset.toUpperCase()] as const,
 	},
 	ragequit: {
 		all: () => ['ragequit'] as const,
@@ -499,7 +504,8 @@ export const queryKeys = {
 		list: () => ['collections', 'list'] as const,
 		detail: (slug: string) => ['collections', 'detail', slug] as const,
 		featured: () => ['collections', 'featured'] as const,
-		followed: (wallet: string) => ['collections', 'followed', wallet] as const,
+		followed: (wallet: string) =>
+			['collections', 'followed', wallet] as const,
 	},
 	backtest: {
 		historicalPrices: (keyId: string, range: string) =>

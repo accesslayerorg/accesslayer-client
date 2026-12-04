@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { Keypair } from '@stellar/stellar-sdk';
 import { ApiError } from '../api.service';
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
@@ -28,14 +29,28 @@ vi.mock('@/hooks/useCreatorContractActions', () => ({
 	submitCreatorContractCall,
 }));
 
+vi.mock('@/utils/env.utils', () => ({
+	env: {
+		VITE_STELLAR_RPC_URL: 'https://soroban-testnet.stellar.org',
+		VITE_CREATOR_KEYS_CONTRACT_ID:
+			'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+		VITE_STELLAR_NETWORK: 'testnet',
+	},
+}));
+
 import {
 	contentGateService,
 	fetchContentGateConfig,
 	normalizeContentGateConfig,
 	setContentGate,
 } from '../contentGate.service';
+import {
+	CreatorKeysContractService,
+	normalizeContentAccessResult,
+} from '../creatorKeysContract.service';
 
 const KEY_ID = 'key-1';
+const VALID_ADDRESS = Keypair.random().publicKey();
 
 describe('contentGateService (#1221)', () => {
 	beforeEach(() => {
@@ -73,7 +88,10 @@ describe('contentGateService (#1221)', () => {
 	it('treats a missing endpoint as no gate', async () => {
 		mockGet.mockRejectedValueOnce({
 			isAxiosError: true,
-			response: { status: 404, data: { success: false, message: 'Not found' } },
+			response: {
+				status: 404,
+				data: { success: false, message: 'Not found' },
+			},
 			message: 'Not found',
 		});
 
@@ -86,7 +104,10 @@ describe('contentGateService (#1221)', () => {
 	it('handles server errors and wraps them in ApiError', async () => {
 		mockGet.mockRejectedValueOnce({
 			isAxiosError: true,
-			response: { status: 500, data: { success: false, message: 'Server error' } },
+			response: {
+				status: 500,
+				data: { success: false, message: 'Server error' },
+			},
 			message: 'Server error',
 		});
 
@@ -127,11 +148,12 @@ describe('setContentGate (#1221)', () => {
 	});
 });
 
-describe('normalizeContentGateConfig (#1221)', () => {
+describe('normalizeContentGateConfig (#1207, #1221)', () => {
 	it('reads the gate type and threshold', () => {
-		expect(
-			normalizeContentGateConfig({ gateType: 'subscriber' })
-		).toEqual({ gateType: 'subscriber', thresholdAmount: null });
+		expect(normalizeContentGateConfig({ gateType: 'subscriber' })).toEqual({
+			gateType: 'subscriber',
+			thresholdAmount: null,
+		});
 
 		expect(
 			normalizeContentGateConfig({
@@ -142,12 +164,33 @@ describe('normalizeContentGateConfig (#1221)', () => {
 	});
 
 	it('accepts the gate type aliases', () => {
-		expect(normalizeContentGateConfig({ gateType: 'HOLDER_REQUIRED' }).gateType).toBe(
-			'holder'
-		);
+		expect(
+			normalizeContentGateConfig({ gateType: 'HOLDER_REQUIRED' }).gateType
+		).toBe('holder');
 		expect(normalizeContentGateConfig({ gateType: 'no_gate' }).gateType).toBe(
 			'none'
 		);
+	});
+
+	it('normalises a subscriber gate from snake_case payloads', () => {
+		expect(
+			normalizeContentGateConfig({ gate_type: 'subscriber_required' })
+		).toEqual({
+			gateType: 'subscriber',
+			thresholdAmount: null,
+		});
+	});
+
+	it('reads the threshold amount from aliases', () => {
+		expect(
+			normalizeContentGateConfig({
+				gate_type: 'threshold',
+				threshold_amount: '7',
+			})
+		).toEqual({
+			gateType: 'threshold',
+			thresholdAmount: 7,
+		});
 	});
 
 	it('falls back to no gate for an unusable payload', () => {
@@ -167,5 +210,76 @@ describe('normalizeContentGateConfig (#1221)', () => {
 				thresholdAmount: 100,
 			})
 		).toEqual({ gateType: 'holder', thresholdAmount: null });
+	});
+});
+
+describe('check_access result normalisation (#1207)', () => {
+	it('accepts a boolean contract result', () => {
+		expect(normalizeContentAccessResult(true)).toEqual({ allowed: true });
+		expect(normalizeContentAccessResult(false)).toEqual({ allowed: false });
+	});
+
+	it('accepts a struct contract result', () => {
+		expect(
+			normalizeContentAccessResult({
+				has_access: true,
+				reason: null,
+				gate_type: 'holder',
+			})
+		).toEqual({
+			allowed: true,
+			reason: null,
+			gateType: 'holder',
+			thresholdAmount: null,
+		});
+	});
+
+	it('fails closed for an empty contract result', () => {
+		expect(normalizeContentAccessResult(null)).toEqual({
+			allowed: false,
+			reason: 'unavailable',
+		});
+	});
+
+	it('runs the check_access contract read for the wallet', async () => {
+		const checkAccess = vi
+			.fn()
+			.mockResolvedValue({ result: { allowed: true } });
+		const factory = vi.fn().mockReturnValue({ check_access: checkAccess });
+		const service = new CreatorKeysContractService(factory);
+
+		const result = await service.check_access({
+			creatorId: VALID_ADDRESS,
+			walletAddress: VALID_ADDRESS,
+		});
+
+		expect(result.allowed).toBe(true);
+		expect(factory).toHaveBeenCalled();
+		expect(checkAccess).toHaveBeenCalledTimes(1);
+	});
+
+	it('fails closed when the contract has no check_access method', async () => {
+		const factory = vi.fn().mockReturnValue({});
+		const service = new CreatorKeysContractService(factory);
+
+		await expect(
+			service.check_access({
+				creatorId: VALID_ADDRESS,
+				walletAddress: VALID_ADDRESS,
+			})
+		).resolves.toEqual({ allowed: false, reason: 'unavailable' });
+	});
+
+	it('rejects an invalid wallet address', async () => {
+		const service = new CreatorKeysContractService(
+			vi.fn().mockReturnValue({ check_access: vi.fn() })
+		);
+
+		await expect(
+			service.check_access({
+				creatorId: VALID_ADDRESS,
+				walletAddress: 'not-an-address',
+			})
+		).rejects.toThrow('Invalid wallet address.');
 	});
 });
