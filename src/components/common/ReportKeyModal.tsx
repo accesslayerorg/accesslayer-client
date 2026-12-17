@@ -193,7 +193,12 @@ export default function ReportKeyModal({
 						This key has already been reported in this session.
 					</p>
 				) : (
-					<form className="space-y-5" onSubmit={handleSubmit}>
+					<form
+						className="space-y-5"
+						onSubmit={event => {
+							void handleSubmit(event);
+						}}
+					>
 						<div className="space-y-2">
 							<label
 								htmlFor="report-key-reason"

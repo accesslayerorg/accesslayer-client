@@ -312,7 +312,9 @@ export default function SubscriptionInvestmentPanel({
 
 								{/* Submit Button */}
 								<Button
-									onClick={handleCreateSubscription}
+									onClick={() => {
+										void handleCreateSubscription();
+									}}
 									disabled={
 										disabled ||
 										isSubmitting ||
@@ -401,9 +403,9 @@ export default function SubscriptionInvestmentPanel({
 								{/* Cancel Button */}
 								<Button
 									variant="destructive"
-									onClick={() =>
-										handleCancelSubscription(activeSubscription.id)
-									}
+									onClick={() => {
+										void handleCancelSubscription(activeSubscription.id);
+									}}
 									disabled={isSubmitting}
 									className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm font-bold uppercase tracking-[0.1em] text-rose-300 transition-colors hover:bg-rose-500/20 disabled:opacity-50"
 									data-testid="cancel-subscription-button"

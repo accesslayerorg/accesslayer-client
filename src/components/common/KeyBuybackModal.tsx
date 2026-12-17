@@ -20,6 +20,7 @@ import {
 } from '@/hooks/useKeyBuyback';
 import { CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import showToast from '@/utils/toast.util';
 
 export interface KeyBuybackModalProps {
 	open: boolean;
@@ -97,9 +98,13 @@ export default function KeyBuybackModal({
 	};
 
 	const handleCopyTx = async (txHash: string) => {
-		await copyTextToClipboard(txHash);
-		setCopiedTx(true);
-		setTimeout(() => setCopiedTx(false), 2000);
+		try {
+			await copyTextToClipboard(txHash);
+			setCopiedTx(true);
+			setTimeout(() => setCopiedTx(false), 2000);
+		} catch {
+			showToast.error('Could not copy the transaction hash. Please copy it manually.');
+		}
 	};
 
 	const handleClose = () => {
@@ -211,7 +216,9 @@ export default function KeyBuybackModal({
 									<span>Transaction Hash</span>
 									<button
 										type="button"
-										onClick={() => handleCopyTx(receipt.txHash)}
+										onClick={() => {
+											void handleCopyTx(receipt.txHash);
+										}}
 										className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium transition-colors"
 										title="Copy transaction hash"
 									>
@@ -331,7 +338,9 @@ export default function KeyBuybackModal({
 							</Button>
 							<Button
 								type="button"
-								onClick={handleConfirmBuyback}
+								onClick={() => {
+									void handleConfirmBuyback();
+								}}
 								disabled={isSubmitting || holdingsCount <= 0}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"

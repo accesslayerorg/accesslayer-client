@@ -83,7 +83,7 @@ describe('TimelockQueuePanel (#1014)', () => {
 		expect(screen.getByTestId('timelock-eta-queue-1')).toHaveTextContent(
 			'01:00:00'
 		);
-		act(() => vi.advanceTimersByTime(1000));
+		void act(() => vi.advanceTimersByTime(1000));
 		expect(screen.getByTestId('timelock-eta-queue-1')).toHaveTextContent(
 			'00:59:59'
 		);

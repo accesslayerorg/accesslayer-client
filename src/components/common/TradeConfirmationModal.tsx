@@ -27,6 +27,8 @@ import type { DynamicFeeBreakdown as DynamicFeeBreakdownData } from '@/utils/dyn
 import { ShieldCheck, ArrowRight, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { validateSlippageTolerance } from '@/utils/slippage.utils';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface TradeConfirmationModalProps {
 	open: boolean;
@@ -137,6 +139,15 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 			onCancel();
 		} else {
 			onOpenChange(false);
+		}
+	};
+
+	const handleConfirm = async () => {
+		if (isSubmitting || slippageError != null) return;
+		try {
+			await onConfirm();
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
 
@@ -427,7 +438,9 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					</Button>
 					<Button
 						type="button"
-						onClick={onConfirm}
+						onClick={() => {
+							void handleConfirm();
+						}}
 						disabled={isSubmitting || slippageError != null}
 						aria-busy={isSubmitting || undefined}
 						data-testid="confirmation-modal-confirm"

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BarChart3, Plus, Vote, Clock, CheckCircle, Lock } from 'lucide-react';
+import { runAsyncTask } from '@/utils/async.utils';
 
 interface PollOption {
 	index: number;
@@ -155,7 +156,12 @@ export function CommunityPolls({
 						</div>
 						<button
 							data-testid={`cast-vote-${poll.id}`}
-							onClick={() => handleVote(poll.id)}
+							onClick={() =>
+								runAsyncTask(
+									() => handleVote(poll.id),
+									'Failed to cast vote'
+								)
+							}
 							disabled={selectedVotes[poll.id] === undefined || isSubmitting}
 							className="w-full rounded-lg bg-blue-500 py-2 text-xs font-bold text-white hover:bg-blue-600 disabled:opacity-50"
 						>
@@ -252,7 +258,12 @@ export function CommunityPolls({
 						</select>
 					</div>
 					<button
-						onClick={handleCreate}
+						onClick={() =>
+							runAsyncTask(
+								() => handleCreate(),
+								'Failed to create poll'
+							)
+						}
 						disabled={isSubmitting || !question.trim() || options.filter((o) => o.trim()).length < 2}
 						data-testid="submit-poll-button"
 						className="w-full rounded-lg bg-blue-500 py-2 text-sm font-bold text-white hover:bg-blue-600 disabled:opacity-50"

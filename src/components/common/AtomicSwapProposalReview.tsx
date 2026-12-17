@@ -11,6 +11,7 @@ import { formatRelativeTime } from '@/utils/time.utils';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { isProposalExpired, canAcceptProposal, canCancelProposal, formatSwapExpiryCountdown } from '@/types/atomicSwap';
 import { cn } from '@/lib/utils';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export const AtomicSwapProposalReview: React.FC = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
@@ -28,7 +29,11 @@ export const AtomicSwapProposalReview: React.FC = () => {
       showToast.error('Cannot accept');
       return;
     }
-    await acceptMutation.mutateAsync({ proposalId: proposal.id, counterpartyAddress: connectedAddress });
+    try {
+      await acceptMutation.mutateAsync({ proposalId: proposal.id, counterpartyAddress: connectedAddress });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+    }
   };
 
   const handleCancel = async () => {
@@ -37,7 +42,11 @@ export const AtomicSwapProposalReview: React.FC = () => {
       showToast.error('Cannot cancel');
       return;
     }
-    await cancelMutation.mutateAsync({ proposalId: proposal.id, proposerAddress: connectedAddress });
+    try {
+      await cancelMutation.mutateAsync({ proposalId: proposal.id, proposerAddress: connectedAddress });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+    }
   };
 
   const handleCopyLink = async () => {
@@ -84,7 +93,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
         <p className="text-white/60 max-w-md">
           This proposal doesn't exist or has been removed. It may have expired or been cancelled.
         </p>
-        <Button variant="outline" onClick={() => navigate('/')}>Back to marketplace</Button>
+        <Button variant="outline" onClick={() => { void navigate('/'); }}>Back to marketplace</Button>
       </div>
     );
   }
@@ -111,7 +120,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
             <status.icon className="size-4" aria-hidden="true" />
             {status.label}
           </span>
-          <Button variant="outline" size="sm" onClick={handleCopyLink} className="rounded-xl">
+          <Button variant="outline" size="sm" onClick={() => { void handleCopyLink(); }} className="rounded-xl">
             {copied ? 'Copied!' : 'Copy link'}
           </Button>
         </div>
@@ -247,7 +256,9 @@ export const AtomicSwapProposalReview: React.FC = () => {
               Accept this proposal to execute the atomic swap.
             </p>
             <Button
-              onClick={handleAccept}
+              onClick={() => {
+                void handleAccept();
+              }}
               disabled={acceptMutation.isPending}
               className="w-full rounded-xl"
               size="lg"
@@ -274,7 +285,9 @@ export const AtomicSwapProposalReview: React.FC = () => {
             <Button
               variant="outline"
               data-testid="cancel-proposal-button"
-              onClick={handleCancel}
+              onClick={() => {
+                void handleCancel();
+              }}
               disabled={cancelMutation.isPending}
               className="rounded-xl border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
             >
@@ -289,13 +302,13 @@ export const AtomicSwapProposalReview: React.FC = () => {
         )}
 
         {isProposer && (isExpired || isExecuted) && (
-          <Button variant="outline" onClick={() => navigate('/')} className="w-full rounded-xl">
+          <Button variant="outline" onClick={() => { void navigate('/'); }} className="w-full rounded-xl">
             Back to marketplace
           </Button>
         )}
 
         {isCounterparty && isExecuted && (
-          <Button variant="outline" onClick={() => navigate('/')} className="w-full rounded-xl">
+          <Button variant="outline" onClick={() => { void navigate('/'); }} className="w-full rounded-xl">
             Back to marketplace
           </Button>
         )}

@@ -85,16 +85,16 @@ export function useSubmitKeyBuybackMutation(address?: string) {
 					queryKeys.wallet.holdings(address),
 					(old = []) => old.filter(h => h.creatorId !== variables.creatorId)
 				);
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
 				});
 			}
 
 			// Invalidate creator detail and holders list
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(variables.creatorId),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.holders(variables.creatorId),
 			});
 

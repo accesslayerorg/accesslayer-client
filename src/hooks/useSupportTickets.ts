@@ -23,7 +23,7 @@ export function useSubmitSupportTicket() {
 		mutationFn: (draft: SupportTicketDraft) =>
 			supportTicketService.submitTicket(draft),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.supportTickets.mine(),
 			});
 			showToast.success('Ticket submitted');

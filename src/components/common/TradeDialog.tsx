@@ -83,6 +83,8 @@ import { useContractPausedStore, selectIsPaused } from '@/hooks/useContractPause
 import { useAllowanceStore, selectNeedsApproval } from '@/hooks/useAllowanceStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useHoldingCapStore, isAtHoldingCap, remainingCapacity } from '@/hooks/useHoldingCapStore';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export type TradeSide = 'buy' | 'sell' | 'stake' | 'transfer';
 
@@ -295,10 +297,11 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			pricePreviewFailureLogged.current = false;
 		}
 		if (open && side === 'stake' && activeAddress) {
-			checkAllowance(activeAddress);
+			// Store actions catch their own failures and expose status/error.
+			void checkAllowance(activeAddress);
 		}
 		if (open && side === 'buy' && creatorId && activeAddress) {
-			fetchCap(creatorId, activeAddress);
+			void fetchCap(creatorId, activeAddress);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [open, side, activeAddress, creatorId, initialAmount]);
@@ -688,31 +691,33 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			setPreviewError(null);
 			return;
 		}
-		const timeoutId = window.setTimeout(async () => {
-			if (previewAbortControllerRef.current)
-				previewAbortControllerRef.current.abort();
-			setPreviewLoading(true);
-			setPreviewError(null);
-			try {
-				const preview = await fetchPricePreview({
-					quantity: parsedAmount,
-					keyPriceStroops,
-					currentSupply: currentSupply ?? 0,
-					protocolFeeBps,
-					creatorFeeBps,
-				});
-				setPricePreview(preview);
-			} catch (error) {
-				if (error instanceof Error && error.name === 'AbortError') return;
-				setPreviewError(
-					error instanceof Error
-						? error.message
-						: 'Failed to fetch price preview'
-				);
-				setPricePreview(null);
-			} finally {
-				setPreviewLoading(false);
-			}
+		const timeoutId = window.setTimeout(() => {
+			void (async () => {
+				if (previewAbortControllerRef.current)
+					previewAbortControllerRef.current.abort();
+				setPreviewLoading(true);
+				setPreviewError(null);
+				try {
+					const preview = await fetchPricePreview({
+						quantity: parsedAmount,
+						keyPriceStroops,
+						currentSupply: currentSupply ?? 0,
+						protocolFeeBps,
+						creatorFeeBps,
+					});
+					setPricePreview(preview);
+				} catch (error) {
+					if (error instanceof Error && error.name === 'AbortError') return;
+					setPreviewError(
+						error instanceof Error
+							? error.message
+							: 'Failed to fetch price preview'
+					);
+					setPricePreview(null);
+				} finally {
+					setPreviewLoading(false);
+				}
+			})();
 		}, 200);
 		return () => clearTimeout(timeoutId);
 	}, [
@@ -768,9 +773,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			setConfirmationOpen(true);
 			return;
 		}
-		await onConfirm(parsedAmount, pricePreview, slippageBounds);
-		if (side === 'buy' && creatorId)
-			incrementHolding(creatorId, parsedAmount);
+		try {
+			await onConfirm(parsedAmount, pricePreview, slippageBounds);
+			if (side === 'buy' && creatorId)
+				incrementHolding(creatorId, parsedAmount);
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
 	};
 
 	const isMobile = useIsMobile();
@@ -1222,7 +1231,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				<AllowanceApprovalStep
 					isApproving={isApproving}
 					errorMessage={approvalError}
-					onApprove={() => activeAddress && submitApproval(activeAddress)}
+					onApprove={() => {
+						if (activeAddress) void submitApproval(activeAddress);
+					}}
 				/>
 			)}
 		</>
@@ -1254,7 +1265,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			>
 				<Button
 					type="button"
-					onClick={handleConfirm}
+					onClick={() => {
+						void handleConfirm();
+					}}
 					disabled={
 						!amountValid ||
 						isSubmitting ||

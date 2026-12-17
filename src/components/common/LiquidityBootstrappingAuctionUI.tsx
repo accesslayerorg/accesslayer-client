@@ -254,7 +254,12 @@ export default function LiquidityBootstrappingAuctionUI({
               Start Bidding
             </Button>
           ) : (
-            <form onSubmit={handleSubmit(handlePlaceBid)} className="space-y-4">
+            <form
+              onSubmit={event => {
+                void handleSubmit(handlePlaceBid)(event);
+              }}
+              className="space-y-4"
+            >
               <Alert>
                 <AlertDescription>
                   At current price of ${currentPrice.toFixed(4)}, your bid will get{' '}

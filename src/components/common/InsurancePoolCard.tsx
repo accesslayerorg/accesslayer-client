@@ -107,7 +107,9 @@ export function InsurancePoolCard({ data, onFundPool, className }: InsurancePool
 							aria-label="Top up amount"
 						/>
 						<button
-							onClick={handleFund}
+							onClick={() => {
+								void handleFund();
+							}}
 							disabled={submitting || !amount || inputAmount <= 0}
 							className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-1.5 text-sm font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-50"
 						>

@@ -453,10 +453,10 @@ export function useTradeMutation(address: string) {
 				queryKeys.wallet.holdings(address),
 				queryKeys.creators.all,
 			];
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
 			});
 
@@ -560,7 +560,7 @@ export function useSelfFreezeMutation(address: string) {
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -658,7 +658,7 @@ export function useReinvestDividendMutation(address: string) {
 		onSettled: (_data, _error, variables) => {
 			// Reinvesting converts dividends back into keys, which changes the
 			// held quantity and ultimately supply/price on the marketplace.
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 
@@ -705,10 +705,10 @@ export function useClaimStakeMutation(address: string) {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
 			showToast.success('Stake claimed');
@@ -779,7 +779,7 @@ export function useRedeemDeprecatedKeyMutation(address: string) {
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -811,8 +811,8 @@ export function useBatchBuyMutation(address?: string) {
 		},
 		onSuccess: () => {
 			// Invalidate caches that depend on market data.
-			queryClient.invalidateQueries({ queryKey: ['creators'] });
-			queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
 		},
 	});
 
@@ -840,8 +840,8 @@ export function useBatchTradeMutation(address?: string) {
 			};
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void queryClient.invalidateQueries({
+			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void void queryClient.invalidateQueries({
 				queryKey: ['wallet', 'holdings'],
 			});
 		},
@@ -925,11 +925,11 @@ export function useBatchTransferMutation(address?: string) {
 		},
 		onSettled: () => {
 			if (address) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
 				});
 			}
-			queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
 		},
 	});
 }
@@ -1007,7 +1007,7 @@ export function useGiftKeyMutation(address?: string) {
 		},
 		onSettled: () => {
 			if (address) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
 				});
 			}

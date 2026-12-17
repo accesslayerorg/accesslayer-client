@@ -75,9 +75,17 @@ function App() {
 					},
 				}}
 			/>
-			<SessionExpiryWatcher navigate={path => router.navigate(path)} />
+			<SessionExpiryWatcher
+				navigate={path => {
+					void router.navigate(path);
+				}}
+			/>
 			{/* Badge achievement celebrations, app-wide (#1222) */}
-			<BadgeAchievementListener navigate={path => router.navigate(path)} />
+			<BadgeAchievementListener
+				navigate={path => {
+					void router.navigate(path);
+				}}
+			/>
 			<RouterProvider router={router} />
 		</AppErrorBoundary>
 	);

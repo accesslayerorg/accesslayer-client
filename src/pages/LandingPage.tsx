@@ -601,7 +601,7 @@ function LandingPage() {
 			}
 		};
 
-		fetchCreators();
+		void fetchCreators();
 	}, [
 		fetchRetryAttempt,
 		fetchRequestId,
@@ -1973,7 +1973,9 @@ function LandingPage() {
 										</div>
 										<button
 											type="button"
-											onClick={handleCopyStellarAddress}
+											onClick={() => {
+												void handleCopyStellarAddress();
+											}}
 											aria-label={
 												stellarAddressCopied
 													? 'Stellar address copied'
@@ -2291,7 +2293,9 @@ function LandingPage() {
 				onOpenChange={open => {
 					if (!batchSubmitting) setBatchConfirmOpen(open);
 				}}
-				onConfirm={handleBatchConfirm}
+				onConfirm={() => {
+					void handleBatchConfirm();
+				}}
 				isSubmitting={batchSubmitting}
 			/>
 

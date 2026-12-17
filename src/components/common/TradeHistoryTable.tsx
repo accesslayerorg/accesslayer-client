@@ -11,6 +11,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import { env } from '@/utils/env.utils';
+import { logger } from '@/utils/logger';
 
 const COPY_TOOLTIP_RESET_MS = 2_000;
 
@@ -98,8 +99,9 @@ function TradeHashActions({
 			await copyTextToClipboard(transactionHash);
 			setCopied(true);
 			window.setTimeout(() => setCopied(false), COPY_TOOLTIP_RESET_MS);
-		} catch {
+		} catch (error) {
 			setCopied(false);
+			logger.error('Failed to copy transaction hash', { error });
 		}
 	};
 
@@ -107,7 +109,9 @@ function TradeHashActions({
 		<div className="relative flex items-center gap-1">
 			<button
 				type="button"
-				onClick={handleCopy}
+				onClick={() => {
+					void handleCopy();
+				}}
 				aria-label={copied ? 'Transaction hash copied' : 'Copy transaction hash'}
 				data-testid="trade-row-copy-hash"
 				className="relative inline-flex size-7 items-center justify-center rounded-md bg-white/5 text-white/40 transition-colors hover:bg-white/10 hover:text-white"

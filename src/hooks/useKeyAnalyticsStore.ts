@@ -68,12 +68,12 @@ export const useKeyAnalyticsStore = create<KeyAnalyticsState>((set, get) => ({
 			window.clearInterval(currentInterval);
 		}
 
-		// Initial fetch immediately
-		get().fetchAnalytics(creatorId, false);
+		// Initial fetch immediately. fetchAnalytics catches errors internally.
+		void get().fetchAnalytics(creatorId, false);
 
 		// Background polling every 60s
 		const intervalId = window.setInterval(() => {
-			get().fetchAnalytics(creatorId, true);
+			void get().fetchAnalytics(creatorId, true);
 		}, POLLING_INTERVAL_MS);
 
 		set({ _pollingIntervalId: intervalId as unknown as number });

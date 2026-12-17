@@ -393,7 +393,9 @@ export default function BatchTransferModal({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleSubmit}
+						onClick={() => {
+							void handleSubmit();
+						}}
 						disabled={!canSubmit}
 						aria-busy={isSubmitting || undefined}
 						className="rounded-xl bg-amber-500 font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"

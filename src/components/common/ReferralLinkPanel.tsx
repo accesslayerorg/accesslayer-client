@@ -60,7 +60,12 @@ export default function ReferralLinkPanel({ initialKeyId, keys = [] }: Props) {
           )}
         </select>
 
-        <Button onClick={handleCopy} aria-label={copied ? 'Copied!' : 'Copy referral link'}>
+        <Button
+          onClick={() => {
+            void handleCopy();
+          }}
+          aria-label={copied ? 'Copied!' : 'Copy referral link'}
+        >
           {copied ? 'Copied!' : 'Copy'}
         </Button>
       </div>

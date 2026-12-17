@@ -272,7 +272,9 @@ export function CurveParametersPanel({
 							type="button"
 							variant="destructive"
 							data-testid="cancel-proposal-button"
-							onClick={handleCancelProposal}
+							onClick={() => {
+								void handleCancelProposal();
+							}}
 							disabled={isCancelling}
 							aria-busy={isCancelling || undefined}
 							className="self-start sm:self-auto shrink-0 bg-red-600 hover:bg-red-700 text-white"
@@ -301,7 +303,12 @@ export function CurveParametersPanel({
 						submitting a new update.
 					</p>
 				) : (
-					<form onSubmit={handleProposeSubmit} className="space-y-4">
+					<form
+						onSubmit={event => {
+							void handleProposeSubmit(event);
+						}}
+						className="space-y-4"
+					>
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div className="space-y-1.5">
 								<label
