@@ -1,10 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
+import type { ComponentProps } from 'react';
 import KeyDeprecationBanner from '@/components/common/KeyDeprecationBanner';
-import type { Course } from '@/services/course.service';
 import { courseService } from '@/services/course.service';
+import { buildCreator, buildKeyBuybackInfo, renderWithProviders } from '@/test';
 
 vi.mock('@/services/course.service', async importOriginal => {
 	const original =
@@ -20,7 +19,7 @@ vi.mock('@/services/course.service', async importOriginal => {
 
 const mockGetKeyBuyback = vi.mocked(courseService.getKeyBuyback);
 
-const baseCreator: Course = {
+const baseCreator = buildCreator({
 	id: 'creator-dep-1',
 	title: 'Luna Starlight',
 	description: 'Top crypto artist',
@@ -30,27 +29,22 @@ const baseCreator: Course = {
 	level: 'BEGINNER',
 	instructorId: 'luna',
 	deprecated: false,
-};
+});
 
 describe('KeyDeprecationBanner (#923)', () => {
-	let queryClient: QueryClient;
-
 	beforeEach(() => {
-		queryClient = new QueryClient({
-			defaultOptions: { queries: { retry: false } },
-		});
 		mockGetKeyBuyback.mockReset();
-		mockGetKeyBuyback.mockResolvedValue({
-			keyId: 'creator-dep-1',
-			deprecated: true,
-			buybackPriceStroops: 2_500_000,
-			expiryDate: '2026-12-31T23:59:59Z',
-			terms: 'Guaranteed settlement at 0.25 XLM',
-			isActive: true,
-		});
+		mockGetKeyBuyback.mockResolvedValue(
+			buildKeyBuybackInfo({
+				keyId: 'creator-dep-1',
+				terms: 'Guaranteed settlement at 0.25 XLM',
+			})
+		);
 	});
 
-	const renderBanner = (props: Partial<React.ComponentProps<typeof KeyDeprecationBanner>> = {}) => {
+	const renderBanner = (
+		props: Partial<ComponentProps<typeof KeyDeprecationBanner>> = {}
+	) => {
 		const mergedProps = {
 			creator: { ...baseCreator, deprecated: true, ...props.creator },
 			userAddress: 'GWALLET123',
@@ -60,23 +54,21 @@ describe('KeyDeprecationBanner (#923)', () => {
 		};
 
 		return {
-			...render(
-				<QueryClientProvider client={queryClient}>
-					<KeyDeprecationBanner {...mergedProps} />
-				</QueryClientProvider>
-			),
+			...renderWithProviders(<KeyDeprecationBanner {...mergedProps} />),
 			props: mergedProps,
 		};
 	};
 
 	it('returns null and does not render when key is not deprecated', () => {
-		render(
-			<QueryClientProvider client={queryClient}>
-				<KeyDeprecationBanner creator={{ ...baseCreator, deprecated: false }} />
-			</QueryClientProvider>
+		renderWithProviders(
+			<KeyDeprecationBanner
+				creator={{ ...baseCreator, deprecated: false }}
+			/>
 		);
 
-		expect(screen.queryByTestId('key-deprecation-banner')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('key-deprecation-banner')
+		).not.toBeInTheDocument();
 	});
 
 	it('renders banner when key is deprecated', () => {
@@ -86,20 +78,18 @@ describe('KeyDeprecationBanner (#923)', () => {
 	});
 
 	it('displays contract buyback price and expiry date once loaded', async () => {
-		mockGetKeyBuyback.mockResolvedValue({
-			keyId: 'creator-dep-1',
-			deprecated: true,
-			buybackPriceStroops: 3_000_000,
-			expiryDate: '2026-11-15T12:00:00Z',
-			terms: 'Guaranteed settlement at 0.3 XLM',
-			isActive: true,
-		});
+		mockGetKeyBuyback.mockResolvedValue(
+			buildKeyBuybackInfo({
+				keyId: 'creator-dep-1',
+				buybackPriceStroops: 3_000_000,
+				expiryDate: '2026-11-15T12:00:00Z',
+				terms: 'Guaranteed settlement at 0.3 XLM',
+			})
+		);
 
 		renderBanner();
 
-		expect(
-			await screen.findByText('0.3 XLM')
-		).toBeInTheDocument();
+		expect(await screen.findByText('0.3 XLM')).toBeInTheDocument();
 		expect(screen.getByTestId('buyback-price')).toHaveTextContent('0.3 XLM');
 		expect(screen.getByTestId('buyback-expiry')).toBeInTheDocument();
 	});
