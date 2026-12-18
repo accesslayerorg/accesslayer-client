@@ -19,7 +19,7 @@ describe('pending fee change UI', () => {
 		useFeeChangeStore.getState().refresh();
 	});
 
-	it('shows current, queued and ETA to every user while pending', () => {
+	it('shows current, queued and ETA to every user while pending', async () => {
 		act(() => {
 			queueFeeChange({
 				queuedFeeBps: 750,
@@ -40,7 +40,9 @@ describe('pending fee change UI', () => {
 			/Executes in/
 		);
 
-		act(() => useFeeChangeStore.getState().cancel());
+		await act(async () => {
+			useFeeChangeStore.getState().cancel();
+		});
 		expect(screen.queryByTestId('pending-fee-change-banner')).toBeNull();
 	});
 

@@ -303,7 +303,9 @@ export function DebugDrawer() {
 								variant="outline"
 								data-testid="clear-refetch-queries-btn"
 								disabled={isRefetching}
-								onClick={handleClearAndRefetch}
+								onClick={() => {
+									void handleClearAndRefetch();
+								}}
 								className="h-7 border-amber-400/30 text-xs text-amber-300 hover:bg-amber-400/10"
 							>
 								<RefreshCw className={`mr-1.5 size-3 ${isRefetching ? 'animate-spin' : ''}`} />
@@ -419,7 +421,9 @@ export function DebugDrawer() {
 				<Button
 					type="button"
 					data-testid="copy-diagnostics-btn"
-					onClick={handleCopyDiagnostics}
+					onClick={() => {
+						void handleCopyDiagnostics();
+					}}
 					className="w-full gap-2 rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
 				>
 					{copied ? <Check className="size-4" /> : <Copy className="size-4" />}

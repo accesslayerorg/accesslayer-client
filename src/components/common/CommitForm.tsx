@@ -75,7 +75,9 @@ const CommitForm: FC<CommitFormProps> = ({
 
 	return (
 		<form
-			onSubmit={submitOrder}
+			onSubmit={event => {
+				void submitOrder(event);
+			}}
 			className="space-y-4"
 			data-testid="launch-commit-form"
 			noValidate

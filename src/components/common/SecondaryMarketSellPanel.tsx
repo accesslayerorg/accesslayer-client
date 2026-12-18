@@ -184,7 +184,9 @@ const SecondaryMarketSellPanel: React.FC<SecondaryMarketSellPanelProps> = ({
 					</label>
 					<Button
 						type="button"
-						onClick={submitFixedPrice}
+						onClick={() => {
+							void submitFixedPrice();
+						}}
 						disabled={isSubmitting}
 						data-testid="submit-fixed-price"
 					>
@@ -261,7 +263,9 @@ const SecondaryMarketSellPanel: React.FC<SecondaryMarketSellPanelProps> = ({
 
 					<Button
 						type="button"
-						onClick={submitAuction}
+						onClick={() => {
+							void submitAuction();
+						}}
 						disabled={isSubmitting || !auctionSummary}
 						data-testid="submit-auction"
 					>

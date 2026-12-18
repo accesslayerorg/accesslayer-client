@@ -111,7 +111,9 @@ export function ActivePriceAlertsList({ userId, resolveCurrentPrice }: ActivePri
                                                         variant="outline"
                                                         size="sm"
                                                         data-testid={`price-alert-delete-${alert.id}`}
-                                                        onClick={() => handleDelete(alert.id)}
+                                                        onClick={() => {
+                                                                void handleDelete(alert.id);
+                                                        }}
                                                 >
                                                         Delete
                                                 </Button>

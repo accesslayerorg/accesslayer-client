@@ -209,7 +209,9 @@ function CreatorPublicProfilePageContent() {
 						<>
 							<button
 								type="button"
-								onClick={handleShareProfile}
+								onClick={() => {
+									void handleShareProfile();
+								}}
 								data-testid="creator-profile-share-button"
 								aria-label="Copy link to this creator profile"
 								className={cn(

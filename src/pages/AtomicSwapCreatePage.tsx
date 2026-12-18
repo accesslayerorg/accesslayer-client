@@ -47,7 +47,7 @@ export default function AtomicSwapCreatePage() {
         setIsLoading(false);
       }
     };
-    fetchCreators();
+    void fetchCreators();
   }, []);
 
   const heldKeyPositions = useMemo(

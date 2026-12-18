@@ -373,14 +373,18 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator className="bg-white/10" />
 						<DropdownMenuItem
-							onSelect={handleCopyLink}
+															onSelect={() => {
+									void handleCopyLink();
+								}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Copy className="size-3.5" aria-hidden="true" />
 							Copy profile link
 						</DropdownMenuItem>
 						<DropdownMenuItem
-							onSelect={handleShare}
+							onSelect={() => {
+								void handleShare();
+							}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Share2 className="size-3.5" aria-hidden="true" />

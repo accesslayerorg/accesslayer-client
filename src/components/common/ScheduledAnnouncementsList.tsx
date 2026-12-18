@@ -11,6 +11,7 @@ import {
 import { Tooltip } from '@/components/ui/tooltip';
 import { useScheduledAnnouncements } from '@/hooks/useScheduledAnnouncements';
 import { ANNOUNCEMENT_CATEGORY_LABELS } from '@/utils/announcement.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 import type { ScheduledAnnouncement } from '@/services/announcement.service';
 import {
 	formatLocalScheduledTime,
@@ -232,7 +233,12 @@ export default function ScheduledAnnouncementsList({
 							type="button"
 							variant="destructive"
 							data-testid="cancel-dialog-confirm"
-							onClick={handleConfirmCancel}
+							onClick={() =>
+								runAsyncTask(
+									() => handleConfirmCancel(),
+									'Failed to cancel announcement'
+								)
+							}
 							disabled={isCancelling}
 						>
 							{isCancelling ? 'Cancelling…' : 'Cancel announcement'}

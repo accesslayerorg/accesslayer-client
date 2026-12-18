@@ -268,7 +268,12 @@ export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
 				</section>
 
 				<DialogFooter>
-					<Button variant="outline" onClick={copyDiagnostics}>
+					<Button
+						variant="outline"
+						onClick={() => {
+							void copyDiagnostics();
+						}}
+					>
 						{copied ? 'Copied' : 'Copy diagnostics'}
 					</Button>
 					<DialogClose asChild>

@@ -21,7 +21,7 @@ const BackHeader: React.FC<BackHeaderProps> = ({
 		if (onBack) {
 			onBack();
 		} else {
-			navigate(-1);
+			void navigate(-1);
 		}
 	};
 

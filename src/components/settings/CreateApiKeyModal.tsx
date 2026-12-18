@@ -88,7 +88,13 @@ export default function CreateApiKeyModal({
 					</DialogDescription>
 				</DialogHeader>
 
-				<form className="space-y-4" onSubmit={handleSubmit} noValidate>
+				<form
+					className="space-y-4"
+					onSubmit={event => {
+						void handleSubmit(event);
+					}}
+					noValidate
+				>
 					<div className="space-y-2">
 						<Label htmlFor="api-key-name">Name</Label>
 						<Input

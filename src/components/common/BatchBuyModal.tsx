@@ -141,7 +141,8 @@ export default function BatchBuyModal({
       const existing = debounceTimers.current.get(idx);
       if (existing) clearTimeout(existing);
       const timer = setTimeout(() => {
-        fetchSimulation(idx, keyId, quantity);
+        // fetchSimulation catches its own errors and stores them per row.
+        void fetchSimulation(idx, keyId, quantity);
         debounceTimers.current.delete(idx);
       }, 300);
       debounceTimers.current.set(idx, timer);
@@ -307,7 +308,7 @@ export default function BatchBuyModal({
         <DialogFooter>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button onClick={handleConfirm} disabled={!canSubmit} data-testid="batch-buy-confirm">Confirm</Button>
+            <Button onClick={() => { void handleConfirm(); }} disabled={!canSubmit} data-testid="batch-buy-confirm">Confirm</Button>
           </div>
         </DialogFooter>
       </DialogContent>

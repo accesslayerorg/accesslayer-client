@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface FollowButtonProps {
   creatorAddress: string;
@@ -27,6 +29,8 @@ export default function FollowButton({
       } else {
         await onFollow(creatorAddress);
       }
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -34,7 +38,9 @@ export default function FollowButton({
 
   return (
     <Button
-      onClick={handleClick}
+      onClick={() => {
+        void handleClick();
+      }}
       disabled={loading}
       variant={isFollowing ? 'outline' : 'default'}
       aria-pressed={isFollowing}

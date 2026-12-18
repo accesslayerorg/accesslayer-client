@@ -25,7 +25,7 @@ export function useCreateAutoInvestRule() {
 			rule: Omit<AutoInvestRule, 'id' | 'createdAt' | 'updatedAt'>
 		) => autoInvestService.createRule(rule),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.autoInvest.rules(),
 			});
 		},
@@ -47,7 +47,7 @@ export function useUpdateAutoInvestRule() {
 			updates: Partial<AutoInvestRule>;
 		}) => autoInvestService.updateRule(ruleId, updates),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.autoInvest.rules(),
 			});
 		},
@@ -63,7 +63,7 @@ export function useDeleteAutoInvestRule() {
 	return useMutation({
 		mutationFn: (ruleId: string) => autoInvestService.deleteRule(ruleId),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.autoInvest.rules(),
 			});
 		},
@@ -80,7 +80,7 @@ export function useToggleAutoInvestRule() {
 		mutationFn: ({ ruleId, enabled }: { ruleId: string; enabled: boolean }) =>
 			autoInvestService.toggleRule(ruleId, enabled),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.autoInvest.rules(),
 			});
 		},
@@ -119,7 +119,7 @@ export function useUpdateAutoInvestSettings() {
 		mutationFn: (settings: Partial<AutoInvestSettings>) =>
 			autoInvestService.updateSettings(settings),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.autoInvest.settings(),
 			});
 		},

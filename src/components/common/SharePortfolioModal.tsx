@@ -68,7 +68,7 @@ export const SharePortfolioModal: React.FC<SharePortfolioModalProps> = ({
 	useEffect(() => {
 		if (open) {
 			setCopied(false);
-			generateImage();
+			void generateImage();
 		} else {
 			setImageDataUrl(null);
 			setImageBlob(null);
@@ -177,7 +177,9 @@ export const SharePortfolioModal: React.FC<SharePortfolioModalProps> = ({
 								<Button
 									variant="outline"
 									size="sm"
-									onClick={generateImage}
+									onClick={() => {
+										void generateImage();
+									}}
 									className="mt-2 text-xs text-white border-white/20 hover:bg-white/10"
 								>
 									Try Again
@@ -208,7 +210,9 @@ export const SharePortfolioModal: React.FC<SharePortfolioModalProps> = ({
 						<Button
 							type="button"
 							data-testid="copy-image-button"
-							onClick={handleCopyImage}
+							onClick={() => {
+								void handleCopyImage();
+							}}
 							disabled={isGenerating || !imageBlob}
 							className="inline-flex items-center gap-2 border border-white/15 bg-white/10 text-white hover:bg-white/15 text-xs font-semibold"
 						>

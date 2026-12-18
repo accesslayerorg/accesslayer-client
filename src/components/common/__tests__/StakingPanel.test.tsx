@@ -35,7 +35,7 @@ describe('StakingPanel (#815)', () => {
 	it('enables Claim automatically when the countdown reaches zero', () => {
 		render(<StakingPanel key_id="key-1" unlock_ledger={now / 1000 + 2} onClaim={vi.fn()} />);
 
-		act(() => vi.advanceTimersByTime(2000));
+		void act(() => vi.advanceTimersByTime(2000));
 
 		expect(screen.getByTestId('staking-lock-countdown')).toHaveTextContent('00:00:00');
 		expect(screen.getByTestId('staking-claim-button')).not.toBeDisabled();

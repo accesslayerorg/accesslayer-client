@@ -323,7 +323,12 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 							</DialogDescription>
 						</DialogHeader>
 
-						<form onSubmit={handleRevokeSubmit} className="space-y-4 pt-2">
+						<form
+							onSubmit={e => {
+								void handleRevokeSubmit(e);
+							}}
+							className="space-y-4 pt-2"
+						>
 							{revokeError && (
 								<div
 									data-testid="revoke-badge-error"
@@ -405,7 +410,9 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 								type="button"
 								data-testid="confirm-renounce-btn"
 								disabled={isRenouncing}
-								onClick={handleRenounceConfirm}
+								onClick={() => {
+									void handleRenounceConfirm();
+								}}
 								className="bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
 							>
 								{isRenouncing ? 'Renouncing...' : 'Yes, Renounce Badge'}

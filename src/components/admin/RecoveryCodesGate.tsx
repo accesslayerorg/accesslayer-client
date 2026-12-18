@@ -66,7 +66,13 @@ export default function RecoveryCodesGate({ codes, onDismiss }: Props) {
 				 ))}
 				</ol>
 				<div className="flex flex-wrap gap-2">
-					<Button type="button" variant="outline" onClick={copyCodes}>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => {
+							void copyCodes();
+						}}
+					>
 						<Copy /> {copied ? 'Copied' : 'Copy codes'}
 					</Button>
 					<Button type="button" variant="outline" onClick={downloadCodes}>

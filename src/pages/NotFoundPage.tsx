@@ -24,7 +24,7 @@ function NotFoundPage() {
 		e.preventDefault();
 		const trimmed = searchQuery.trim();
 		if (trimmed) {
-			navigate(`/?search=${encodeURIComponent(trimmed)}`);
+			void navigate(`/?search=${encodeURIComponent(trimmed)}`);
 		}
 	};
 

@@ -82,7 +82,7 @@ const MarketplaceHeaderSearch: React.FC<MarketplaceHeaderSearchProps> = ({ class
 		setQuery('');
 		setResults([]);
 		setIsOpen(false);
-		navigate(`/creator/${creatorId}`);
+		void navigate(`/creator/${creatorId}`);
 	};
 
 	const handleClear = () => {
