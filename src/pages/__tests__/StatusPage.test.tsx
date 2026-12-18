@@ -1,9 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StatusPage from '@/pages/StatusPage';
+import { renderWithProviders } from '@/test';
 import { ApiError } from '@/services/api.service';
 import {
 	statusService,
@@ -33,7 +32,9 @@ function dayKey(daysAgo: number): string {
 }
 
 /** 30 days of uptime history, defaulting to 100% with per-day overrides. */
-function uptimeDays(overrides: Record<number, number> = {}): ServiceUptimeDay[] {
+function uptimeDays(
+	overrides: Record<number, number> = {}
+): ServiceUptimeDay[] {
 	return Array.from({ length: 30 }, (_, daysAgo) => ({
 		date: dayKey(daysAgo),
 		uptimePercentage: overrides[daysAgo] ?? 100,
@@ -97,17 +98,7 @@ function buildStatusPayload(): PlatformStatus {
 }
 
 function renderStatusPage() {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
-
-	return render(
-		<QueryClientProvider client={queryClient}>
-			<MemoryRouter>
-				<StatusPage />
-			</MemoryRouter>
-		</QueryClientProvider>
-	);
+	return renderWithProviders(<StatusPage />, { route: '/status' });
 }
 
 describe('StatusPage platform health (#1051)', () => {
@@ -127,26 +118,30 @@ describe('StatusPage platform health (#1051)', () => {
 			expect(screen.getByTestId('service-status-contract-rpc')).toBeVisible()
 		);
 
-		expect(screen.getByTestId('service-status-contract-rpc')).toHaveTextContent(
-			'Operational'
-		);
+		expect(
+			screen.getByTestId('service-status-contract-rpc')
+		).toHaveTextContent('Operational');
 		expect(screen.getByTestId('service-status-indexer')).toHaveTextContent(
 			'Degraded'
 		);
-		expect(screen.getByTestId('service-status-api')).toHaveTextContent('Down');
+		expect(screen.getByTestId('service-status-api')).toHaveTextContent(
+			'Down'
+		);
 		expect(screen.getByTestId('service-status-ipfs')).toHaveTextContent(
 			'Operational'
 		);
 
 		// 30-day window is averaged from the daily buckets, not the API value.
-		expect(screen.getByTestId('service-uptime-contract-rpc')).toHaveTextContent(
-			'99.88%'
-		);
+		expect(
+			screen.getByTestId('service-uptime-contract-rpc')
+		).toHaveTextContent('99.88%');
 		expect(screen.getByTestId('service-uptime-indexer')).toHaveTextContent(
 			'99.33%'
 		);
 		// No buckets reported — the API value is used as-is.
-		expect(screen.getByTestId('service-uptime-api')).toHaveTextContent('97.25%');
+		expect(screen.getByTestId('service-uptime-api')).toHaveTextContent(
+			'97.25%'
+		);
 		expect(screen.getByTestId('service-uptime-ipfs')).toHaveTextContent('—');
 
 		// Worst service state drives the overall banner.
@@ -194,7 +189,10 @@ describe('StatusPage platform health (#1051)', () => {
 		const user = userEvent.setup();
 		renderStatusPage();
 
-		await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
+		await user.type(
+			screen.getByLabelText('Email address'),
+			'fan@example.com'
+		);
 		await user.click(screen.getByRole('button', { name: 'Subscribe' }));
 
 		await waitFor(() =>
