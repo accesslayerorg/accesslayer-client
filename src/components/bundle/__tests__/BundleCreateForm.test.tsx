@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import BundleCreateForm from '@/components/common/BundleCreateForm';
+import BundleCreateForm from '@/components/bundle/BundleCreateForm';
 import type { BundleKeyOption } from '@/utils/bundle.utils';
 
 const DAY_MS = 86_400_000;

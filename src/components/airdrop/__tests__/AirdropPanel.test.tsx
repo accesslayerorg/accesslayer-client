@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import AirdropPanel from '../AirdropPanel';
+import AirdropPanel from '@/components/airdrop/AirdropPanel';
 import * as stellarService from '@/services/stellar';
 
 const VALID_ADDR_1 = 'GB5XVAABEQMY63WTHDQ5RXADGYF345VWMNPTN2GFUDZT57D57ZQTJ7PS';

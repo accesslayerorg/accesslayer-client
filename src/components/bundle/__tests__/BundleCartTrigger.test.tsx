@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import BundleCartTrigger from '../BundleCartTrigger';
+import BundleCartTrigger from '@/components/bundle/BundleCartTrigger';
 import { useBundleCartStore } from '@/hooks/useBundleCartStore';
 
 describe('BundleCartTrigger (#1118)', () => {

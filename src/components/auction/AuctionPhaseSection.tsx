@@ -2,9 +2,9 @@ import { useAccount } from 'wagmi';
 import type { AuctionBidEntry } from '@/services/course.service';
 import { useAuctionBids } from '@/hooks/useAuctionBids';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
-import AuctionBidHistory from '@/components/common/AuctionBidHistory';
-import AuctionBidPanel from '@/components/common/AuctionBidPanel';
-import AuctionCountdown from '@/components/common/AuctionCountdown';
+import AuctionBidHistory from '@/components/auction/AuctionBidHistory';
+import AuctionBidPanel from '@/components/auction/AuctionBidPanel';
+import AuctionCountdown from '@/components/auction/AuctionCountdown';
 import {
 	findWalletBestBid,
 	formatAuctionBidAmount,

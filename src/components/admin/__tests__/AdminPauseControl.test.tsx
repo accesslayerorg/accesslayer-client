@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import AdminPauseControl from '../AdminPauseControl';
+import AdminPauseControl from '@/components/admin/AdminPauseControl';
 import { useContractPausedStore } from '@/hooks/useContractPausedStore';
 
 describe('AdminPauseControl (#953)', () => {

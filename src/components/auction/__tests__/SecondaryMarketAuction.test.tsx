@@ -10,8 +10,8 @@
  */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import SecondaryMarketSellPanel from '@/components/common/SecondaryMarketSellPanel';
-import ActiveAuctionCard from '@/components/common/ActiveAuctionCard';
+import SecondaryMarketSellPanel from '@/components/auction/SecondaryMarketSellPanel';
+import ActiveAuctionCard from '@/components/auction/ActiveAuctionCard';
 import {
 	AUCTION_DURATIONS,
 	buildAuctionSummary,

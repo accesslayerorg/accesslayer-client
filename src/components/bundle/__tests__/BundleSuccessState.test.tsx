@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import BundleSuccessState from '@/components/common/BundleSuccessState';
+import BundleSuccessState from '@/components/bundle/BundleSuccessState';
 
 describe('BundleSuccessState (issue #981)', () => {
     it('lists every received key', () => {
