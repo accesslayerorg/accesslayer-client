@@ -38,7 +38,7 @@ The client is responsible for:
 
 ## Local setup
 
-Use Node.js `24.13.3` and pnpm `10.6.5`. The repository pins Node.js in `.nvmrc`, enforces the same version through `package.json`, and enables strict engine checks in `.npmrc`.
+Use Node.js `24.13.0` and pnpm `10.6.5`. The repository pins Node.js in `.nvmrc`, enforces the same version through `package.json`, and enables strict engine checks in `.npmrc`.
 
 ```bash
 nvm install
