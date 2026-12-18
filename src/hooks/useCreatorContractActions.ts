@@ -3,10 +3,15 @@ import { queryKeys } from '@/lib/queryKeys';
 import { cacheManager } from '@/utils/cache.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { decodeContractError } from '@/lib/contractErrors';
 import { curveMigrationCacheKey } from '@/services/curveMigration.service';
 import { buildCurveMigrationExecuteCall } from '@/utils/curveMigration.utils';
 import type { CreatorMetadataChange } from '@/utils/creatorMetadata.utils';
 import type { GraduatedCurveMilestone } from '@/components/common/GraduatedCurvePanel';
+import {
+	announcementService,
+	type AnnouncementCategory,
+} from '@/services/announcement.service';
 
 /**
  * Creator-facing contract calls issued from the dashboard tabs
@@ -40,6 +45,15 @@ export async function submitCreatorContractCall(fn: string, args: unknown) {
 
 const submitContractCall = submitCreatorContractCall;
 
+function handleContractError(error: unknown) {
+	const decoded = decodeContractError(error);
+	showToast.error(
+		decoded.rawCode !== null
+			? decoded.entry.message
+			: getSignatureErrorMessage(error)
+	);
+}
+
 export interface AuctionConfigInput {
 	price: number;
 	supply: number;
@@ -55,7 +69,7 @@ export function useUpdateMetadataMutation(creatorId: string) {
 		mutationFn: (change: CreatorMetadataChange) =>
 			submitContractCall('update_metadata', { creatorId, ...change }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -77,7 +91,7 @@ export function useConfigureAuctionMutation(creatorId: string) {
 		mutationFn: (input: AuctionConfigInput) =>
 			submitContractCall('configure_auction', { creatorId, ...input }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -95,7 +109,7 @@ export function useCancelAuctionMutation(creatorId: string) {
 		mutationKey: ['contract', 'cancel_auction', creatorId],
 		mutationFn: () => submitContractCall('cancel_auction', { creatorId }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -120,7 +134,7 @@ export function usePlaceAuctionBidMutation(creatorId: string) {
 		mutationFn: (amount: number) =>
 			submitContractCall('place_bid', { creatorId, amount }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -134,6 +148,122 @@ export function usePlaceAuctionBidMutation(creatorId: string) {
 	});
 }
 
+export interface CommitLaunchOrderInput {
+	keyId: string;
+	walletAddress: string;
+	commitmentHash: string;
+}
+
+export interface RevealLaunchOrderInput extends CommitLaunchOrderInput {
+	amount: string;
+	salt: string;
+}
+
+export function useCommitLaunchOrderMutation(keyId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'commit_launch_order', keyId],
+		mutationFn: (input: CommitLaunchOrderInput) =>
+			submitContractCall('commit_launch_order', input),
+		onError: error => {
+			showToast.error(getSignatureErrorMessage(error));
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.detail(keyId),
+			});
+			showToast.success('Launch order committed');
+		},
+	});
+}
+
+export function useRevealLaunchOrderMutation(keyId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'reveal_launch_order', keyId],
+		mutationFn: (input: RevealLaunchOrderInput) =>
+			submitContractCall('reveal_launch_order', input),
+		onError: error => {
+			showToast.error(getSignatureErrorMessage(error));
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.detail(keyId),
+			});
+			showToast.success('Launch order revealed');
+		},
+	});
+}
+
+export interface PlaceSpotlightBidInput {
+	slotId: string;
+	amount: number;
+}
+
+/**
+ * Places a spotlight discovery bid (#1147). The success toast is rendered by
+ * the caller so this hook stays free of JSX.
+ */
+export function usePlaceSpotlightBidMutation(creatorId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'place_spotlight_bid', creatorId],
+		mutationFn: ({ slotId, amount }: PlaceSpotlightBidInput) =>
+			submitContractCall('place_spotlight_bid', { creatorId, slotId, amount }),
+		onError: error => {
+			handleContractError(error);
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightAuction(creatorId),
+			});
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBids(creatorId),
+			});
+		},
+	});
+}
+
+export interface PostAnnouncementInput {
+	title: string;
+	category: AnnouncementCategory;
+	content: string;
+}
+
+/**
+ * Posts a creator announcement (#1159). The body is pinned to IPFS first so the
+ * contract call receives the content hash, not the raw text.
+ */
+export function usePostAnnouncementMutation(creatorId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'post_announcement', creatorId],
+		mutationFn: async ({ title, category, content }: PostAnnouncementInput) => {
+			const contentHash =
+				await announcementService.uploadAnnouncementContent(content);
+			return submitContractCall('post_announcement', {
+				creatorId,
+				title,
+				contentHash,
+				category,
+			});
+		},
+		onError: error => {
+			handleContractError(error);
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.announcements(creatorId),
+			});
+			showToast.success('Announcement published');
+		},
+	});
+}
+
 export function useSetLaunchPenaltyMutation(creatorId: string) {
 	const queryClient = useQueryClient();
 
@@ -142,7 +272,7 @@ export function useSetLaunchPenaltyMutation(creatorId: string) {
 		mutationFn: (penaltyBps: number) =>
 			submitContractCall('set_launch_penalty', { creatorId, penaltyBps }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -164,7 +294,7 @@ export function useSetMaxBuyQuantityMutation(creatorId: string) {
 				maxBuyQuantity,
 			}),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -183,7 +313,7 @@ export function useSetBuyCooldownMutation(creatorId: string) {
 		mutationFn: (cooldownLedgers: number) =>
 			submitContractCall('set_buy_cooldown', { creatorId, cooldownLedgers }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			// Drop the 30s course cache entry so the refetch below returns the
@@ -205,7 +335,7 @@ export function useSetQuorumBpsMutation(creatorId: string) {
 		mutationFn: (quorumBps: number) =>
 			submitContractCall('set_quorum_bps', { creatorId, quorumBps }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			// Drop the 30s course cache entry so the refetch below returns the
@@ -230,7 +360,7 @@ export function useConfigureGraduatedCurveMutation(creatorId: string) {
 				milestones,
 			}),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({
@@ -254,7 +384,7 @@ export function useDeprecateKeyMutation(creatorId: string) {
 		mutationFn: (input: DeprecateKeyInput) =>
 			submitContractCall('deprecate_key', { creatorId, ...input }),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			cacheManager.invalidate(`course_${creatorId}`);
@@ -290,7 +420,7 @@ export function useExecuteCurveMigrationMutation(creatorId: string) {
 			return submitContractCall(call.functionName, call.args);
 		},
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			// Drop both cache layers so the refetch returns the migration in
@@ -326,13 +456,42 @@ export function useClaimVestedTokensMutation(
 				amountXlm,
 			}),
 		onError: error => {
-			showToast.error(getSignatureErrorMessage(error));
+			handleContractError(error);
 		},
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.vesting(creatorId),
 			});
 			showToast.success('Vested tokens claimed');
+		},
+	});
+}
+
+/**
+ * Tops up a creator performance bond through the creator contract-call
+ * abstraction and refreshes the bond status shown on the dashboard.
+ */
+export function useTopUpPerformanceBondMutation(creatorId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'deposit_performance_bond', creatorId],
+		mutationFn: (amountXlm: number) =>
+			submitContractCall('deposit_performance_bond', {
+				creatorId,
+				amountXlm,
+			}),
+		onError: error => {
+			handleContractError(error);
+		},
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.performanceBond(creatorId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.detail(creatorId),
+			});
+			showToast.success('Performance bond topped up');
 		},
 	});
 }

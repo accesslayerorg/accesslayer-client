@@ -44,4 +44,14 @@ if (typeof window !== 'undefined') {
 		// ignore if already non-configurable
 	}
 	installMatchMedia();
+
+	if (!globalThis.ResizeObserver) {
+		class MockResizeObserver {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		}
+		globalThis.ResizeObserver = MockResizeObserver;
+		window.ResizeObserver = MockResizeObserver;
+	}
 }

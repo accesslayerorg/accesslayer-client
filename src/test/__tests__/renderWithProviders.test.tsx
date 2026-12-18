@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { useAccount, useChainId } from 'wagmi';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useConnectedWallet } from '@/hooks/useWatchlist';
-import { THEME_STORAGE_KEY, useTheme } from '@/hooks/useTheme';
+import { THEME_STORAGE_KEY, useTheme } from '@/providers/themeContext';
 import {
 	createTestQueryClient,
 	installMatchMedia,
@@ -31,8 +31,12 @@ function WalletProbe() {
 }
 
 function ThemeProbe() {
-	const { theme } = useTheme();
-	return <div data-testid="theme">{theme}</div>;
+	const { theme, resolvedTheme } = useTheme();
+	return (
+		<div data-testid="theme" data-resolved={resolvedTheme}>
+			{theme}
+		</div>
+	);
 }
 
 describe('renderWithProviders (#1539)', () => {
@@ -118,6 +122,10 @@ describe('renderWithProviders (#1539)', () => {
 		renderWithProviders(<ThemeProbe />, { theme: 'system' });
 
 		expect(screen.getByTestId('theme')).toHaveTextContent('system');
+		expect(screen.getByTestId('theme')).toHaveAttribute(
+			'data-resolved',
+			'dark'
+		);
 		expect(document.documentElement).toHaveClass('dark');
 	});
 });

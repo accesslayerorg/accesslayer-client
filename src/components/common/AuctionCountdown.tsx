@@ -24,12 +24,15 @@ const AuctionCountdown: React.FC<AuctionCountdownProps> = ({
 	className,
 }) => {
 	if (label == null) return null;
+	// Closed auctions are shown as a static pill; the ticking label is
+	// intentionally not rendered once the window has ended.
 
 	return (
 		<p
 			role="status"
 			aria-live="polite"
 			aria-label={isEnded ? 'Auction closed' : `Auction closes in ${label}`}
+			data-testid="auction-countdown"
 			className={cn(
 				'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold',
 				isEnded

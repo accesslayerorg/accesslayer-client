@@ -214,7 +214,7 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		// below the more recent ones — this is the "appended below" promise.
 		const handleTestIds = Array.from(
 			container.querySelectorAll<HTMLElement>(
-				'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"])'
+				'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"]):not([data-testid^="activity-item-label-"])'
 			)
 		).map(el => el.dataset.testid ?? '');
 		expect(handleTestIds).toEqual([
@@ -275,7 +275,7 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		// Across the entire document there are six handles — one per unique
 		// trade id, regardless of the duplicate appearing in both pages.
 		const allHandles = document.body.querySelectorAll(
-			'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"])'
+			'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"]):not([data-testid^="activity-item-label-"])'
 		);
 		expect(allHandles.length).toBe(6);
 	});

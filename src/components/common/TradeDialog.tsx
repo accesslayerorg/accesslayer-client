@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from 'wagmi';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, Snowflake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
 import {
@@ -19,6 +19,7 @@ import {
 	BottomSheetTitle,
 } from '@/components/ui/bottom-sheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import type { KeyFreezeStatus } from '@/hooks/useKeyFreeze';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import {
@@ -27,7 +28,7 @@ import {
 } from '@/utils/keyPriceDisplay.utils';
 import PercentageBadge from '@/components/common/PercentageBadge';
 import NetworkFeeHint from '@/components/common/NetworkFeeHint';
-import AllowanceApprovalStep from '@/components/common/AllowanceApprovalStep';
+import PermitAllowanceStep from '@/components/common/PermitAllowanceStep';
 import HoldingCapWarning from '@/components/common/HoldingCapWarning';
 import BuyFeeBreakdown from '@/components/common/BuyFeeBreakdown';
 import SellFeeBreakdown from '@/components/common/SellFeeBreakdown';
@@ -35,6 +36,7 @@ import LaunchPenaltyWarning from '@/components/common/LaunchPenaltyWarning';
 import SlippageToleranceSelector from '@/components/common/SlippageToleranceSelector';
 import PriceImpactWarning from '@/components/common/PriceImpactWarning';
 import TradeConfirmationModal from '@/components/common/TradeConfirmationModal';
+import { useFeeDiscount } from '@/hooks/useFeeDiscount';
 import {
 	TRADE_FEE_ESTIMATE,
 	FEE_BOUNDS,
@@ -70,12 +72,18 @@ import {
 	computeSlippageBounds,
 	type SlippageBounds,
 } from '@/utils/slippageTolerance.utils';
+import LiquidityDepthIndicator from '@/components/common/LiquidityDepthIndicator';
+import {
+	classifyLiquidityDepth,
+	computeMaxBuyWithinSlippage,
+} from '@/utils/liquidityDepth.utils';
 import { useGlobalPause } from '@/hooks/useGlobalPause';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
 import { useContractPausedStore, selectIsPaused } from '@/hooks/useContractPausedStore';
 import { useAllowanceStore, selectNeedsApproval } from '@/hooks/useAllowanceStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useHoldingCapStore, isAtHoldingCap, remainingCapacity } from '@/hooks/useHoldingCapStore';
+import type { PermitAllowanceConfig } from '@/types/permit';
 
 export type TradeSide = 'buy' | 'sell' | 'stake' | 'transfer';
 
@@ -119,16 +127,32 @@ export interface TradeDialogProps {
 	launchPenaltyBps?: number | null;
 	/** Max buy quantity allowed per transaction; null means no limit. */
 	maxBuyQuantity?: number | null;
+	/** Keys still available to mint for this creator; null means no ceiling (#753). */
+	availableSupply?: number | null;
 	/** Live key trading config carrying the bid-ask spread (#951). */
 	keyConfig?: KeyConfig | null;
 	/** Whether the key config query is still loading. */
 	isKeyConfigLoading?: boolean;
+	/** Optional sell quantity to prefill when opening the dialog. */
+	initialAmount?: number;
 	/** Key-level circuit breaker threshold in percent (defaults to keyConfig or 15%) (#1034). */
 	circuitBreakerThresholdPercent?: number | null;
 	/** Key-level circuit breaker threshold in basis points (defaults to keyConfig or 1500) (#1034). */
 	circuitBreakerThresholdBps?: number | null;
 	/** Whether to display the confirmation modal step before submission (#919). Defaults to false. */
 	requireConfirmation?: boolean;
+	/** True when an admin has paused trading for this specific key (#777). */
+	tradingPaused?: boolean;
+	/**
+	 * Active admin freeze on this key (#1121). While set, the amount input
+	 * and confirm button are disabled and the freeze reason is surfaced as
+	 * the tooltip and an inline alert.
+	 */
+	keyFreeze?: KeyFreezeStatus | null;
+	/** Configured price floor in stroops (#1152). */
+	priceFloorStroops?: number | null;
+	/** Whether the price floor is active (spot <= floor) (#1152). */
+	priceFloorActive?: boolean;
 	/** Optional XLM/USD spot rate for the confirmation fee USD equivalent (#994). */
 	xlmUsdRate?: number | null;
 	onOpenChange: (open: boolean) => void;
@@ -141,6 +165,11 @@ export interface TradeDialogProps {
 	networkFeeEstimateProvider?: NetworkFeeDataProvider;
 	/** Optional wallet address override (otherwise uses wagmi account). */
 	walletAddress?: string;
+	/**
+	 * Optional signed-permit capability. When omitted or unsupported, staking
+	 * keeps the standard approve-then-transfer flow.
+	 */
+	permitConfig?: PermitAllowanceConfig;
 }
 
 type NetworkFeeEstimateState =
@@ -161,17 +190,24 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	currentLedger,
 	launchPenaltyBps,
 	maxBuyQuantity = null,
+	availableSupply = null,
 	keyConfig,
 	isKeyConfigLoading = false,
+	initialAmount,
 	circuitBreakerThresholdPercent,
 	circuitBreakerThresholdBps,
 	requireConfirmation = false,
+	tradingPaused = false,
+	keyFreeze = null,
+	priceFloorStroops = null,
+	priceFloorActive,
 	xlmUsdRate = null,
 	onOpenChange,
 	onConfirm,
 	isSubmitting = false,
 	networkFeeEstimateProvider,
 	walletAddress,
+	permitConfig,
 }) => {
 	const { address } = useAccount();
 	const activeAddress = walletAddress ?? address;
@@ -224,18 +260,39 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	);
 	const [confirmationOpen, setConfirmationOpen] = useState(false);
 	const amountInputRef = useRef<HTMLInputElement | null>(null);
+
+	// Loyalty fee discount (#1173) — shown on the buy confirmation step.
+	const { data: feeDiscount } = useFeeDiscount(activeAddress);
 	const pricePreviewFailureLogged = useRef(false);
 	const previewAbortControllerRef = useRef<AbortController | null>(null);
 	// Capture whatever had focus right before dialog opened; restore on close.
 	const triggerElementRef = useRef<HTMLElement | null>(null);
-	const { paused } = useGlobalPause();
+	const { paused: globalPaused } = useGlobalPause();
+	// Trading is blocked by a platform-wide pause OR a pause on this key (#777).
+	const paused = globalPaused || tradingPaused;
+	// Admin freeze on this key (#1121) blocks trading with freeze-specific copy.
+	const frozen = keyFreeze != null;
+	// Price floor active (#1152) blocks sell trades when spot price <= floor price.
+	const isFloorActive =
+		priceFloorActive ??
+		(keyPriceStroops != null &&
+		priceFloorStroops != null &&
+		priceFloorStroops > 0
+			? keyPriceStroops <= priceFloorStroops
+			: false);
 
 	// On open: reset state, kick off allowance check + cap fetch.
 	useEffect(() => {
 		if (open) {
 			triggerElementRef.current =
 				document.activeElement as HTMLElement | null;
-			setAmountText('1');
+			setAmountText(
+				initialAmount != null &&
+					Number.isFinite(initialAmount) &&
+					initialAmount > 0
+					? String(initialAmount)
+					: '1'
+			);
 			setTouched(false);
 			setAdjustmentNote(null);
 			setPricePreview(null);
@@ -251,7 +308,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			fetchCap(creatorId, activeAddress);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [open, side, activeAddress, creatorId]);
+	}, [open, side, activeAddress, creatorId, initialAmount]);
 
 	// Keyboard shortcuts for amount adjustment.
 	useEffect(() => {
@@ -345,10 +402,17 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const validationError = useMemo((): string | null => {
 		const normalized = amountText.trim();
+		if (side === 'buy' && (!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)) {
+			return 'Minimum quantity is 1';
+		}
 		if (!normalized) return 'Please enter an amount.';
 		if (!Number.isFinite(parsedAmount))
 			return 'Amount must be a valid number.';
 		if (parsedAmount <= 0) return 'Amount must be greater than zero.';
+		if (keyFreeze)
+			return `${keyFreeze.reason} Trading resumes when the freeze lifts.`;
+		if (side === 'sell' && isFloorActive)
+			return 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.';
 		if (isPaused)
 			return 'Trading is currently suspended because the contract is paused.';
 		if (side === 'buy' && atCap)
@@ -361,6 +425,12 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			parsedAmount > maxBuyQuantity
 		)
 			return `Maximum ${formatNumber(maxBuyQuantity)} keys per transaction for this key`;
+		if (
+			side === 'buy' &&
+			availableSupply != null &&
+			parsedAmount > availableSupply
+		)
+			return 'Exceeds available supply';
 		if (
 			(side === 'sell' || side === 'stake' || side === 'transfer') &&
 			parsedAmount > availableHoldings
@@ -375,7 +445,10 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		atCap,
 		maxBuyable,
 		maxBuyQuantity,
+		availableSupply,
 		isPaused,
+		keyFreeze,
+		isFloorActive,
 	]);
 
 	const amountValid = validationError === null;
@@ -423,6 +496,23 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		side === 'buy' && circuitBreakerStatus?.isBreached
 	);
 
+	// Liquidity depth (#1108): max keys buyable within the slippage tolerance.
+	const liquidityMaxDepth = useMemo(
+		() =>
+			side === 'buy' && currentSupply != null
+				? computeMaxBuyWithinSlippage({
+						currentSupply,
+						slippageTolerancePercent,
+					})
+				: null,
+		[side, currentSupply, slippageTolerancePercent]
+	);
+	const liquidityDepthStatus =
+		liquidityMaxDepth != null
+			? classifyLiquidityDepth(parsedAmount, liquidityMaxDepth)
+			: 'ok';
+	const exceedsLiquidityDepth = liquidityDepthStatus === 'exceeded';
+
 	const isAllowanceChecking =
 		side === 'stake' && allowanceStatus === 'checking';
 	const requiresAllowanceApproval = side === 'stake' && needsApproval;
@@ -432,8 +522,11 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		isApproving ||
 		isAllowanceChecking ||
 		isCircuitBreakerBreached ||
+		exceedsLiquidityDepth ||
 		atCap ||
 		isPaused ||
+		frozen ||
+		(side === 'sell' && isFloorActive) ||
 		requiresAllowanceApproval;
 
 	const displayCreatorName =
@@ -454,16 +547,22 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				? 'Circuit Breaker Tripped'
 				: atCap
 					? 'Cap reached'
-					: isPaused
-						? 'Contract paused'
-						: 'Confirm buy'
-			: isPaused
-				? 'Contract paused'
-				: side === 'sell'
-					? 'Confirm sell'
-					: side === 'stake'
-						? 'Confirm stake'
-						: 'Confirm transfer';
+					: frozen
+						? 'Key frozen'
+						: isPaused
+							? 'Contract paused'
+							: 'Confirm buy'
+			: frozen
+				? 'Key frozen'
+				: isPaused
+					? 'Contract paused'
+					: side === 'sell' && isFloorActive
+						? 'Price Floor Active'
+						: side === 'sell'
+							? 'Confirm sell'
+						: side === 'stake'
+							? 'Confirm stake'
+							: 'Confirm transfer';
 
 	const estimatedNetworkFee = formatTransactionFeeDisplay(
 		networkFeeEstimate.status === 'success'
@@ -824,6 +923,61 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const bodyContent = (
 		<>
+			{/* Key frozen alert (#1121) */}
+			{keyFreeze && (
+				<div
+					role="alert"
+					data-testid="trade-dialog-freeze-alert"
+					className="flex items-start gap-2.5 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-xs text-orange-200"
+				>
+					<Snowflake
+						className="mt-0.5 size-4 shrink-0 text-orange-400"
+						aria-hidden="true"
+					/>
+					<div>
+						<p className="font-semibold text-orange-300">
+							Trading frozen — this key is frozen
+						</p>
+						<p
+							className="mt-0.5 text-orange-200/80"
+							data-testid="trade-dialog-freeze-reason"
+						>
+							{keyFreeze.reason}{' '}
+							{keyFreeze.expiresAt
+								? `Freeze lifts on ${new Date(
+										keyFreeze.expiresAtMs ?? keyFreeze.expiresAt
+									).toLocaleString()}.`
+								: 'The freeze is indefinite.'}
+						</p>
+					</div>
+				</div>
+			)}
+
+			{/* Price floor active alert (#1152) */}
+			{side === 'sell' && isFloorActive && (
+				<div
+					role="alert"
+					data-testid="trade-dialog-price-floor-alert"
+					className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+				>
+					<ShieldAlert
+						className="mt-0.5 size-4 shrink-0 text-rose-400"
+						aria-hidden="true"
+					/>
+					<div>
+						<p className="font-semibold text-rose-300">
+							Price Floor Active
+						</p>
+						<p
+							className="mt-0.5 text-rose-200/80"
+							data-testid="trade-dialog-price-floor-reason"
+						>
+							PriceFloorActive: Selling is disabled because current price is at or below the configured floor price{priceFloorStroops != null ? ` (${formatDisplayKeyPrice(priceFloorStroops)})` : ''}.
+						</p>
+					</div>
+				</div>
+			)}
+
 			{/* Contract paused alert (#953) */}
 			{isPaused && (
 				<div
@@ -888,12 +1042,14 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							setAdjustmentNote(null);
 						}}
 						onBlur={handleBlur}
-						disabled={isSubmitting || atCap || isPaused}
+						disabled={isSubmitting || atCap || isPaused || frozen || (side === 'sell' && isFloorActive)}
 						className={cn(
 							'w-full rounded-xl border bg-white/[0.04] px-3 py-2 pr-16 text-white outline-none transition-colors',
 							'border-white/10 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/15',
 							showError ? 'border-red-500/60' : '',
-							atCap || isPaused ? 'opacity-40 cursor-not-allowed' : ''
+							atCap || isPaused || frozen || (side === 'sell' && isFloorActive)
+								? 'opacity-40 cursor-not-allowed'
+								: ''
 						)}
 						aria-label="Trade amount"
 						aria-describedby={
@@ -908,7 +1064,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						data-testid="trade-dialog-max-button"
 						onClick={handleMaxClick}
 						disabled={
-							isSubmitting || (side === 'sell' && availableHoldings <= 0)
+							isSubmitting ||
+							frozen ||
+							(side === 'sell' && (availableHoldings <= 0 || isFloorActive))
 						}
 						className="absolute right-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
 					>
@@ -943,6 +1101,14 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							{formatNumber(maxBuyable)} key{maxBuyable !== 1 ? 's' : ''}
 						</span>
 					</p>
+				)}
+
+				{side === 'buy' && liquidityMaxDepth != null && (
+					<LiquidityDepthIndicator
+						maxDepth={liquidityMaxDepth}
+						slippageTolerancePercent={slippageTolerancePercent}
+						status={liquidityDepthStatus}
+					/>
 				)}
 
 				<div className="flex flex-wrap items-center gap-2 text-xs text-white/45">
@@ -988,6 +1154,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						breakdown={pricePreview}
 						isLoading={previewLoading}
 						error={previewError}
+						feeDiscount={feeDiscount ?? null}
 						onRetry={() => {
 							setPreviewError(null);
 							setPreviewLoading(true);
@@ -1011,11 +1178,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 				{amountValid && (
 					<div className="mt-3 border-t border-white/10 pt-3">
-						<SlippageToleranceSelector
-							value={slippageTolerancePercent}
-							onChange={setSlippageTolerancePercent}
-							disabled={isSubmitting}
-						/>
+						{!confirmationOpen && (
+							<SlippageToleranceSelector
+								value={slippageTolerancePercent}
+								onChange={setSlippageTolerancePercent}
+								disabled={isSubmitting}
+							/>
+						)}
 						{slippageBounds && (
 							<p
 								className="mt-2 text-[0.7rem] text-white/45"
@@ -1044,21 +1213,31 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 										)}
 							</p>
 						)}
-						<PriceImpactWarning
-							impactPercent={priceImpactPercent}
-							threshold={PRICE_IMPACT_THRESHOLD_PERCENT}
-							className="mt-2"
-						/>
+						{!confirmationOpen && (
+							<PriceImpactWarning
+								impactPercent={priceImpactPercent}
+								threshold={PRICE_IMPACT_THRESHOLD_PERCENT}
+								className="mt-2"
+							/>
+						)}
 					</div>
 				)}
 			</div>
 
 			{/* Allowance approval step (#955) — shown when approval is needed for staking */}
 			{requiresAllowanceApproval && (
-				<AllowanceApprovalStep
+				<PermitAllowanceStep
+					owner={activeAddress ?? ''}
+					keyId={creatorId ?? ''}
+					amount={parsedAmount}
+					permitConfig={permitConfig}
 					isApproving={isApproving}
 					errorMessage={approvalError}
 					onApprove={() => activeAddress && submitApproval(activeAddress)}
+					onPermitTransferComplete={result => {
+						permitConfig?.onTransferComplete?.(result);
+						onOpenChange(false);
+					}}
 				/>
 			)}
 		</>
@@ -1076,14 +1255,25 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			>
 				Cancel
 			</Button>
-			<UnavailableAction disabled={paused} reason="Trading is currently paused">
+			<UnavailableAction
+				disabled={frozen || paused || (side === 'sell' && isFloorActive)}
+				reason={
+					keyFreeze
+						? keyFreeze.reason
+						: globalPaused
+							? 'Platform Paused'
+							: side === 'sell' && isFloorActive
+								? 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.'
+								: 'Trading is currently paused'
+				}
+			>
 				<Button
 					type="button"
 					onClick={handleConfirm}
 					disabled={
-						!amountValid ||
-						isSubmitting ||
-						(side === 'buy' && (previewLoading || previewError != null)) ||
+						confirmDisabled ||
+						(side === 'buy' &&
+							(previewLoading || previewError != null)) ||
 						paused
 					}
 					aria-busy={isSubmitting || undefined}
@@ -1116,6 +1306,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				feeError={feeRateError}
 				onFeeRetry={handleFeeRateRetry}
 				slippageTolerancePercent={slippageTolerancePercent}
+				onSlippageChange={setSlippageTolerancePercent}
 				maxPriceStroops={slippageBounds?.maxPriceStroops ?? null}
 				minPriceStroops={slippageBounds?.minPriceStroops ?? null}
 				priceImpactPercent={priceImpactPercent}

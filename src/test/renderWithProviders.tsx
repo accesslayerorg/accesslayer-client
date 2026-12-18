@@ -13,7 +13,8 @@ import { MemoryRouter, type MemoryRouterProps } from 'react-router';
 import { useAccount, useChainId } from 'wagmi';
 import { vi } from 'vitest';
 import { defaultChain } from '@/lib/web3/chains';
-import { THEME_STORAGE_KEY, type Theme } from '@/hooks/useTheme';
+import { ThemeProvider } from '@/providers/ThemeProvider';
+import { THEME_STORAGE_KEY, type Theme } from '@/providers/themeContext';
 import {
 	resolveWatchlistWalletKey,
 	useConnectedWallet,
@@ -111,13 +112,13 @@ function applyTestWallet(wallet?: TestWalletState | null): void {
 /**
  * Renders a component inside the app's test provider stack:
  * - a fresh React Query client per render (no cache leaks between tests)
+ * - a ThemeProvider seeded with the requested theme in localStorage/document
  * - a MemoryRouter seeded with the requested initial route
- * - theme state seeded in localStorage and applied to the document
  * - mocked wagmi wallet state (address, connection status, chain id)
  *
  * The theme and wallet seams mirror how the app stores/reads that state
- * (`useTheme` and wagmi's `useAccount`/`useChainId`), so component tests do
- * not need to repeat provider wiring or mock wagmi directly.
+ * (`@/providers/ThemeProvider` and wagmi's `useAccount`/`useChainId`), so
+ * component tests do not need to repeat provider wiring or mock wagmi directly.
  */
 export function renderWithProviders(
 	ui: ReactElement,
@@ -139,12 +140,14 @@ export function renderWithProviders(
 	const result = render(ui, {
 		wrapper: ({ children }) => (
 			<QueryClientProvider client={queryClient}>
-				<MemoryRouter
-					initialEntries={resolvedEntries}
-					initialIndex={initialIndex}
-				>
-					{children}
-				</MemoryRouter>
+				<ThemeProvider>
+					<MemoryRouter
+						initialEntries={resolvedEntries}
+						initialIndex={initialIndex}
+					>
+						{children}
+					</MemoryRouter>
+				</ThemeProvider>
 			</QueryClientProvider>
 		),
 		...renderOptions,

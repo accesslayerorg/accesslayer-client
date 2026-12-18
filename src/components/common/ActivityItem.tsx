@@ -9,10 +9,13 @@ import {
 	Vote,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatRelativeTime } from '@/utils/time.utils';
+import { useRelativeTime } from '@/hooks/useRelativeTime';
 import { buildStellarExpertTxUrl, truncateTxHash } from '@/constants/stellar';
 import { env } from '@/utils/env.utils';
-import type { WalletActivityTrade, WalletActivityEventType } from '@/services/walletActivity.service';
+import type {
+	WalletActivityTrade,
+	WalletActivityEventType,
+} from '@/services/walletActivity.service';
 
 // ─── Icon + colour config per event type ──────────────────────────────────────
 
@@ -21,44 +24,69 @@ interface EventConfig {
 	iconBg: string;
 	accentBorder: string;
 	label: string;
+	textColor: string;
 }
 
 function getEventConfig(type: WalletActivityEventType): EventConfig {
 	switch (type) {
 		case 'buy':
 			return {
-				icon: <ArrowUpRight className="size-4 text-emerald-400" aria-hidden="true" />,
+				icon: (
+					<ArrowUpRight
+						className="size-4 text-emerald-400"
+						aria-hidden="true"
+					/>
+				),
 				iconBg: 'bg-emerald-500/10',
 				accentBorder: 'border-l-emerald-500',
 				label: 'Buy',
+				textColor: 'text-emerald-400',
 			};
 		case 'sell':
 			return {
-				icon: <ArrowDownRight className="size-4 text-rose-400" aria-hidden="true" />,
+				icon: (
+					<ArrowDownRight
+						className="size-4 text-rose-400"
+						aria-hidden="true"
+					/>
+				),
 				iconBg: 'bg-rose-500/10',
 				accentBorder: 'border-l-rose-500',
 				label: 'Sell',
+				textColor: 'text-rose-400',
 			};
 		case 'stake':
 			return {
-				icon: <Coins className="size-4 text-amber-400" aria-hidden="true" />,
+				icon: (
+					<Coins className="size-4 text-amber-400" aria-hidden="true" />
+				),
 				iconBg: 'bg-amber-500/10',
 				accentBorder: 'border-l-amber-500',
 				label: 'Stake',
+				textColor: 'text-amber-400',
 			};
 		case 'unstake':
 			return {
-				icon: <TrendingDown className="size-4 text-orange-400" aria-hidden="true" />,
+				icon: (
+					<TrendingDown
+						className="size-4 text-orange-400"
+						aria-hidden="true"
+					/>
+				),
 				iconBg: 'bg-orange-500/10',
 				accentBorder: 'border-l-orange-500',
 				label: 'Unstake',
+				textColor: 'text-orange-400',
 			};
 		case 'claim':
 			return {
-				icon: <Gift className="size-4 text-violet-400" aria-hidden="true" />,
+				icon: (
+					<Gift className="size-4 text-violet-400" aria-hidden="true" />
+				),
 				iconBg: 'bg-violet-500/10',
 				accentBorder: 'border-l-violet-500',
 				label: 'Claim Reward',
+				textColor: 'text-violet-400',
 			};
 		case 'governance_vote':
 			return {
@@ -66,6 +94,7 @@ function getEventConfig(type: WalletActivityEventType): EventConfig {
 				iconBg: 'bg-sky-500/10',
 				accentBorder: 'border-l-sky-500',
 				label: 'Governance Vote',
+				textColor: 'text-sky-400',
 			};
 	}
 }
@@ -78,12 +107,15 @@ function buildDetailParts(entry: WalletActivityTrade): string[] {
 	switch (entry.type) {
 		case 'buy':
 		case 'sell':
-			if (entry.amount != null) parts.push(`${entry.amount} key${entry.amount !== 1 ? 's' : ''}`);
-			if (entry.price != null) parts.push(`${entry.price.toFixed(4)} XLM / key`);
+			if (entry.amount != null)
+				parts.push(`${entry.amount} key${entry.amount !== 1 ? 's' : ''}`);
+			if (entry.price != null)
+				parts.push(`${entry.price.toFixed(4)} XLM / key`);
 			break;
 		case 'stake':
 		case 'unstake':
-			if (entry.amount != null) parts.push(`${entry.amount} key${entry.amount !== 1 ? 's' : ''}`);
+			if (entry.amount != null)
+				parts.push(`${entry.amount} key${entry.amount !== 1 ? 's' : ''}`);
 			break;
 		case 'claim':
 			if (entry.price != null) parts.push(`${entry.price.toFixed(4)} XLM`);
@@ -95,8 +127,8 @@ function buildDetailParts(entry: WalletActivityTrade): string[] {
 					entry.voteChoice === 'for'
 						? '✓ For'
 						: entry.voteChoice === 'against'
-						? '✗ Against'
-						: '— Abstain';
+							? '✗ Against'
+							: '— Abstain';
 				parts.push(choiceLabel);
 			}
 			break;
@@ -139,7 +171,7 @@ export interface ActivityItemProps {
  * Displays:
  *   - Event-type icon with matching colour
  *   - Key / creator name
- *   - Event label pill
+ *   - Event label pill (Buy = green, Sell = red)
  *   - Amount / price / proposal details per event type
  *   - Relative timestamp
  *   - Truncated tx hash linking to Stellar Expert
@@ -147,6 +179,7 @@ export interface ActivityItemProps {
 const ActivityItem: React.FC<ActivityItemProps> = ({ entry, className }) => {
 	const config = getEventConfig(entry.type);
 	const details = buildDetailParts(entry);
+	const relativeTime = useRelativeTime(entry.timestamp);
 
 	return (
 		<div
@@ -175,16 +208,11 @@ const ActivityItem: React.FC<ActivityItemProps> = ({ entry, className }) => {
 							{entry.creatorHandle}
 						</span>
 						<span
+							data-testid={`activity-item-label-${entry.id}`}
 							className={cn(
 								'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
 								config.iconBg,
-								// text colour matches icon colour via class
-								entry.type === 'buy' && 'text-emerald-400',
-								entry.type === 'sell' && 'text-rose-400',
-								entry.type === 'stake' && 'text-amber-400',
-								entry.type === 'unstake' && 'text-orange-400',
-								entry.type === 'claim' && 'text-violet-400',
-								entry.type === 'governance_vote' && 'text-sky-400'
+								config.textColor
 							)}
 						>
 							{config.label}
@@ -209,7 +237,7 @@ const ActivityItem: React.FC<ActivityItemProps> = ({ entry, className }) => {
 					className="text-xs text-white/50"
 					title={new Date(entry.timestamp).toLocaleString()}
 				>
-					{formatRelativeTime(entry.timestamp)}
+					{relativeTime}
 				</span>
 				<ExplorerLink txHash={entry.txHash} />
 			</div>
