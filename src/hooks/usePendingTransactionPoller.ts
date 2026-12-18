@@ -50,7 +50,7 @@ export function usePendingTransactionPoller(): void {
 			for (const timer of timers.values()) clearInterval(timer);
 			timers.clear();
 		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Polling is reconciled only when the transaction set changes.
 	}, [transactions]);
 }
 

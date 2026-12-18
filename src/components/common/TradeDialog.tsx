@@ -307,7 +307,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		if (open && side === 'buy' && creatorId && activeAddress) {
 			fetchCap(creatorId, activeAddress);
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Refresh allowance and cap when the relevant dialog inputs change.
 	}, [open, side, activeAddress, creatorId, initialAmount]);
 
 	// Keyboard shortcuts for amount adjustment.

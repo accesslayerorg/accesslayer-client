@@ -65,5 +65,5 @@ const NetworkBadge = React.forwardRef<HTMLDivElement, NetworkBadgeProps>(
 
 NetworkBadge.displayName = 'NetworkBadge';
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- Export the component and its variant helper from one module.
 export { NetworkBadge, networkBadgeVariants };
