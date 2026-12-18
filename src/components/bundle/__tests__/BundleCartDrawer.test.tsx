@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import BundleCartDrawer from '../BundleCartDrawer';
+import BundleCartDrawer from '@/components/bundle/BundleCartDrawer';
 import { useBundleCartStore } from '@/hooks/useBundleCartStore';
 import { useBundleBuyMutation } from '@/hooks/useBundleBuy';
 

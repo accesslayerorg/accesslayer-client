@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import AuctionPhaseSection from '../AuctionPhaseSection';
+import AuctionPhaseSection from '@/components/auction/AuctionPhaseSection';
 import { useAccount } from 'wagmi';
 
 vi.mock('@/hooks/useCreatorContractActions', () => ({

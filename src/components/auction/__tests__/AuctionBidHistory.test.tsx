@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import AuctionBidHistory from '../AuctionBidHistory';
+import AuctionBidHistory from '@/components/auction/AuctionBidHistory';
 import type { AuctionBidEntry } from '@/services/course.service';
 
 describe('AuctionBidHistory (#924, #1164)', () => {

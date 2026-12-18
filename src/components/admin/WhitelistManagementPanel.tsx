@@ -29,7 +29,7 @@ import {
 import { isOwnWallet } from '@/utils/isOwnWallet';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { WhitelistEntry } from '@/services/creatorWhitelist.service';
-import AllowlistImportModal from '@/components/common/AllowlistImportModal';
+import AllowlistImportModal from '@/components/admin/AllowlistImportModal';
 
 export interface WhitelistManagementPanelProps {
 	creatorId: string;

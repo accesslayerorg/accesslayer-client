@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import BundleCard from '@/components/common/BundleCard';
+import BundleCard from '@/components/bundle/BundleCard';
 import type { MarketplaceBundle } from '@/types/bundles';
 
 const future = new Date(Date.now() + 5 * 86_400_000).toISOString();

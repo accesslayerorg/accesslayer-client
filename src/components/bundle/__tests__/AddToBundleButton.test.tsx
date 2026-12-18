@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import AddToBundleButton from '../AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import { useBundleCartStore } from '@/hooks/useBundleCartStore';
 
 vi.mock('@/utils/toast.util', () => ({

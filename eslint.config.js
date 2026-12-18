@@ -5,6 +5,30 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { globalIgnores } from 'eslint/config';
 
+const featureDirectories = ['auction', 'bundle', 'airdrop', 'admin'];
+
+const featureImportRestriction = feature => {
+	const otherFeatures = featureDirectories.filter(name => name !== feature);
+	const featurePattern = otherFeatures.join('|');
+
+	return {
+		files: [`src/components/${feature}/**/*.{ts,tsx}`],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: `^(?:@/components/|(?:\\.{2}/)+)(?:${featurePattern})/`,
+							message: `Feature components must not import from another feature folder. Use common or ui primitives instead.`,
+						},
+					],
+				},
+			],
+		},
+	};
+};
+
 export default tseslint.config([
 	globalIgnores(['dist']),
 	{
@@ -30,4 +54,5 @@ export default tseslint.config([
 			],
 		},
 	},
+	...featureDirectories.map(featureImportRestriction),
 ]);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import AuctionSetupPanel from '@/components/common/AuctionSetupPanel';
+import AuctionSetupPanel from '@/components/auction/AuctionSetupPanel';
 
 function setup(props: Partial<React.ComponentProps<typeof AuctionSetupPanel>> = {}) {
 	const onConfigure = vi.fn();

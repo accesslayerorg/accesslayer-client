@@ -19,8 +19,8 @@ import {
 	getMarketplaceKeyDiscountedStroops,
 } from '@/utils/bundlePurchase.utils';
 import { useBuyMarketplaceBundle, useMarketplaceBundle } from '@/hooks/useBundles';
-import BundlePurchaseConfirmModal from '@/components/common/BundlePurchaseConfirmModal';
-import BundleSuccessState from '@/components/common/BundleSuccessState';
+import BundlePurchaseConfirmModal from '@/components/bundle/BundlePurchaseConfirmModal';
+import BundleSuccessState from '@/components/bundle/BundleSuccessState';
 
 export interface BundleDetailDrawerProps {
 	bundle?: MarketplaceBundle | null;

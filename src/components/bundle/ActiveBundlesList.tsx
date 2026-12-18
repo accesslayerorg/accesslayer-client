@@ -7,7 +7,7 @@ import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import { formatAbsoluteDateTime } from '@/utils/time.utils';
 import type { KeyBundle } from '@/services/bundle.service';
 import { getBundleQuantityTotal } from '@/utils/bundle.utils';
-import BundleTimeRemaining from '@/components/common/BundleTimeRemaining';
+import BundleTimeRemaining from '@/components/bundle/BundleTimeRemaining';
 
 export interface ActiveBundlesListProps {
 	/** Bundles that are currently purchasable. */

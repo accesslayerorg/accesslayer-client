@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import ActiveBundlesList from '@/components/common/ActiveBundlesList';
+import ActiveBundlesList from '@/components/bundle/ActiveBundlesList';
 import type { KeyBundle } from '@/services/bundle.service';
 
 const NOW_MS = Date.parse('2026-01-01T00:00:00.000Z');

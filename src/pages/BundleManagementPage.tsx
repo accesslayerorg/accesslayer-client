@@ -10,9 +10,9 @@ import {
 	useCreatorBundles,
 } from '@/hooks/useBundles';
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
-import BundleCreateForm from '@/components/common/BundleCreateForm';
-import ActiveBundlesList from '@/components/common/ActiveBundlesList';
-import ExpiredBundlesArchive from '@/components/common/ExpiredBundlesArchive';
+import BundleCreateForm from '@/components/bundle/BundleCreateForm';
+import ActiveBundlesList from '@/components/bundle/ActiveBundlesList';
+import ExpiredBundlesArchive from '@/components/bundle/ExpiredBundlesArchive';
 import { partitionBundlesByStatus } from '@/utils/bundle.utils';
 
 const CARD_CLASS =
