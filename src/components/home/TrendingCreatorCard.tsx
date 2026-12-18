@@ -7,6 +7,7 @@ type Props = { creator: Course & { walletAddress: string } };
 import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { cn } from '@/lib/utils';
 import { creatorCardSubtitleClampClass } from '@/utils/lineClamp.utils';
+import { creatorPath } from '@/lib/routes';
 
 export default function TrendingCreatorCard({ creator }: Props) {
 	const name = creator.title || 'Unnamed creator';
@@ -65,7 +66,7 @@ export default function TrendingCreatorCard({ creator }: Props) {
 
 				{/* CTA */}
 				<Link
-					to={`/creator/${creator.id}`}
+					to={creatorPath(creator.id)}
 					className="mt-4 flex w-full items-center justify-center gap-2 rounded-sm border border-gray-200 bg-gray-50 py-2.5 font-mono text-[9px] uppercase tracking-wider text-gray-600 transition-all hover:border-gray-900 hover:bg-gray-900 hover:text-white"
 				>
 					Buy Keys

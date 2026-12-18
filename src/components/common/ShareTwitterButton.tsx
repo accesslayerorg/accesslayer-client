@@ -4,6 +4,7 @@ import {
 	buildShareTweetText,
 	buildTwitterIntentUrl,
 } from '@/utils/shareTwitter.utils';
+import { creatorPath } from '@/lib/routes';
 
 export interface ShareTwitterButtonProps {
 	creatorId: string;
@@ -37,7 +38,7 @@ export function ShareTwitterButton({
 			? window.location.origin
 			: 'https://accesslayer.app';
 
-	const plainUrl = `${origin}/creator/${creatorId}`;
+	const plainUrl = `${origin}${creatorPath(creatorId)}`;
 	const referralUrl = userAddress ? `${plainUrl}?ref=${userAddress}` : plainUrl;
 
 	const tweetText = buildShareTweetText(creatorName, priceXlm, referralUrl);

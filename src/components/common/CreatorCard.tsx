@@ -62,6 +62,7 @@ import CreatorBio from '@/components/common/CreatorBio';
 import CreatorDropCountdown from '@/components/common/CreatorDropCountdown';
 import CreatorHandleHoverCard from '@/components/common/CreatorHandleHoverCard';
 import { CREATOR_CARD_MEDIA_RADIUS_CLASS } from '@/utils/creatorCardTokens';
+import { creatorPath } from '@/lib/routes';
 
 interface CreatorCardProps {
 	creator: Course;
@@ -179,7 +180,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	const keyPriceDisplay = formatCreatorKeyPriceDisplay(creator);
 
 	const handleCopyLink = async () => {
-		const url = `${window.location.origin}/creator/${creator.id}`;
+		const url = `${window.location.origin}${creatorPath(creator.id)}`;
 		try {
 			await copyTextToClipboard(url);
 			toast.success('Profile link copied');
@@ -189,7 +190,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	};
 
 	const handleShare = async () => {
-		const url = `${window.location.origin}/creator/${creator.id}`;
+		const url = `${window.location.origin}${creatorPath(creator.id)}`;
 		if (navigator.share) {
 			navigator.share({ title: displayCreatorName, url }).catch(() => {});
 		} else {
@@ -319,7 +320,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						className="font-jakarta text-lg font-bold text-white"
 					>
 						<Link
-							to={`/creator/${creator.id}`}
+							to={creatorPath(creator.id)}
 							data-testid="creator-profile-link"
 							className="hover:underline"
 						>

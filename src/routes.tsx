@@ -1,3 +1,4 @@
+import { Navigate, useParams, useLocation } from 'react-router';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
@@ -8,6 +9,27 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
 import FollowingPage from './pages/FollowingPage';
 import ComparePage from './pages/ComparePage';
+import { creatorPath, creatorDashboardPath } from './lib/routes';
+
+/**
+ * Redirect /creator/:id  →  /creators/:id
+ * Preserves query string and hash.
+ */
+function RedirectCreatorDetail() {
+	const { id = '' } = useParams<{ id: string }>();
+	const { search, hash } = useLocation();
+	return <Navigate to={`${creatorPath(id)}${search}${hash}`} replace />;
+}
+
+/**
+ * Redirect /creator/:id/dashboard  →  /creators/:id/dashboard
+ * Preserves query string and hash.
+ */
+function RedirectCreatorDashboard() {
+	const { id = '' } = useParams<{ id: string }>();
+	const { search, hash } = useLocation();
+	return <Navigate to={`${creatorDashboardPath(id)}${search}${hash}`} replace />;
+}
 
 export const routes = [
 	{
@@ -22,22 +44,25 @@ export const routes = [
 		path: '/leaderboard',
 		element: <LeaderboardPage />,
 	},
-	{
-		path: '/creator/:id',
-		element: <CreatorDetailPage />,
-	},
+	// ── Canonical creator routes ──────────────────────────────────────────
 	{
 		path: '/creators/:id',
 		element: <CreatorDetailPage />,
 	},
 	{
-		path: '/creator/:id/dashboard',
-		element: <CreatorDashboardPage />,
-	},
-	{
 		path: '/creators/:id/dashboard',
 		element: <CreatorDashboardPage />,
 	},
+	// ── Legacy alias redirects (preserve params + query strings) ─────────
+	{
+		path: '/creator/:id',
+		element: <RedirectCreatorDetail />,
+	},
+	{
+		path: '/creator/:id/dashboard',
+		element: <RedirectCreatorDashboard />,
+	},
+	// ── Other pages ───────────────────────────────────────────────────────
 	{
 		path: '/notifications',
 		element: <NotificationsPage />,
