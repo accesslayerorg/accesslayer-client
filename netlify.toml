@@ -1,5 +1,5 @@
 [build.environment]
-  NODE_VERSION = "24.13.3"
+  NODE_VERSION = "24.13.0"
 
 [[redirects]]
   from = "/*"
