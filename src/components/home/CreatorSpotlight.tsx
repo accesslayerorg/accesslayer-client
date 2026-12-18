@@ -8,7 +8,7 @@ import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { cn } from '@/lib/utils';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
-import { useFormatXlm } from '@/hooks/useFormatXlm';
+import { creatorPath } from '@/lib/routes';
 
 /* ------------------------------------------------------------------ */
 /*  Skeleton                                                          */
@@ -81,7 +81,7 @@ function SpotlightCreatorCard({ creator, rank }: SpotlightCreatorCardProps) {
 
 	return (
 		<Link
-			to={`/creator/${creator.id}`}
+			to={creatorPath(creator.id)}
 			className="group relative block overflow-hidden rounded-2xl border border-black/8 bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.15)]"
 		>
 			{/* Rank badge */}

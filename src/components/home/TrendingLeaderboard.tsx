@@ -6,6 +6,7 @@ import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatNumber, formatPercent } from '@/utils/numberFormat.utils';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import { cn } from '@/lib/utils';
+import { creatorPath } from '@/lib/routes';
 
 /* ------------------------------------------------------------------ */
 /*  Skeleton                                                          */
@@ -73,7 +74,7 @@ function LeaderboardRow({
 
 	return (
 		<Link
-			to={`/creator/${creatorId}`}
+			to={creatorPath(creatorId)}
 			className="flex items-center gap-4 border-b border-gray-100 px-4 py-3 transition-colors hover:bg-gray-50 last:border-b-0"
 		>
 			{/* Rank */}

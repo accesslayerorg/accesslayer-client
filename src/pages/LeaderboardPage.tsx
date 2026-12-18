@@ -16,7 +16,7 @@ import {
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import { cn } from '@/lib/utils';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { creatorPath } from '@/lib/routes';
 
 type LeaderboardView = 'ratings' | 'volume';
 
@@ -115,20 +115,56 @@ function RatingsHeaderRow() {
         );
 }
 
-function VolumeHeaderRow({ window }: { window: VolumeWindow }) {
-        return (
-                <div
-                        aria-hidden="true"
-                        className="flex items-center gap-4 border-b border-border bg-muted/30 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
-                >
-                        <span className="w-5 shrink-0 text-right">#</span>
-                        <span className="min-w-0 flex-1">Creator</span>
-                        <span className="hidden w-20 shrink-0 text-right sm:block">Price</span>
-                        <span className="hidden w-16 shrink-0 text-right md:block">24h Vol</span>
-                        <span className="hidden w-16 shrink-0 text-right md:block">7d Vol</span>
-                        <span className="w-16 shrink-0 text-right">Change ({window})</span>
-                </div>
-        );
+function LeaderboardPageRow({
+	rank,
+	name,
+	thumbnail,
+	creatorId,
+	volume,
+	change24h,
+}: LeaderboardPageRowProps) {
+	const changeColor =
+		change24h > 0
+			? 'text-emerald-600'
+			: change24h < 0
+				? 'text-red-500'
+				: 'text-muted-foreground';
+
+	return (
+		<Link
+		to={creatorPath(creatorId)}
+			className="flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors hover:bg-accent/40 last:border-b-0"
+		>
+			{/* Rank */}
+			<span className="w-6 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
+				{rank}
+			</span>
+
+			{/* Avatar */}
+			<div className="size-9 shrink-0 overflow-hidden rounded-full bg-muted">
+				<CreatorInitialsAvatar
+					name={name}
+					creatorId={creatorId}
+					imageSrc={thumbnail}
+				/>
+			</div>
+
+			{/* Name */}
+			<span className="min-w-0 flex-1 truncate font-jakarta text-sm font-medium">
+				{name}
+			</span>
+
+			{/* Volume */}
+			<span className="hidden shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:block">
+				{formatNumber(volume, { style: 'compact' })}
+			</span>
+
+			{/* 24h Change */}
+			<span className={cn('w-16 shrink-0 text-right font-mono text-xs tabular-nums', changeColor)}>
+				{formatPercent(change24h, { signed: true })}
+			</span>
+		</Link>
+	);
 }
 
 interface RatingsRowProps {
