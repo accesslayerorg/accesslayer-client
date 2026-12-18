@@ -11,7 +11,7 @@ Thanks for contributing to the frontend for Access Layer, a Stellar-native creat
 
 ## Local setup
 
-1. Install Node.js 20+ and `pnpm`.
+1. Install Node.js `24.13.3` (the exact version in `.nvmrc`) and pnpm `10.6.5` (the version declared in `package.json`). If you use nvm, run `nvm install` and `nvm use` from the repository root. Enable Corepack with `corepack enable` to activate the pinned pnpm version. The committed `.npmrc` enables strict engine checks, so unsupported Node.js versions fail during dependency installation.
 2. Copy `.env.example` to `.env` and adjust values as needed (see [Environment variables](#environment-variables)):
 
    ```bash
