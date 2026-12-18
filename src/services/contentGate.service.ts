@@ -1,6 +1,7 @@
 import { BaseApiService, type APIResponse } from './api.service';
+import { creatorKeysContractService } from './creatorKeysContract.service';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
-import type { ContentGateConfig } from '@/types/contentGate';
+import { NO_CONTENT_GATE, type ContentGateConfig } from '@/types/contentGate';
 import { resolveContentGateType } from '@/utils/contentGate.utils';
 
 type UnknownRecord = Record<string, unknown>;
@@ -24,9 +25,7 @@ function asOptionalNumber(value: unknown): number | null {
  * A payload without a usable gate type means "no gate" — the content is
  * open until the creator configures otherwise.
  */
-export function normalizeContentGateConfig(
-	value: unknown
-): ContentGateConfig {
+export function normalizeContentGateConfig(value: unknown): ContentGateConfig {
 	const raw = asRecord(value);
 	const gateType = resolveContentGateType(
 		raw.gateType ?? raw.gate_type ?? raw.type ?? raw.mode
@@ -64,12 +63,28 @@ class ContentGateService extends BaseApiService {
 		} catch (error) {
 			const apiError = this.handleError(error);
 			// The endpoint may not be deployed yet; an unconfigured key has no
-			// gate, so the panel opens on "No Gate".
+			// gate, so the panel opens on "No Gate" and the key detail page
+			// renders without a gated content section.
 			if (apiError.status === 404) {
-				return { gateType: 'none', thresholdAmount: null };
+				return { ...NO_CONTENT_GATE };
 			}
 			throw apiError;
 		}
+	}
+
+	/**
+	 * Reads the on-chain `check_access` decision for a wallet (#1207).
+	 */
+	async checkAccess(keyId: string, walletAddress: string) {
+		const result = await creatorKeysContractService.check_access({
+			creatorId: keyId,
+			walletAddress,
+		});
+
+		return {
+			allowed: result.allowed,
+			reason: result.reason ?? null,
+		};
 	}
 }
 
@@ -82,6 +97,16 @@ export function fetchContentGateConfig(
 	keyId: string
 ): Promise<ContentGateConfig> {
 	return contentGateService.getGateConfig(keyId);
+}
+
+/**
+ * Convenience wrapper for the contract access check (#1207).
+ */
+export function checkContentGateAccess(
+	keyId: string,
+	walletAddress: string
+): Promise<{ allowed: boolean; reason: string | null }> {
+	return contentGateService.checkAccess(keyId, walletAddress);
 }
 
 /**

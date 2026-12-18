@@ -40,6 +40,7 @@ import HolderConcentrationChart from '@/components/common/HolderConcentrationCha
 import HolderConcentrationHeatmap from '@/components/common/HolderConcentrationHeatmap';
 import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
 import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryChart';
+import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
 import StakingRewardsSection from '@/components/common/StakingRewardsSection';
@@ -47,6 +48,8 @@ import StakingVaultPanel from '@/components/common/StakingVaultPanel';
 import DeprecationNotice from '@/components/common/DeprecationNotice';
 import DeprecationBanner from '@/components/common/DeprecationBanner';
 import SubscriptionAccessGate from '@/components/common/SubscriptionAccessGate';
+import GatedContentSection from '@/components/common/GatedContentSection';
+import { useContentGateConfig } from '@/hooks/useContentGate';
 import SectionErrorBoundary from '@/components/common/SectionErrorBoundary';
 import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
 import { Button } from '@/components/ui/button';
@@ -70,6 +73,7 @@ import { ApiError } from '@/services/api.service';
 import WatchlistButton from '@/components/common/WatchlistButton';
 import AuctionPhaseSection from '@/components/common/AuctionPhaseSection';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
+import CommitRevealPanel from '@/components/common/CommitRevealPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyHolders } from '@/hooks/useKeyHolders';
 import {
@@ -100,7 +104,6 @@ import { useKeyOraclePrice } from '@/hooks/useKeyOraclePrice';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { usePurchaseConfetti } from '@/hooks/usePurchaseConfetti';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useKeyTwap, type TwapWindow } from '@/hooks/useKeyTwap';
 import { useKeyStats } from '@/hooks/useKeyStats';
 import { useKeyUniqueTraders } from '@/hooks/useKeyUniqueTraders';
@@ -129,6 +132,11 @@ import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
 import WhitelistStatusBadge from '@/components/common/WhitelistStatusBadge';
+import FlagKeyModal from '@/components/common/FlagKeyModal';
+import FlagProgress from '@/components/common/FlagProgress';
+import FrozenForReviewBanner from '@/components/common/FrozenForReviewBanner';
+import { useKeyFlags, useFlagKeyMutation } from '@/hooks/useKeyFlags';
+import { Flag } from 'lucide-react';
 import ShareModal from '@/components/common/ShareModal';
 import SubscriptionInvestmentPanel from '@/components/common/SubscriptionInvestmentPanel';
 import PriceAlertButton from '@/components/common/PriceAlertButton';
@@ -160,20 +168,33 @@ import { useKeyMarketMaker } from '@/hooks/useKeyMarketMaker';
 import { MarketMakerChip, MMBadge } from '@/components/common/MarketMakerChip';
 import ReportKeyModal from '@/components/common/ReportKeyModal';
 import ShareQrModal from '@/components/common/ShareQrModal';
+import PageMeta from '@/components/common/PageMeta';
+import { useTheme } from '@/providers/themeContext';
+import {
+	generatePalette,
+	createCreatorAccentStyle,
+	readStoredCreatorAccent,
+} from '@/utils/accentPalette.utils';
 import { buildCreatorProfileReferralLink } from '@/utils/referral.utils';
+import { Bell, QrCode } from 'lucide-react';
 import RetirementExitPanel from '@/components/common/RetirementExitPanel';
 import RetirementNoticeEmailCard from '@/components/common/RetirementNoticeEmailCard';
-import { QrCode, Bell } from 'lucide-react';
 import PriceAlertForm from '@/components/common/PriceAlertForm';
+import {
+	buildCanonicalUrl,
+	buildCreatorShareImageUrl,
+} from '@/utils/seo.utils';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 
 /** Series shown in the key detail price panel (#1220 adds the depth tab). */
-type PriceChartTab = 'primary' | 'secondary' | 'depth' | 'revenue';
+type PriceChartTab = 'primary' | 'secondary' | 'depth' | 'revenue' | 'activity';
 
 const PRICE_CHART_TABS: Array<{ id: PriceChartTab; label: string }> = [
 	{ id: 'primary', label: 'Price history' },
 	{ id: 'secondary', label: 'Secondary market' },
 	{ id: 'depth', label: 'Depth' },
 	{ id: 'revenue', label: 'Revenue Share' },
+	{ id: 'activity', label: 'Activity' },
 ];
 
 function CreatorDetailPageContent() {
@@ -186,6 +207,7 @@ function CreatorDetailPageContent() {
 
 	const [hasMounted, setHasMounted] = useState(false);
 	const [buybackModalOpen, setBuybackModalOpen] = useState(false);
+	const [flagModalOpen, setFlagModalOpen] = useState(false);
 	const [showAlertForm, setShowAlertForm] = useState(false);
 	const [recentSettlement, setRecentSettlement] =
 		useState<KeyBuybackReceipt | null>(null);
@@ -215,6 +237,18 @@ function CreatorDetailPageContent() {
 		refetch,
 	} = useCreatorDetail(id || '');
 
+	const { resolvedTheme } = useTheme();
+	const creatorAccent = creator?.accentColor ?? (creator?.id ? readStoredCreatorAccent(creator.id) : null);
+	const creatorAccentStyle = useMemo(() => {
+		if (!creatorAccent) return undefined;
+		try {
+			const palette = generatePalette(creatorAccent);
+			return createCreatorAccentStyle(palette, resolvedTheme) as React.CSSProperties;
+		} catch {
+			return undefined;
+		}
+	}, [creatorAccent, resolvedTheme]);
+
 	const { data: priceHistory, isLoading: isPriceHistoryLoading } =
 		usePriceHistory(id || '', interval);
 
@@ -230,7 +264,6 @@ function CreatorDetailPageContent() {
 	);
 
 	useNavigationTiming('creator_profile');
-	useDocumentTitle(creator ? `${creator.title} — AccessLayer` : null);
 
 	useEffect(() => {
 		setHasMounted(true);
@@ -284,6 +317,7 @@ function CreatorDetailPageContent() {
 			) ?? null,
 		[ratings, userAddress]
 	);
+
 	const retirementPending =
 		creator?.isRetiring === true && !creator.retirementExecutedAt;
 
@@ -333,6 +367,10 @@ function CreatorDetailPageContent() {
 		id || ''
 	);
 
+	// Configured content gate for the key (#1207). Unconfigured keys keep the
+	// gated content section hidden.
+	const { config: contentGate } = useContentGateConfig(id || '');
+
 	const spotPriceStroops = creator
 		? resolveCreatorKeyPriceStroops(creator)
 		: null;
@@ -362,6 +400,22 @@ function CreatorDetailPageContent() {
 	const performanceBond =
 		performanceBondData ?? creator?.performanceBond ?? null;
 
+	// Stake-weighted community flagging (#1386): flag progress, the
+	// auto-freeze state that disables trading, and this wallet's own flag.
+	const {
+		flagCount,
+		threshold,
+		autoFrozen,
+		reviewStatus,
+		frozenAt,
+		requiredStakeStroops,
+		userFlag,
+		resolution,
+		isLoading: isKeyFlagsLoading,
+	} = useKeyFlags(id || '', userAddress);
+	const flagKeyMutation = useFlagKeyMutation(id || '', userAddress);
+
+	// Whitelist gate check for early access keys (#1031)
 	const { phase: auctionPhase } = useAuctionPhase({
 		auctionPrice: creator?.auctionPrice ?? null,
 		auctionSupply: creator?.auctionSupply ?? null,
@@ -555,9 +609,60 @@ function CreatorDetailPageContent() {
 		}
 	};
 
+	const creatorHandle =
+		creator?.socialHandle?.trim() || creator?.instructorId || '';
+	const canonicalUrl = creator
+		? buildCanonicalUrl(`/keys/${encodeURIComponent(creator.id)}`)
+		: undefined;
+	const shareImage = creator
+		? buildCreatorShareImageUrl(creatorHandle)
+		: undefined;
+	const productDescription =
+		creator?.bio?.trim() ||
+		creator?.description?.trim() ||
+		`${creator?.name || creator?.title || 'Creator'} key on AccessLayer.`;
+	const productPriceStroops = creator
+		? resolveCreatorKeyPriceStroops(creator)
+		: null;
+	const pageMeta = creator && canonicalUrl ? (
+		<PageMeta
+			title={`${creator.title} — Creator Key | AccessLayer`}
+			description={productDescription}
+			image={shareImage}
+			canonicalUrl={canonicalUrl}
+			noindex={
+				keyFreeze !== null ||
+				creator.isRetiring === true ||
+				Boolean(creator.retirementExecutedAt)
+			}
+			structuredData={{
+				'@context': 'https://schema.org',
+				'@type': 'Product',
+				name: creator.title,
+				description: productDescription,
+				image: shareImage,
+				url: canonicalUrl,
+				offers:
+					productPriceStroops == null
+						? undefined
+						: {
+								'@type': 'Offer',
+								price: (
+									productPriceStroops / STROOPS_PER_XLM
+								).toFixed(7),
+								priceCurrency: 'XLM',
+								url: canonicalUrl,
+							},
+			}}
+		/>
+	) : (
+		<PageMeta />
+	);
+
 	if (isLoading) {
 		return (
 			<main className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12">
+				{pageMeta}
 				<div className="mx-auto max-w-7xl">
 					<CreatorDashboardSkeleton />
 				</div>
@@ -572,6 +677,7 @@ function CreatorDetailPageContent() {
 		if (is404) {
 			return (
 				<main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#06111f] px-6 py-16 text-center text-white">
+					{pageMeta}
 					<h1 className="font-grotesque text-3xl font-black">
 						Creator not found
 					</h1>
@@ -691,8 +797,23 @@ function CreatorDetailPageContent() {
 			};
 
 	return (
-		<main className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12">
+		<main
+			className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12"
+			style={creatorAccentStyle}
+			data-testid="creator-detail-page"
+			data-creator-accent={creatorAccent ?? undefined}
+		>
+			{pageMeta}
 			<div className="mx-auto max-w-7xl space-y-8">
+				{/* Auto-freeze from stake-weighted community flags (#1386) */}
+				<FrozenForReviewBanner
+					autoFrozen={autoFrozen}
+					reviewStatus={reviewStatus}
+					flagCount={flagCount}
+					threshold={threshold}
+					frozenAt={frozenAt}
+				/>
+				{/* Key deprecation notice & guaranteed buyback flow (#923) */}
 				{creator.deprecation && !deprecationDismissed && (
 					<DeprecationBanner
 						deprecation={creator.deprecation}
@@ -929,12 +1050,16 @@ function CreatorDetailPageContent() {
 					<SectionErrorBoundary sectionName="market depth">
 						<KeyDepthChart keyId={id || ''} />
 					</SectionErrorBoundary>
-				) : (
+				) : priceChartTab === 'revenue' ? (
 					<SectionErrorBoundary sectionName="revenue share">
 						<RevenueSharePanel
 							keyId={id || ''}
 							wallet={connectedWalletAddress ?? undefined}
 						/>
+					</SectionErrorBoundary>
+				) : (
+					<SectionErrorBoundary sectionName="activity heatmap">
+						<ActivityHeatmap keyId={id || ''} />
 					</SectionErrorBoundary>
 				)}
 
@@ -958,6 +1083,41 @@ function CreatorDetailPageContent() {
 					}}
 					isSubmitting={tradeSubmitting || tradeMutation.isPending}
 				/>
+				{/* Community flag progress against the auto-freeze threshold (#1386) */}
+				<FlagProgress
+					flagCount={flagCount}
+					threshold={threshold}
+					autoFrozen={autoFrozen}
+					resolution={resolution}
+					isLoading={isKeyFlagsLoading}
+					action={
+						userAddress ? (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="rounded-xl"
+								disabled={Boolean(userFlag) || flagKeyMutation.isPending}
+								onClick={() => setFlagModalOpen(true)}
+								data-testid="open-flag-key-modal"
+							>
+								<Flag className="size-4" aria-hidden="true" />
+								{userFlag ? 'Flag submitted' : 'Flag this key'}
+							</Button>
+						) : (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="rounded-xl"
+								disabled
+							>
+								Connect wallet to flag
+							</Button>
+						)
+					}
+				/>
+				{/* Deprecation Notice and Buy Action on Key Detail Page */}
 
 				<SectionErrorBoundary sectionName="key statistics">
 					<KeyStatsPanel
@@ -1016,7 +1176,9 @@ function CreatorDetailPageContent() {
 									</div>
 
 									<p className="mt-0.5 text-sm text-white/80">
-										{isKeyDeprecated(creator)
+										{autoFrozen
+											? 'Trading is disabled while community flags on this key are reviewed.'
+											: isKeyDeprecated(creator)
 											? 'Key is deprecated. New buys are disabled.'
 											: keyFreeze
 												? keyFreeze.reason
@@ -1120,7 +1282,17 @@ function CreatorDetailPageContent() {
 										Liquidity Positions
 									</Link>
 
-									{isKeyDeprecated(creator) ? (
+									{autoFrozen ? (
+										<Button
+											disabled
+											data-testid="key-detail-buy-button"
+											variant="outline"
+											className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+											title="Trading is frozen while this key is reviewed"
+										>
+											Trading Frozen
+										</Button>
+									) : isKeyDeprecated(creator) ? (
 										<Button
 											disabled
 											data-testid="key-detail-buy-button"
@@ -1288,21 +1460,28 @@ function CreatorDetailPageContent() {
 				</div>
 
 				{auctionPhase !== 'inactive' && (
-					<AuctionPhaseSection
-						creatorId={creator.id}
-						auctionPrice={creator.auctionPrice}
-						auctionSupply={creator.auctionSupply}
-						auctionSold={creator.auctionSold}
-						auctionEndsAt={creator.auctionEndsAt}
-						auctionMinIncrement={creator.auctionMinIncrement}
-						auctionHighestBid={creator.auctionHighestBid}
-						auctionBids={creator.auctionBids}
-						auctionClearingPrice={creator.auctionClearingPrice}
-						auctionAllocation={creator.auctionAllocation}
-						auctionSettled={creator.auctionSettled}
-						userAddress={userAddress}
-					/>
+					<div id="commit-reveal" data-testid="commit-reveal-panel">
+						<AuctionPhaseSection
+							creatorId={creator.id}
+							auctionPrice={creator.auctionPrice}
+							auctionSupply={creator.auctionSupply}
+							auctionSold={creator.auctionSold}
+							auctionEndsAt={creator.auctionEndsAt}
+							auctionMinIncrement={creator.auctionMinIncrement}
+							auctionHighestBid={creator.auctionHighestBid}
+							auctionBids={creator.auctionBids}
+							auctionClearingPrice={creator.auctionClearingPrice}
+							auctionAllocation={creator.auctionAllocation}
+							auctionSettled={creator.auctionSettled}
+							userAddress={userAddress}
+						/>
+					</div>
 				)}
+
+				<CommitRevealPanel
+					keyId={creator.id}
+					userAddress={userAddress}
+				/>
 
 				{userAddress && !isTradeCooldownActive && (
 					<BuyCooldownCountdown nextBuyAllowedAt={nextBuyAllowedAt} />
@@ -1461,6 +1640,12 @@ function CreatorDetailPageContent() {
 					<SectionErrorBoundary sectionName="key analytics history">
 						<KeyAnalyticsHistoryChart keyId={creator.id} />
 					</SectionErrorBoundary>
+
+					<div className="mt-8 border-t border-white/10 pt-8">
+						<SectionErrorBoundary sectionName="key activity heatmap">
+							<ActivityHeatmap keyId={creator.id} />
+						</SectionErrorBoundary>
+					</div>
 				</div>
 
 				<div
@@ -1725,6 +1910,18 @@ function CreatorDetailPageContent() {
 					</SectionErrorBoundary>
 				</div>
 
+				{/* Gated content access check (#1207) */}
+				<SectionErrorBoundary sectionName="gated content">
+					<GatedContentSection
+						creatorId={creator.id}
+						gateConfig={contentGate}
+						walletAddress={userAddress}
+						holdingsCount={holdingsCount}
+						onBuyClick={() => setBuyDialogOpen(true)}
+						onSubscribeClick={() => setBuyDialogOpen(true)}
+					/>
+				</SectionErrorBoundary>
+
 				{/* Royalty earnings dashboard (#1177) */}
 				<div className="mt-8">
 					<SectionErrorBoundary sectionName="royalty earnings">
@@ -1775,6 +1972,21 @@ function CreatorDetailPageContent() {
 						}}
 					/>
 				)}
+				{/* Flag key modal with stake + refund/forfeit rules (#1386) */}
+				<FlagKeyModal
+					open={flagModalOpen}
+					onOpenChange={setFlagModalOpen}
+					keyTitle={creator.title || creator.name || 'Creator Key'}
+					requiredStakeStroops={requiredStakeStroops}
+					existingFlag={userFlag}
+					isSubmitting={flagKeyMutation.isPending}
+					onSubmit={async ({ reasonCode }) => {
+						await flagKeyMutation.mutateAsync({
+							reasonCode,
+							stakeStroops: requiredStakeStroops,
+						});
+					}}
+				/>
 
 				{creator && (
 					<TradeDialog

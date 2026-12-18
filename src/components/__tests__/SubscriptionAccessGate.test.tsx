@@ -21,6 +21,15 @@ vi.mock('@/hooks/useKeyRentals', () => ({
 describe('SubscriptionAccessGate', () => {
 	const mockOnBuyClick = vi.fn();
 
+	const connectAs = (wallet: string) =>
+		(
+			useProfileStore as unknown as ReturnType<typeof vi.fn>
+		).mockImplementation((selector: unknown) =>
+			(selector as (state: unknown) => unknown)({
+				profile: { id: wallet },
+			})
+		);
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.mocked(useIsActiveRenter).mockReturnValue({
@@ -111,9 +120,7 @@ describe('SubscriptionAccessGate', () => {
 		).toBeInTheDocument();
 		expect(screen.getByText(/Content Locked/i)).toBeInTheDocument();
 
-		const buyButton = screen.getByRole('button', {
-			name: /Buy Keys to Unlock/i,
-		});
+		const buyButton = screen.getByRole('button', { name: /Buy Key/i });
 		fireEvent.click(buyButton);
 		expect(mockOnBuyClick).toHaveBeenCalled();
 	});
@@ -156,16 +163,96 @@ describe('SubscriptionAccessGate', () => {
 		expect(screen.getByText('Exclusive Content')).toBeInTheDocument();
 	});
 
-	describe('rental access (#1360)', () => {
-		const connectAs = (wallet: string) =>
-			(
-				useProfileStore as unknown as ReturnType<typeof vi.fn>
-			).mockImplementation((selector: unknown) =>
-				(selector as (state: unknown) => unknown)({
-					profile: { id: wallet },
-				})
-			);
+	it('shows the threshold requirement for a threshold gate', () => {
+		(
+			useProfileStore as unknown as ReturnType<typeof vi.fn>
+		).mockImplementation((selector: unknown) =>
+			(selector as (state: unknown) => unknown)({
+				profile: { id: 'wallet1' },
+			})
+		);
+		(
+			useWalletHoldings as unknown as ReturnType<typeof vi.fn>
+		).mockReturnValue({
+			data: [{ creatorId: 'creator1', quantity: 2 }],
+			isLoading: false,
+		});
 
+		render(
+			<SubscriptionAccessGate
+				creatorId="creator1"
+				gateType="threshold"
+				minimumHolding={5}
+				onBuyClick={mockOnBuyClick}
+			>
+				<div>Exclusive Content</div>
+			</SubscriptionAccessGate>
+		);
+
+		expect(
+			screen.getByTestId('subscription-gate-requirement')
+		).toHaveTextContent('Threshold (5 tokens)');
+		expect(
+			screen.getByRole('button', { name: /Buy Key/i })
+		).toBeInTheDocument();
+	});
+
+	it('renders the subscriber CTA for a subscriber gate', () => {
+		const onSubscribeClick = vi.fn();
+		(
+			useProfileStore as unknown as ReturnType<typeof vi.fn>
+		).mockImplementation((selector: unknown) =>
+			(selector as (state: unknown) => unknown)({
+				profile: { id: 'wallet1' },
+			})
+		);
+		(
+			useWalletHoldings as unknown as ReturnType<typeof vi.fn>
+		).mockReturnValue({
+			data: [{ creatorId: 'creator1', quantity: 0 }],
+			isLoading: false,
+		});
+
+		render(
+			<SubscriptionAccessGate
+				creatorId="creator1"
+				gateType="subscriber"
+				onSubscribeClick={onSubscribeClick}
+			>
+				<div>Exclusive Content</div>
+			</SubscriptionAccessGate>
+		);
+
+		expect(
+			screen.getByTestId('subscription-gate-requirement')
+		).toHaveTextContent('Subscriber Required');
+		fireEvent.click(screen.getByTestId('subscription-gate-cta'));
+		expect(onSubscribeClick).toHaveBeenCalled();
+	});
+
+	it('renders children directly when the key has no gate', () => {
+		(
+			useProfileStore as unknown as ReturnType<typeof vi.fn>
+		).mockImplementation((selector: unknown) =>
+			(selector as (state: unknown) => unknown)({ profile: null })
+		);
+		(
+			useWalletHoldings as unknown as ReturnType<typeof vi.fn>
+		).mockReturnValue({ data: [], isLoading: false });
+
+		render(
+			<SubscriptionAccessGate creatorId="creator1" hasGate={false}>
+				<div>Exclusive Content</div>
+			</SubscriptionAccessGate>
+		);
+
+		expect(screen.getByText('Exclusive Content')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('subscription-gate-unconnected')
+		).not.toBeInTheDocument();
+	});
+
+	describe('rental access (#1360)', () => {
 		it('unlocks for an active renter and shows the Rented badge with time left', () => {
 			connectAs('renter1');
 			(
