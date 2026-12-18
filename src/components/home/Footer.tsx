@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
+import { useDebugDrawerStore } from '@/hooks/useDebugDrawerStore';
 
 const links = [
 	{ label: 'Marketplace', href: '/marketplace', external: false },
+	{ label: 'Status', href: '/status', external: false },
 	{ label: 'About', href: '/about', external: false },
 	{ label: 'GitHub', href: 'https://github.com/accesslayerorg', external: true },
 	{ label: 'Telegram', href: 'https://t.me/c/accesslayerorg/', external: true },
@@ -43,6 +45,14 @@ export default function Footer() {
 								</Link>
 							)
 						)}
+						<button
+							type="button"
+							data-testid="footer-debug-drawer-trigger"
+							onClick={() => useDebugDrawerStore.getState().open()}
+							className="font-jakarta text-sm text-gray-400 transition-colors hover:text-gray-900"
+						>
+							Debug
+						</button>
 					</nav>
 				</div>
 
