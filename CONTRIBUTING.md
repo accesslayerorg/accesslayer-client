@@ -91,6 +91,7 @@ The repository also uses Husky plus `lint-staged` to run lightweight checks on s
 - Keep copy concise and product-specific.
 - Do not reintroduce old template-era pages or branding.
 - Prefer accessible, keyboard-friendly UI behavior.
+- Do not construct `WebSocket` directly (lint enforces this). Subscribe through `socketClient` in [`src/services/socketClient.ts`](./src/services/socketClient.ts), which shares one connection per endpoint and handles reconnects, resubscription and pausing.
 - Keep new routes focused and incremental until the main marketplace flows land.
 - See [docs/adding-page-routes.md](./docs/adding-page-routes.md) for how to register a new page, the file naming convention, and the recommended pattern for auth-protected routes.
 - Non-technical contributors can edit marketing page copy without a local setup — see [docs/marketing-page-copy.md](./docs/marketing-page-copy.md).
