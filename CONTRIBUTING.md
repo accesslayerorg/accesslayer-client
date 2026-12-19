@@ -84,6 +84,10 @@ or logging as described in
 
 The repository also uses Husky plus `lint-staged` to run lightweight checks on staged files before commit.
 
+`pnpm lint` includes the recommended `jsx-a11y` rules. Existing findings are ratcheted
+with a warning cap; fix findings and lower the cap rather than increasing it. Any
+`eslint-disable` comment must explain why the exception is necessary.
+
 ## Issue and PR rules
 
 - Keep issue scopes concrete and implementation-ready.
