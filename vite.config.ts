@@ -21,6 +21,8 @@ export default defineConfig({
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,ico,png,svg,avif,woff2}'],
 				maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+				// #1532: let crawler files reach the network instead of the SPA shell.
+				navigateFallbackDenylist: [/^\/robots\.txt$/, /^\/sitemap\.xml$/],
 				runtimeCaching: [
 					{
 						urlPattern: ({ url, request }) => {
