@@ -16,6 +16,8 @@
 		"prepare": "husky",
 		"lint-staged": "lint-staged",
 		"test": "vitest run",
+		"knip": "knip",
+		"knip:ci": "sh ./scripts/knip-ci.sh",
 		"test:watch": "vitest",
 		"preview": "vite preview",
 		"typechain": "typechain --target ethers-v6 --out-dir src/types/contracts \"src/contracts/abis/*.json\""
@@ -92,6 +94,7 @@
 		"globals": "^16.3.0",
 		"husky": "^9.1.7",
 		"jsdom": "^29.0.1",
+		"knip": "^6.57.0",
 		"lint-staged": "^15.5.2",
 		"prettier": "^3.6.2",
 		"tw-animate-css": "^1.3.5",
