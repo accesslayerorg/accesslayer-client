@@ -1,6 +1,7 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import type {
 	CreatorRevenueSummary,
 	CreatorWithdrawalRecord,
@@ -168,7 +169,9 @@ class CreatorRevenueService extends BaseApiService {
 				}
 			);
 		} catch {
-			// If API route is not available, proceed with simulated on-chain transaction execution
+			// If API route is not available, proceed with simulated on-chain
+			// transaction execution, which only runs in demo mode (#1559).
+			assertSimulatedActionAllowed('creator-revenue');
 			await new Promise<void>(resolve => window.setTimeout(resolve, 800));
 		}
 

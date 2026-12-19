@@ -10,6 +10,8 @@ import {
 	validateSpotlightBid,
 } from '@/utils/spotlightAuction.utils';
 import { formatAuctionBidAmount } from '@/utils/auctionBid.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const fieldClass =
 	'w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/30 outline-none transition-colors focus:border-amber-400/40 focus:ring-[3px] focus:ring-amber-400/20 disabled:opacity-50';
@@ -47,6 +49,7 @@ export default function SpotlightBidForm({
 		minimumBid,
 		slotId
 	);
+	const simulatedBid = getSimulatedActionState('auction-bids');
 	const isBusy = mutation.isPending || disabled;
 
 	const handleSubmit = (e: React.FormEvent) => {
@@ -74,6 +77,7 @@ export default function SpotlightBidForm({
 
 	return (
 		<form onSubmit={handleSubmit} className="space-y-4" noValidate data-testid="spotlight-bid-form">
+			<DemoDataBanner feature="auction-bids" />
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="space-y-1.5">
 					<label htmlFor="spotlight-slot" className="text-xs font-bold uppercase tracking-[0.18em] text-white/50">
@@ -127,7 +131,12 @@ export default function SpotlightBidForm({
 				</p>
 			)}
 
-			<Button type="submit" data-testid="spotlight-bid-submit" disabled={isBusy}>
+			<Button
+				type="submit"
+				data-testid="spotlight-bid-submit"
+				disabled={isBusy || simulatedBid.isBlocked}
+				title={simulatedBid.blockedReason ?? undefined}
+			>
 				{mutation.isPending
 					? 'Placing bid…'
 					: isConnected

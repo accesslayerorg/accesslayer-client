@@ -66,5 +66,10 @@ export function getSignatureErrorMessage(error: unknown): string {
 		return decoded.entry.message;
 	}
 
+	// A simulated feature blocked outside demo mode (#1559) explains itself.
+	if (error instanceof Error && error.name === 'SimulatedActionBlockedError') {
+		return error.message;
+	}
+
 	return WALLET_ERROR_COPY.SIGNATURE_FAILED;
 }

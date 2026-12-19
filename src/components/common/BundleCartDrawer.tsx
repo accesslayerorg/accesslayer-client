@@ -32,6 +32,8 @@ import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { formatPriceImpact } from '@/utils/priceImpact.utils';
 import { BUY_QUANTITY_BOUNDS } from '@/constants/fees';
 import { useShallow } from 'zustand/react/shallow';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface BundleCartDrawerProps {
 	open: boolean;
@@ -58,6 +60,7 @@ export const BundleCartDrawer: React.FC<BundleCartDrawerProps> = ({
 	const itemCount = useBundleCartStore(selectBundleItemCount);
 
 	const bundleBuy = useBundleBuyMutation();
+	const simulatedBuy = getSimulatedActionState('key-bundles');
 	const isSubmitting = bundleBuy.isPending;
 
 	const totalCostStroops = sumBundleTotalCostStroops(items);
@@ -155,6 +158,8 @@ export const BundleCartDrawer: React.FC<BundleCartDrawerProps> = ({
 								</button>
 							</div>
 						</div>
+
+						<DemoDataBanner feature="key-bundles" className="mx-5 mt-3" />
 
 						{/* Item list */}
 						<ScrollArea className="min-h-0 flex-1">
@@ -315,7 +320,8 @@ export const BundleCartDrawer: React.FC<BundleCartDrawerProps> = ({
 
 							<Button
 								onClick={handleSubmit}
-								disabled={!hasItems || isSubmitting}
+								disabled={!hasItems || isSubmitting || simulatedBuy.isBlocked}
+								title={simulatedBuy.blockedReason ?? undefined}
 								className="w-full rounded-xl font-bold"
 								aria-label={
 									hasItems

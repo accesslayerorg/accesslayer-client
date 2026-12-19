@@ -7,6 +7,7 @@ import {
 	type LaunchOrderSecret,
 } from '@/utils/launchCommitReveal.utils';
 import { saveLaunchOrderSecret } from '@/services/launchOrderSecret.service';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 interface CommitFormProps {
 	keyId: string;
@@ -67,11 +68,13 @@ const CommitForm: FC<CommitFormProps> = ({
 	};
 
 	const alreadyCommitted = secret?.committed === true;
+	const simulatedCommit = getSimulatedActionState('auction-bids');
 	const canCommit =
 		phase === 'commit' &&
 		Boolean(walletAddress) &&
 		!alreadyCommitted &&
-		!mutation.isPending;
+		!mutation.isPending &&
+		!simulatedCommit.isBlocked;
 
 	return (
 		<form
@@ -114,6 +117,7 @@ const CommitForm: FC<CommitFormProps> = ({
 						type="submit"
 						data-testid="launch-commit-submit"
 						disabled={!canCommit}
+						title={simulatedCommit.blockedReason ?? undefined}
 					>
 						{mutation.isPending
 							? 'Committing…'
