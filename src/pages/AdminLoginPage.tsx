@@ -13,12 +13,14 @@ export default function AdminLoginPage() {
 	const submit = (event: React.FormEvent) => {
 		event.preventDefault();
 		login.mutate({ email, password }, {
-			onSuccess: result => navigate(
-				result.status === 'pending_2fa' || result.twoFactorRequired
-					? '/admin/2fa/challenge'
-					: '/admin/dashboard',
-				{ replace: true }
-			),
+			onSuccess: result => {
+				void navigate(
+					result.status === 'pending_2fa' || result.twoFactorRequired
+						? '/admin/2fa/challenge'
+						: '/admin/dashboard',
+					{ replace: true }
+				);
+			},
 		});
 	};
 

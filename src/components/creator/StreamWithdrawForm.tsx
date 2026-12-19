@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { calculateWithdrawalFee } from '@/utils/stream.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface StreamWithdrawFormProps {
 	streamId: string;
@@ -42,7 +43,12 @@ export const StreamWithdrawForm: React.FC<StreamWithdrawFormProps> = ({
 
 	return (
 		<form
-			onSubmit={handleSubmit}
+			onSubmit={event => {
+				runAsyncTask(
+					() => handleSubmit(event),
+					'Failed to withdraw from stream'
+				);
+			}}
 			className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3.5"
 			data-testid="stream-withdraw-form"
 		>

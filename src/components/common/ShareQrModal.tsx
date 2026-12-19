@@ -78,7 +78,9 @@ export default function ShareQrModal({
 						<Button
 							type="button"
 							variant="outline"
-							onClick={handleCopy}
+							onClick={() => {
+								void handleCopy();
+							}}
 							className="flex-1 gap-2 rounded-xl border-white/15 bg-white/[0.05] text-white"
 						>
 							{copied ? (

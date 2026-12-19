@@ -130,7 +130,9 @@ export default function SocialShareModal({
 								type="button"
 								variant="outline"
 								data-testid="social-share-copy-link-button"
-								onClick={handleCopyLink}
+								onClick={() => {
+									void handleCopyLink();
+								}}
 								className="shrink-0 gap-1.5 rounded-xl border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-white hover:bg-white/[0.1]"
 							>
 								{copied ? (

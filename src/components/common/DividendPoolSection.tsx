@@ -3,6 +3,8 @@ import { Coins, Clock, CheckCircle, Loader2, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface DividendDistribution {
   id: string;
@@ -51,6 +53,8 @@ export default function DividendPoolSection({
     setClaimingKeyId(keyId);
     try {
       await onClaim?.(keyId);
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
     } finally {
       setClaimingKeyId(null);
     }
@@ -147,7 +151,9 @@ export default function DividendPoolSection({
               {dividend.pendingDividends > 0 && (
                 <Button
                   size="sm"
-                  onClick={() => handleClaim(dividend.keyId)}
+                  onClick={() => {
+                    void handleClaim(dividend.keyId);
+                  }}
                   disabled={claimingKeyId === dividend.keyId}
                   className="rounded-lg"
                 >

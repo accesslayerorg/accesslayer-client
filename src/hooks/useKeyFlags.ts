@@ -87,7 +87,9 @@ export function useKeyFlags(
 		resolution: userFlag?.resolution ?? null,
 		isLoading: query.isLoading,
 		isError: query.isError,
-		refetch: query.refetch,
+		refetch: () => {
+			void query.refetch();
+		},
 	};
 }
 

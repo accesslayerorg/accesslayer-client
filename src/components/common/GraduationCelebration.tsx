@@ -6,6 +6,7 @@ import { useGraduatedCurveConfig } from '@/hooks/useGraduatedCurveConfig';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { playPurchaseConfetti } from '@/utils/confetti.utils';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import showToast from '@/utils/toast.util';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import {
 	buildGraduationReferralLink,
@@ -73,6 +74,9 @@ export const GraduationCelebration: React.FC<GraduationCelebrationProps> = ({
 			setCopied(true);
 		} catch {
 			setCopied(false);
+			showToast.error(
+				'Could not copy the referral link. Please copy it manually.'
+			);
 		}
 	};
 
@@ -163,7 +167,9 @@ export const GraduationCelebration: React.FC<GraduationCelebrationProps> = ({
 				<Button
 					type="button"
 					variant="ghost"
-					onClick={handleCopy}
+					onClick={() => {
+						void handleCopy();
+					}}
 					data-testid="graduation-copy-link"
 				>
 					{copied ? (

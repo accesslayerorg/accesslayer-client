@@ -311,7 +311,9 @@ export default function ProfilePage() {
 					pnl={pnlSummary}
 					isPriceLoading={isPriceLoading}
 					isOwnProfile={isOwnProfile}
-					onShareProfile={handleShareProfile}
+					onShareProfile={() => {
+						void handleShareProfile();
+					}}
 					isShareCopied={isShareCopied}
 				/>
 

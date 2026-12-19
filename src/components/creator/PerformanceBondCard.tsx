@@ -243,7 +243,9 @@ export function PerformanceBondCard({
 					amountError={amountError}
 					submissionError={submissionError}
 					isPending={isTopUpPending}
-					onSubmit={submitTopUp}
+					onSubmit={event => {
+						void submitTopUp(event);
+					}}
 				/>
 			</section>
 		);
@@ -390,7 +392,9 @@ export function PerformanceBondCard({
 				amountError={amountError}
 				submissionError={submissionError}
 				isPending={isTopUpPending}
-				onSubmit={submitTopUp}
+				onSubmit={event => {
+					void submitTopUp(event);
+				}}
 			/>
 		</section>
 	);

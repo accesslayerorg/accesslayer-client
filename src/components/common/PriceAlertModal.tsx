@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { FormInput } from '@/components/common/FormInput';
 import InlineValidationMessage from '@/components/common/InlineValidationMessage';
 import type { AlertDirection, PriceAlert } from '@/services/alert.service';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface PriceAlertModalProps {
 	open: boolean;
@@ -80,11 +81,14 @@ export function PriceAlertModal({
 	);
 	const canSubmit = validationError === null && !isSubmitting;
 
-	const handleSubmit = async (e: React.FormEvent) => {
+	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		setTouched(true);
 		if (!canSubmit) return;
-		await onSubmit({ targetPrice: Number(targetPrice), direction });
+		runAsyncTask(
+			() => onSubmit({ targetPrice: Number(targetPrice), direction }),
+			'Failed to submit price alert'
+		);
 	};
 
 	return (

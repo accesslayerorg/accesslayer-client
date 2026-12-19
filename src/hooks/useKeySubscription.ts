@@ -41,13 +41,13 @@ export function useCreateSubscription() {
 		mutationFn: (input: CreateSubscriptionInput) =>
 			keySubscriptionContractService.createSubscription(input),
 		onSuccess: (_data, variables) => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.detail(
 					variables.creatorId,
 					address ?? ''
 				),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.list(address ?? ''),
 			});
 		},
@@ -65,16 +65,16 @@ export function useCancelSubscription() {
 		mutationFn: (input: CancelSubscriptionInput) =>
 			keySubscriptionContractService.cancelSubscription(input),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.detail(
 					'',
 					address ?? ''
 				),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.list(address ?? ''),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.all(),
 			});
 		},

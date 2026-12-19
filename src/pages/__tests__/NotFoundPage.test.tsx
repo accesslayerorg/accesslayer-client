@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import NotFoundPage from '@/pages/NotFoundPage';
+import { renderWithProviders } from '@/test';
 
 vi.mock('@/hooks/useTelemetry', () => ({
 	useTelemetry: () => ({ track: vi.fn() }),
@@ -10,11 +10,7 @@ vi.mock('@/hooks/useTelemetry', () => ({
 
 describe('NotFoundPage', () => {
 	it('renders the Page not found heading and subheading', () => {
-		render(
-			<MemoryRouter initialEntries={['/missing-route']}>
-				<NotFoundPage />
-			</MemoryRouter>
-		);
+		renderWithProviders(<NotFoundPage />, { route: '/missing-route' });
 
 		expect(
 			screen.getByRole('heading', { name: /page not found/i })
@@ -28,11 +24,7 @@ describe('NotFoundPage', () => {
 	});
 
 	it('has a Back to Marketplace link pointing to the root route', () => {
-		render(
-			<MemoryRouter initialEntries={['/missing-route']}>
-				<NotFoundPage />
-			</MemoryRouter>
-		);
+		renderWithProviders(<NotFoundPage />, { route: '/missing-route' });
 
 		expect(
 			screen.getByRole('link', { name: /back to marketplace/i })
@@ -40,11 +32,7 @@ describe('NotFoundPage', () => {
 	});
 
 	it('renders a search input for searching creators', () => {
-		render(
-			<MemoryRouter initialEntries={['/missing-route']}>
-				<NotFoundPage />
-			</MemoryRouter>
-		);
+		renderWithProviders(<NotFoundPage />, { route: '/missing-route' });
 
 		expect(
 			screen.getByRole('textbox', { name: /search keys/i })
@@ -54,11 +42,7 @@ describe('NotFoundPage', () => {
 	it('navigates to root with search param on search submit', async () => {
 		const user = userEvent.setup();
 
-		render(
-			<MemoryRouter initialEntries={['/missing-route']}>
-				<NotFoundPage />
-			</MemoryRouter>
-		);
+		renderWithProviders(<NotFoundPage />, { route: '/missing-route' });
 
 		const searchInput = screen.getByRole('textbox', {
 			name: /search keys/i,

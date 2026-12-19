@@ -160,9 +160,9 @@ const EmptyTransactionTimelineState: React.FC<
 													</span>
 													<button
 														type="button"
-														onClick={() =>
-															copyTxHash(entry.id, entry.txHash)
-														}
+														onClick={() => {
+															void copyTxHash(entry.id, entry.txHash);
+														}}
 														className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-white/5 text-white/55 transition-colors hover:bg-white/10 hover:text-white"
 														aria-label={
 															isSuccess

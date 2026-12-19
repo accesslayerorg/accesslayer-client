@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Copy, Check, UserCheck, Wallet } from 'lucide-react';
 import { truncateTxHash } from '@/constants/stellar';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import { logger } from '@/utils/logger';
 import { bpsToPercent } from '@/utils/numberFormat.utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import SetCoCreatorModal from './SetCoCreatorModal';
@@ -34,8 +35,8 @@ export function CoCreatorSection({
 			await copyTextToClipboard(coCreatorAddress);
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
-		} catch {
-			// Handle copy error silently
+		} catch (error) {
+			logger.error('Failed to copy co-creator address', { error });
 		}
 	};
 
@@ -101,7 +102,9 @@ export function CoCreatorSection({
 								<button
 									type="button"
 									data-testid="copy-cocreator-address-button"
-									onClick={handleCopyAddress}
+									onClick={() => {
+										void handleCopyAddress();
+									}}
 									aria-label="Copy co-creator wallet address"
 									className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
 								>

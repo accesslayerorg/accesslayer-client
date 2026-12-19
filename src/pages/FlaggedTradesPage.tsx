@@ -132,7 +132,9 @@ export default function FlaggedTradesPage() {
       {q.hasNextPage && (
         <button
           type="button"
-          onClick={() => q.fetchNextPage()}
+          onClick={() => {
+            void q.fetchNextPage();
+          }}
           disabled={q.isFetchingNextPage}
           className="mt-4 rounded border px-4 py-2 text-sm"
         >

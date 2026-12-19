@@ -95,7 +95,9 @@ const WalletConnectCalloutBanner: React.FC<WalletConnectCalloutBannerProps> = ({
 				<div className="shrink-0">
 					<button
 						type="button"
-						onClick={handleReconnect}
+						onClick={() => {
+							void handleReconnect();
+						}}
 						disabled={isReconnecting}
 						className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
 					>

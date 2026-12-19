@@ -18,6 +18,7 @@ import {
 } from '@/hooks/useConviction';
 import { cn } from '@/lib/utils';
 import { shortenAddress } from '@/lib/web3/format';
+import { runAsyncTask } from '@/utils/async.utils';
 
 function ProposalCard({
 	proposalId,
@@ -210,7 +211,12 @@ function ProposalCard({
 							type="button"
 							size="sm"
 							disabled={isMutating}
-							onClick={handleWithdraw}
+							onClick={() =>
+								runAsyncTask(
+									() => handleWithdraw(),
+									'Failed to withdraw stake'
+								)
+							}
 							className="bg-amber-500 hover:bg-amber-400 text-black font-semibold"
 							data-testid="confirm-withdraw-button"
 						>

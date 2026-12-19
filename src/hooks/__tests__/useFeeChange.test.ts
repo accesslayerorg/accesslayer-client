@@ -43,9 +43,11 @@ describe('pending fee changes (#1442)', () => {
 		expect(result.current?.eta).toBe(queued.eta);
 	});
 
-	it('keeps the history on cancel and clears the pending banner', () => {
+	it('keeps the history on cancel and clears the pending banner', async () => {
 		queueFeeChange({ queuedFeeBps: 650, eta: futureEta() });
-		act(() => useFeeChangeStore.getState().cancel());
+		await act(async () => {
+			useFeeChangeStore.getState().cancel();
+		});
 
 		const state = getFeeChangeState();
 		expect(state.status).toBe('cancelled');
@@ -57,9 +59,11 @@ describe('pending fee changes (#1442)', () => {
 		expect(result.current).toBeNull();
 	});
 
-	it('applies the queued value on execution', () => {
+	it('applies the queued value on execution', async () => {
 		queueFeeChange({ queuedFeeBps: 800, eta: futureEta() });
-		act(() => useFeeChangeStore.getState().execute());
+		await act(async () => {
+			useFeeChangeStore.getState().execute();
+		});
 
 		const state = getFeeChangeState();
 		expect(state.status).toBe('executed');

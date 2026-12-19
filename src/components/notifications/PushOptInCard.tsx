@@ -195,7 +195,9 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
           role="switch"
           checked={isEnabled}
           disabled={busy || isDenied}
-          onChange={handleEnableToggle}
+          onChange={() => {
+            void handleEnableToggle();
+          }}
           data-testid="push-enable-toggle"
           aria-describedby="push-enable-description"
         />
@@ -218,7 +220,9 @@ export const PushOptInCard: React.FC<PushOptInCardProps> = ({
                 id={`push-event-${key}`}
                 type="checkbox"
                 checked={preferences[key]}
-                onChange={() => handleEventToggle(key)}
+                onChange={() => {
+                  void handleEventToggle(key);
+                }}
                 data-testid={`push-event-toggle-${key}`}
                 aria-describedby={`push-event-${key}-description`}
               />

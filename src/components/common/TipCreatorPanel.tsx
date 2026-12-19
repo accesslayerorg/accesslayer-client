@@ -129,7 +129,12 @@ export const TipCreatorPanel: React.FC<TipCreatorPanelProps> = ({
 				</div>
 			)}
 
-			<form onSubmit={handleSubmit} className="space-y-6">
+			<form
+				onSubmit={event => {
+					void handleSubmit(event);
+				}}
+				className="space-y-6"
+			>
 				{/* Tip Amount Input */}
 				<div className="space-y-2">
 					<div className="flex items-center justify-between">

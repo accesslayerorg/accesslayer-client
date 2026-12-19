@@ -19,7 +19,7 @@ export default function ComparisonTray({
 
 	const handleCompare = () => {
 		const keyIds = selectedKeys.map(k => k.id).join(',');
-		navigate(`/compare?keys=${keyIds}`);
+		void navigate(`/compare?keys=${keyIds}`);
 	};
 
 	return (

@@ -301,7 +301,9 @@ export default function FlagKeyModal({
 							</Button>
 							<Button
 								type="button"
-								onClick={handleSubmit}
+								onClick={() => {
+									void handleSubmit();
+								}}
 								disabled={isSubmitting || requiredStakeStroops <= 0}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"

@@ -14,6 +14,7 @@ import MediaKitAssets from '@/components/mediaKit/MediaKitAssets';
 import MediaKitCopyBlocks from '@/components/mediaKit/MediaKitCopyBlocks';
 import MediaKitQrCode from '@/components/mediaKit/MediaKitQrCode';
 import { useMediaKit } from '@/hooks/useMediaKit';
+import { runAsyncTask } from '@/utils/async.utils';
 import {
 	MAX_BIO_LENGTH,
 	MAX_TALKING_POINTS,
@@ -166,7 +167,14 @@ function MediaKitEditor({ settings, saving, onSave }: EditorProps) {
 	};
 
 	return (
-		<form noValidate onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5" aria-label="Media kit settings">
+		<form
+			noValidate
+			onSubmit={event => {
+				runAsyncTask(() => submit(event), 'Failed to save media kit');
+			}}
+			className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5"
+			aria-label="Media kit settings"
+		>
 			<div className="flex items-center justify-between gap-3">
 				<div>
 					<p id="media-kit-visibility-label" className="font-bold">Public press page</p>

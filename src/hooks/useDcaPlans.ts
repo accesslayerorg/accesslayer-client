@@ -23,7 +23,7 @@ export function useDcaPlans(wallet?: string) {
 		mutationFn: (input: CreateDcaPlanInput) => dcaService.createPlan(input),
 		onSuccess: (newPlan) => {
 			queryClient.setQueryData<DcaPlan[]>(queryKey, (old = []) => [newPlan, ...old]);
-			queryClient.invalidateQueries({ queryKey: queryKeys.dca.all() });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dca.all() });
 			toast.success(`DCA Plan for ${newPlan.creatorName} created successfully!`);
 		},
 		onError: (err: unknown) => {
@@ -55,7 +55,7 @@ export function useDcaPlans(wallet?: string) {
 			toast.success(`Plan for ${updatedPlan.creatorName} paused`);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 		},
 	});
 
@@ -82,7 +82,7 @@ export function useDcaPlans(wallet?: string) {
 			toast.success(`Plan for ${updatedPlan.creatorName} resumed`);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 		},
 	});
 
@@ -108,7 +108,7 @@ export function useDcaPlans(wallet?: string) {
 			toast.success(`Plan for ${updatedPlan.creatorName} cancelled`);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 		},
 	});
 
@@ -121,7 +121,7 @@ export function useDcaPlans(wallet?: string) {
 			run: Omit<DcaExecutionRun, 'id' | 'planId' | 'timestamp'>;
 		}) => dcaService.recordExecutionRun(planId, run),
 		onSuccess: ({ plan, autoPaused }) => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 			if (autoPaused) {
 				toast.error(
 					`DCA Plan for ${plan.creatorName} was automatically paused after 3 consecutive failures.`,
