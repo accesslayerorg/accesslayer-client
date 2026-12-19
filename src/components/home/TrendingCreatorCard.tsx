@@ -11,6 +11,7 @@ import { useFormatXlm } from '@/hooks/useFormatXlm';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
 import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
+import Img from '@/components/common/Img';
 
 export default function TrendingCreatorCard({ creator }: Props) {
 	const name = creator.title || 'Unnamed creator';
@@ -25,7 +26,7 @@ export default function TrendingCreatorCard({ creator }: Props) {
 		<article className="group relative overflow-hidden rounded-2xl border border-black/8 bg-white transition-all duration-300 hover:-translate-y-0.5">
 			{/* Avatar */}
 			<div className="relative h-48 overflow-hidden bg-gray-50">
-				<img
+				<Img width={320} height={192}
 					src={avatar}
 					alt={name}
 					className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -65,7 +66,7 @@ export default function TrendingCreatorCard({ creator }: Props) {
 				<div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
 					<div className="flex flex-col items-start">
 						<div className="flex items-center gap-1.5">
-							<img
+							<Img width={14} height={14}
 								src="/icons/key.svg"
 								alt=""
 								className="size-3.5 opacity-40 invert"

@@ -5,6 +5,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { courseService, type Course } from '@/services/course.service';
 import { highlightMatchingSubstring } from '@/utils/substringHighlight.utils';
 import { cn } from '@/lib/utils';
+import Img from '@/components/common/Img';
 
 interface MarketplaceHeaderSearchProps {
 	className?: string;
@@ -148,7 +149,7 @@ const MarketplaceHeaderSearch: React.FC<MarketplaceHeaderSearchProps> = ({ class
 										data-testid="marketplace-search-item"
 									>
 										{creator.thumbnail && (
-											<img
+											<Img width={24} height={24}
 												src={creator.thumbnail}
 												alt={creator.title}
 												className="size-6 rounded-full object-cover"

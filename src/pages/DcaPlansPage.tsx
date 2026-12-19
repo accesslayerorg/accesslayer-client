@@ -6,6 +6,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { DcaPlanModal } from '@/components/common/DcaPlanModal';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { Link } from 'react-router';
+import Img from '@/components/common/Img';
 
 export default function DcaPlansPage() {
 	useDocumentTitle('DCA Recurring Plans — AccessLayer');
@@ -127,7 +128,7 @@ export default function DcaPlansPage() {
 										<div className="flex items-start justify-between">
 											<div className="flex items-center gap-3">
 												{plan.creatorAvatar ? (
-													<img
+													<Img width={40} height={40}
 														src={plan.creatorAvatar}
 														alt={plan.creatorName}
 														className="h-10 w-10 rounded-full object-cover border border-white/10"

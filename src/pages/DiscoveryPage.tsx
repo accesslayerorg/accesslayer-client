@@ -32,6 +32,7 @@ import CampaignsSection from '@/components/marketplace/CampaignsSection';
 import BundleDiscoverySection from '@/components/common/BundleDiscoverySection';
 import { Button } from '@/components/ui/button';
 import { useBatchTradeStore, selectBatchItemCount } from '@/hooks/useBatchTradeStore';
+import Img from '@/components/common/Img';
 
 /**
  * Key Discovery Page (#937).
@@ -125,7 +126,7 @@ export default function DiscoveryPage() {
 			<div className="relative z-10 mx-auto max-w-7xl">
 				{/* Page Header */}
 				<MarketplaceSection as="header" spacing="major" className="text-center">
-					<img
+					<Img width={40} height={40} priority
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
 						alt="Access Layer logo"

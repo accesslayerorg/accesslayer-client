@@ -4,6 +4,7 @@ import { ArrowRight, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { EMPTY_STATE_ILLUSTRATION_SIZES } from './emptyStateIllustration.config';
+import Img from '@/components/common/Img';
 
 export interface EmptyStateCTAConfig {
 	label?: string;
@@ -88,7 +89,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
 					)}
 				>
 					<div className="absolute inset-0 size-full rounded-full bg-amber-500/10 blur-2xl" />
-					<img
+					<Img width={192} height={192}
 						src={image}
 						className={cn(
 							'relative z-10 opacity-60 grayscale transition-all duration-500 hover:opacity-80 hover:grayscale-0',
