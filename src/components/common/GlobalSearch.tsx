@@ -12,6 +12,7 @@ import { highlightMatchingSubstring } from '@/utils/substringHighlight.utils';
 import { cn } from '@/lib/utils';
 import { Kbd } from '@/components/ui/kbd';
 import { formatDisplayKeyPrice, resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
+import Img from '@/components/common/Img';
 
 interface GlobalSearchProps {
 	className?: string;
@@ -268,7 +269,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 														data-testid="global-search-item-key"
 													>
 														{key.thumbnail ? (
-															<img
+															<Img width={24} height={24}
 																src={key.thumbnail}
 																alt={key.title}
 																className="size-6 rounded-md object-cover shrink-0 border border-white/10"
@@ -348,7 +349,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 														data-testid="global-search-item-creator"
 													>
 														{imageUri ? (
-															<img
+															<Img width={24} height={24}
 																src={imageUri}
 																alt={displayName}
 																className="size-6 rounded-full object-cover shrink-0 border border-white/10"

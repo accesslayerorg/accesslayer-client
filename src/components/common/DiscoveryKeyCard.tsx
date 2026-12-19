@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import Img from '@/components/common/Img';
 
 export interface DiscoveryKeyCardProps {
 	creator: Course;
@@ -121,7 +122,7 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 				<div className="flex min-w-0 items-center gap-2">
 					<div className="flex min-w-0 flex-col items-start">
 						<div className="flex items-center gap-1.5">
-							<img
+							<Img width={14} height={14}
 								src="/icons/key.svg"
 								alt=""
 								className="size-3.5 opacity-60 invert"

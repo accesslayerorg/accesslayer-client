@@ -10,6 +10,7 @@ import { highlightMatchingSubstring } from '@/utils/substringHighlight.utils';
 import { cn } from '@/lib/utils';
 import { formatDisplayKeyPrice, resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import Img from '@/components/common/Img';
 
 export default function SearchResultsPage() {
 	const [searchParams] = useSearchParams();
@@ -187,7 +188,7 @@ export default function SearchResultsPage() {
 											className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:bg-white/[0.05] transition-colors"
 										>
 											{key.thumbnail ? (
-												<img
+												<Img width={48} height={48}
 													src={key.thumbnail}
 													alt={key.title}
 													className="size-12 rounded-lg object-cover border border-white/10"
@@ -246,7 +247,7 @@ export default function SearchResultsPage() {
 											className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:bg-white/[0.05] transition-colors"
 										>
 											{imageUri ? (
-												<img
+												<Img width={48} height={48}
 													src={imageUri}
 													alt={displayName}
 													className="size-12 rounded-full object-cover border border-white/10"

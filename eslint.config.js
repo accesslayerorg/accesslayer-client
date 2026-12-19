@@ -38,6 +38,22 @@ export default tseslint.config([
 			],
 			'@typescript-eslint/no-floating-promises': 'error',
 			'@typescript-eslint/no-misused-promises': 'error',
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "JSXOpeningElement[name.name='img']",
+					message:
+						'Use the shared <Img> component (src/components/common/Img) instead of a raw <img>. It enforces width/height, lazy loading and async decoding.',
+				},
+			],
 		},
+	},
+	{
+		// The shared image components are the only places allowed to render <img>.
+		files: [
+			'src/components/common/Img.tsx',
+			'src/components/common/ResponsiveImage.tsx',
+		],
+		rules: { 'no-restricted-syntax': 'off' },
 	},
 ]);

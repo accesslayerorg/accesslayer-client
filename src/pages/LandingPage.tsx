@@ -120,6 +120,7 @@ import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
 import SharePortfolioModal from '@/components/common/SharePortfolioModal';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import Img from '@/components/common/Img';
 
 const FEATURED_CREATOR_FACTS = [
 	{ label: 'Membership', value: 'Collectors Circle' },
@@ -1107,7 +1108,7 @@ function LandingPage() {
 					spacing="major"
 					className="text-center"
 				>
-					<img
+					<Img width={40} height={40}
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
 						alt="Access Layer logo"

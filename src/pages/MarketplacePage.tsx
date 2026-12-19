@@ -30,6 +30,7 @@ import {
 	type SupplyTierFilter,
 } from '@/utils/supplyTier.utils';
 import { buildCanonicalUrl } from '@/utils/seo.utils';
+import Img from '@/components/common/Img';
 
 const PAGE_LIMIT = 12;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -173,7 +174,7 @@ export default function MarketplacePage() {
 					spacing="major"
 					className="text-center"
 				>
-					<img
+					<Img width={40} height={40} priority
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
 						alt="Access Layer logo"

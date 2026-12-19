@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
+import Img from '@/components/common/Img';
 
 const stats = [
 	{ label: 'Keys traded on-chain' },
@@ -32,7 +33,7 @@ export default function Hero() {
 	return (
 		<section className="relative h-[95vh] w-full overflow-hidden">
 			{/* Background image */}
-			<img
+			<Img width={1920} height={1080} priority
 				src="/images/hero-bg.avif"
 				alt=""
 				className="hero-bg-animate absolute inset-0 h-full w-full object-cover"
@@ -66,7 +67,7 @@ export default function Hero() {
 					style={{ animationDelay: '0ms' }}
 				>
 					<span className="h-px w-8 bg-white/25" />
-					<img src="/icons/key.svg" alt="" className="size-2.5 opacity-35" />
+					<Img width={10} height={10} priority src="/icons/key.svg" alt="" className="size-2.5 opacity-35" />
 					<span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">
 						Marketplace built on Stellar
 					</span>
@@ -80,7 +81,7 @@ export default function Hero() {
 				>
 					<span>
 						Own a piece{' '}
-						<img
+						<Img width={12} height={12}
 							src="/icons/key.svg"
 							alt=""
 							className="hidden size-[0.75em] -translate-y-[0.1em] align-middle opacity-50 sm:inline"

@@ -5,6 +5,7 @@
 
 import { Helmet } from 'react-helmet-async';
 import { useCollections } from '@/hooks/useCollections';
+import Img from '@/components/common/Img';
 
 export function CollectionsPage() {
   const { data: collections = [], isLoading, error } = useCollections();
@@ -47,7 +48,7 @@ export function CollectionsPage() {
                   <div className="rounded-lg overflow-hidden bg-slate-700 hover:bg-slate-600 transition-colors">
                     {collection.coverImage && (
                       <div className="aspect-video overflow-hidden bg-slate-600">
-                        <img
+                        <Img width={640} height={360}
                           src={collection.coverImage}
                           alt={collection.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"

@@ -26,6 +26,7 @@ import {
 	ExternalLink,
 	RefreshCw,
 } from 'lucide-react';
+import Img from '@/components/common/Img';
 
 export interface CreatorKeyDashboardProps {
 	creatorAddress?: string;
@@ -243,7 +244,7 @@ export const CreatorKeyDashboard: React.FC<CreatorKeyDashboardProps> = ({
 										data-testid={`key-card-${k.id}`}
 									>
 										{k.metadata.imageUri ? (
-											<img
+											<Img width={40} height={40}
 												src={k.metadata.imageUri}
 												alt={k.metadata.name}
 												className="w-10 h-10 rounded-lg object-cover border border-white/10"
@@ -544,7 +545,7 @@ export const CreatorKeyDashboard: React.FC<CreatorKeyDashboardProps> = ({
 												disabled={isSubmitting}
 											/>
 											{metaForm.imageUri && (
-												<img
+												<Img width={40} height={40}
 													src={metaForm.imageUri}
 													alt="Preview"
 													className="w-10 h-10 rounded-lg object-cover border border-white/10 bg-slate-800"

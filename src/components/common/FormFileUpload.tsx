@@ -5,6 +5,7 @@ import {
 	isFileAccepted,
 	unsupportedFormatMessage,
 } from '@/utils/fileFormat.utils';
+import Img from '@/components/common/Img';
 
 type FileUploadStatus =
 	| 'initial'
@@ -219,7 +220,7 @@ const FormFileUpload: React.FC<FileUploadProps> = ({
 					<div className="border-2 border-dashed border-gray-200 rounded-lg p-5  transition-colors bg-white">
 						<div className="flex items-center justify-between space-x-3">
 							<div className="  rounded-full flex items-center justify-center ">
-								<img
+								<Img width={40} height={40}
 									className="w-10 h-10"
 									src="/icons/pdf.svg"
 									alt=""

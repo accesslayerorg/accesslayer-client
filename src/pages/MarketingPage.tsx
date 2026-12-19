@@ -1,3 +1,4 @@
+import Img from '@/components/common/Img';
 export default function MarketingPage() {
 	return (
 		<div className="relative min-h-screen overflow-hidden bg-[#04090f] text-white">
@@ -138,7 +139,7 @@ export default function MarketingPage() {
 							rel="noopener noreferrer"
 							className="flex items-center gap-2 rounded-sm border border-white/15 bg-white/5 px-5 py-2.5 font-mono text-[9px] uppercase tracking-wider text-white/60 transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
 						>
-							<img src="/icons/github.svg" alt="" className="size-3.5 invert opacity-60" />
+							<Img width={14} height={14} src="/icons/github.svg" alt="" className="size-3.5 invert opacity-60" />
 							GitHub
 						</a>
 						<a
@@ -156,7 +157,7 @@ export default function MarketingPage() {
 				<div className="mt-14 h-px bg-white/8" />
 				<div className="mt-8 flex items-center justify-between">
 					<div className="flex items-center gap-3">
-						<img src="/icons/logo.svg" alt="Access Layer" className="size-5 opacity-40" />
+						<Img width={20} height={20} src="/icons/logo.svg" alt="Access Layer" className="size-5 opacity-40" />
 						<span className="font-mono text-[9px] uppercase tracking-wider text-white/25">
 							Access Layer
 						</span>

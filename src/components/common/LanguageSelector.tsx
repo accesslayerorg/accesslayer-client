@@ -6,6 +6,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import Img from '@/components/common/Img';
 
 interface Language {
 	code: string;
@@ -37,7 +38,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 				<div
 					className={`flex items-center gap-2 px-3 py-2 rounded-full bg-gray-100 hover:bg-gray-200 cursor-pointer transition-colors ${className}`}
 				>
-					<img
+					<Img width={24} height={24}
 						src={selectedLang?.flag}
 						alt={`${selectedLang?.name} flag`}
 						className="w-6 h-6 rounded-full object-cover"
@@ -59,7 +60,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 						className="flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-gray-50 focus:bg-gray-50 rounded-lg transition-colors"
 					>
 						<div className="flex items-center gap-3">
-							<img
+							<Img width={24} height={24}
 								src={language.flag}
 								alt={`${language.name} flag`}
 								className="w-6 h-6 rounded-full object-cover"
