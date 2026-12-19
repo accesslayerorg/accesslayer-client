@@ -108,48 +108,23 @@ if (typeof window !== 'undefined') {
 	}
 }
 
-vi.mock('wagmi', async importOriginal => {
-	const actual = await importOriginal<typeof import('wagmi')>();
-	return {
-		...actual,
-		useAccount: vi.fn(() => ({
-			address: undefined,
-			isConnected: false,
-		})),
-		useChainId: vi.fn(() => 0),
-		useClient: vi.fn(() => undefined),
-		usePublicClient: vi.fn(() => undefined),
-		useWalletClient: vi.fn(() => ({ data: undefined })),
-		useConnect: vi.fn(() => ({
-			connect: vi.fn(),
-			connectors: [],
-			isPending: false,
-		})),
-		useDisconnect: vi.fn(() => ({ disconnect: vi.fn() })),
-		useReconnect: vi.fn(() => ({ reconnect: vi.fn(), connectors: [] })),
-		useSwitchChain: vi.fn(() => ({
-			switchChain: vi.fn(),
-			isPending: false,
-		})),
-		useConnectorClient: vi.fn(() => ({ data: undefined, isLoading: false })),
-		useSigner: vi.fn(() => ({ data: undefined })),
-		useBalance: vi.fn(() => ({ data: undefined, isLoading: false })),
-		useReadContract: vi.fn(() => ({ data: undefined, isLoading: false })),
-		useWriteContract: vi.fn(() => ({
-			writeContract: vi.fn(),
-			isPending: false,
-		})),
-		useWaitForTransactionReceipt: vi.fn(() => ({
-			isLoading: false,
-			isSuccess: false,
-		})),
-	};
-});
-
 vi.mock('framer-motion', async () => {
 	const React = await import('react');
-	const passthrough = (tag: string) => ({ children, ...props }: Record<string, unknown>) =>
-		React.createElement(tag, props, children);
+	const motionOnlyProps = new Set([
+		'layout', 'layoutId', 'layoutDependency', 'transition', 'initial',
+		'animate', 'exit', 'variants', 'whileHover', 'whileTap', 'whileFocus',
+		'whileInView', 'viewport', 'drag', 'dragConstraints', 'dragElastic',
+		'dragMomentum', 'onAnimationStart', 'onAnimationComplete',
+	]);
+	const passthrough = (tag: string) => ({
+		children,
+		...props
+	}: Record<string, unknown>) => {
+		const domProps = Object.fromEntries(
+			Object.entries(props).filter(([key]) => !motionOnlyProps.has(key))
+		);
+		return React.createElement(tag, domProps, children);
+	};
 	const motion = new Proxy(
 		{},
 		{
