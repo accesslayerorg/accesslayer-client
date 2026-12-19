@@ -20,8 +20,8 @@ export function useCreateAtomicSwapProposal(address: string) {
       return createAtomicSwapProposal(params);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.wallet.holdings(address) });
-      queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.holdings(address) });
+      void queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
       showToast.success('Proposal created');
     },
     onError: (error) => {
@@ -50,10 +50,10 @@ export function useAcceptAtomicSwapProposal(address: string) {
     },
     onSuccess: (data, variables) => {
       queryClient.setQueryData(['atomic-swap', 'proposal', variables.proposalId], data.proposal);
-      queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
-      queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'history', address] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.wallet.holdings(address) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.creators.all });
+      void queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
+      void queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'history', address] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet.holdings(address) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.creators.all });
       showToast.transactionSuccess('SwapExecuted', 'Atomic swap executed successfully');
     },
     onError: (error) => {
@@ -72,7 +72,7 @@ export function useCancelAtomicSwapProposal(address: string) {
     },
     onSuccess: (data, variables) => {
       queryClient.setQueryData(['atomic-swap', 'proposal', variables.proposalId], data.proposal);
-      queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
+      void queryClient.invalidateQueries({ queryKey: ['atomic-swap', 'proposals', address] });
       showToast.transactionSuccess('SwapCancelled', 'Atomic swap proposal cancelled');
     },
     onError: (error) => {

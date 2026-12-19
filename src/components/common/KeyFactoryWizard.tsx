@@ -132,7 +132,9 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 				<Button
 					type="button"
 					className="mt-4 rounded-xl"
-					onClick={() => navigate(`/creators/${deployedKeyId}`)}
+					onClick={() => {
+						void navigate(`/creators/${deployedKeyId}`);
+					}}
 					data-testid="key-factory-view-key"
 				>
 					View key
@@ -554,4 +556,3 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 };
 
 export default KeyFactoryWizard;
-	

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAuditLog } from '../hooks/useAuditLog';
 import { useAdminRole } from '../hooks/useAdminRole';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface AuditLogEntry {
   id: string;
@@ -75,7 +76,7 @@ export default function AuditLogPage(): React.ReactElement | null {
 
   useEffect(() => {
     if (!roleLoading && !isAdminWallet) {
-      navigate('/dashboard', { replace: true });
+      void navigate('/dashboard', { replace: true });
     }
   }, [roleLoading, isAdminWallet, navigate]);
 
@@ -189,7 +190,9 @@ export default function AuditLogPage(): React.ReactElement | null {
         <button
           type="button"
           className="audit-log-export"
-          onClick={handleExport}
+          onClick={() =>
+            runAsyncTask(() => handleExport(), 'Failed to export audit log')
+          }
           disabled={exporting || entries.length === 0}
           data-testid="audit-log-export"
         >
@@ -246,7 +249,12 @@ export default function AuditLogPage(): React.ReactElement | null {
       {error && (
         <div className="audit-log-error" role="alert">
           Failed to load audit log.{' '}
-          <button type="button" onClick={refetch}>
+          <button
+            type="button"
+            onClick={() => {
+              void refetch();
+            }}
+          >
             Retry
           </button>
         </div>
@@ -284,7 +292,9 @@ export default function AuditLogPage(): React.ReactElement | null {
                       <button
                         type="button"
                         className="audit-log-copy-id"
-                        onClick={() => copyEntryId(entry.id)}
+                        onClick={() => {
+                          void copyEntryId(entry.id);
+                        }}
                         title="Copy entry ID"
                         data-testid={`audit-log-copy-${entry.id}`}
                       >

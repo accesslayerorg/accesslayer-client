@@ -28,7 +28,7 @@ export function useBadges(address?: string | null) {
 			return badgeContractService.award_badge(issuer, params);
 		},
 		onSuccess: (_, variables) => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.soulboundBadges(variables.params.recipient.trim()),
 			});
 		},
@@ -46,7 +46,7 @@ export function useBadges(address?: string | null) {
 		},
 		onSuccess: () => {
 			if (normalizedAddress) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.soulboundBadges(normalizedAddress),
 				});
 			}
@@ -65,7 +65,7 @@ export function useBadges(address?: string | null) {
 		},
 		onSuccess: () => {
 			if (normalizedAddress) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.soulboundBadges(normalizedAddress),
 				});
 			}

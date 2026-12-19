@@ -72,8 +72,15 @@ Run these before opening a pull request:
 
 ```bash
 pnpm lint
+pnpm format:check
 pnpm build
 ```
+
+`pnpm lint` uses type-aware TypeScript linting, including
+`@typescript-eslint/no-floating-promises` and
+`@typescript-eslint/no-misused-promises`. Handle async errors with user feedback
+or logging as described in
+[docs/async-promise-conventions.md](./docs/async-promise-conventions.md).
 
 The repository also uses Husky plus `lint-staged` to run lightweight checks on staged files before commit.
 

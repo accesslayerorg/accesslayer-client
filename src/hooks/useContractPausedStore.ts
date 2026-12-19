@@ -76,9 +76,11 @@ export const useContractPausedStore = create<ContractPausedState>(
 				}
 			};
 
-			// Fire immediately, then on interval.
-			poll();
-			const id = setInterval(poll, POLL_INTERVAL_MS);
+			// Fire immediately, then on interval. poll catches its own errors.
+			void poll();
+			const id = setInterval(() => {
+				void poll();
+			}, POLL_INTERVAL_MS);
 			set({ _intervalId: id });
 		},
 

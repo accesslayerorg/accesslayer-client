@@ -188,7 +188,9 @@ export function ShareModal({
 								type="button"
 								variant="outline"
 								data-testid="copy-referral-link-button"
-								onClick={handleCopyLink}
+								onClick={() => {
+									void handleCopyLink();
+								}}
 								className="shrink-0 gap-1.5 rounded-xl border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-white px-3 py-2"
 							>
 								{copied ? (

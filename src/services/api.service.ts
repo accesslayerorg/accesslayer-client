@@ -1,11 +1,23 @@
 ﻿import { env } from '@/utils/env.utils';
 import { recordRecentError } from '@/utils/recentErrors.utils';
-import axios, { type AxiosInstance, AxiosError } from 'axios';
+import axios, {
+	type AxiosInstance,
+	AxiosError,
+	type InternalAxiosRequestConfig,
+} from 'axios';
 import Cookies from 'js-cookie';
 
+// Default request timeout. Override per call with `{ timeout: ms }`.
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
+// The only Axios instance: every service shares its config and interceptors.
 export const apiClient = axios.create({
 	baseURL: env.VITE_BACKEND_URL,
-	withCredentials: true,
+	withCredentials: true, // Send cookies
+	timeout: DEFAULT_REQUEST_TIMEOUT_MS,
+	timeoutErrorMessage: 'Request timed out. Please try again.',
+	// Report timeouts as ETIMEDOUT, distinct from aborted requests.
+	transitional: { clarifyTimeoutError: true },
 });
 export const api = apiClient;
 
@@ -177,63 +189,104 @@ function publishRateLimit(endpoint: string, retryAfterMs: number): void {
 	notifyRateLimitListeners();
 }
 
+// ---------------------------------------------------------------------------
+// Token refresh
+// ---------------------------------------------------------------------------
+
+const ACCESS_TOKEN_COOKIE = 'course_hub_access_token';
+const REFRESH_TOKEN_COOKIE = 'course_hub_refresh_token';
+const USER_PROFILE_KEY = 'accesslayer_user';
+const REFRESH_URL = '/auth/refresh';
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & {
+	_retry?: boolean;
+	// Number of refreshes that had settled when the request was sent.
+	_refreshEpoch?: number;
+};
+
+let refreshPromise: Promise<void> | null = null;
+let refreshInFlight = false;
+let refreshEpoch = 0;
+
+function clearSession(): void {
+	Cookies.remove(ACCESS_TOKEN_COOKIE);
+	Cookies.remove(REFRESH_TOKEN_COOKIE);
+	localStorage.removeItem(USER_PROFILE_KEY);
+}
+
+// Join the in-flight refresh, or start one. A 401 for a request sent before
+// the last refresh settled reuses that outcome instead of refreshing again.
+function refreshOnce(sentAtEpoch: number | undefined): Promise<void> {
+	const isStale = sentAtEpoch !== undefined && sentAtEpoch < refreshEpoch;
+	if (refreshPromise && (refreshInFlight || isStale)) {
+		return refreshPromise;
+	}
+
+	refreshInFlight = true;
+	refreshPromise = apiClient
+		.post(REFRESH_URL)
+		.then(
+			() => undefined,
+			error => {
+				// Refresh failed - clear auth and redirect, once for all waiters
+				clearSession();
+				window.location.href = '/login';
+				throw error;
+			}
+		)
+		.finally(() => {
+			refreshInFlight = false;
+			refreshEpoch += 1;
+		});
+	return refreshPromise;
+}
+
+apiClient.interceptors.request.use(config => {
+	(config as RetryableRequestConfig)._refreshEpoch = refreshEpoch;
+	return config;
+});
+
+apiClient.interceptors.response.use(
+	response => response,
+	async error => {
+		const originalRequest = error.config as
+			RetryableRequestConfig | undefined;
+
+		if (
+			error.response?.status === 401 &&
+			error.response?.data?.code === 'TOKEN_EXPIRED' &&
+			originalRequest &&
+			!originalRequest._retry &&
+			// The refresh call must never wait on itself.
+			originalRequest.url !== REFRESH_URL
+		) {
+			originalRequest._retry = true;
+			await refreshOnce(originalRequest._refreshEpoch);
+			return apiClient(originalRequest);
+		}
+
+		if (error.response?.status === 429) {
+			const retryAfterMs = parseRetryAfter(
+				error.response.headers?.['retry-after']
+			);
+			const endpoint = getEndpointName(originalRequest?.url);
+			publishRateLimit(endpoint, retryAfterMs);
+		}
+
+		return Promise.reject(error);
+	}
+);
+
 // BASE CLASS - All services inherit from this
 export class BaseApiService {
 	protected api: AxiosInstance;
 	protected API_URL: string;
-	private ACCESS_TOKEN: string = 'course_hub_access_token';
-	private REFRESH_TOKEN: string = 'course_hub_refresh_token';
+	private ACCESS_TOKEN: string = ACCESS_TOKEN_COOKIE;
+	private REFRESH_TOKEN: string = REFRESH_TOKEN_COOKIE;
 
 	constructor() {
 		this.API_URL = env.VITE_BACKEND_URL;
-
-		this.api = axios.create({
-			baseURL: this.API_URL,
-			withCredentials: true, // Send cookies
-		});
-
-		this.setupInterceptors();
-	}
-
-	private setupInterceptors() {
-		// Response interceptor - handles token refresh
-		this.api.interceptors.response.use(
-			response => response,
-			async error => {
-				const originalRequest = error.config;
-
-				if (
-					error.response?.status === 401 &&
-					error.response?.data?.code === 'TOKEN_EXPIRED' &&
-					!originalRequest._retry
-				) {
-					originalRequest._retry = true;
-
-					try {
-						// Call refresh endpoint
-						await this.api.post('/auth/refresh');
-
-						// Retry original request
-						return this.api(originalRequest);
-					} catch (refreshError) {
-						// Refresh failed - clear auth and redirect
-						this.clearAuth();
-						window.location.href = '/login';
-						return Promise.reject(refreshError);
-					}
-				}
-
-				if (error.response?.status === 429) {
-					const retryAfterMs = parseRetryAfter(
-						error.response.headers?.['retry-after']
-					);
-					const endpoint = getEndpointName(originalRequest?.url);
-					publishRateLimit(endpoint, retryAfterMs);
-				}
-
-				return Promise.reject(error);
-			}
-		);
+		this.api = apiClient;
 	}
 
 	// Store authentication token in cookie
@@ -256,7 +309,10 @@ export class BaseApiService {
 		if (axios.isAxiosError(error)) {
 			const axiosError = error as AxiosError<APIErrorResponse>;
 
-			if (axiosError.response) {
+			if (axiosError.code === 'ETIMEDOUT') {
+				// No response arrived, so status 0 like other network failures.
+				apiError = new ApiError(axiosError.message, 0);
+			} else if (axiosError.response) {
 				const status = axiosError.response.status;
 				const data = axiosError.response.data;
 				const message = data?.message || 'An error occurred';

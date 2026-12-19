@@ -138,7 +138,13 @@ export function NewOtcTradeWizard({
           <button type="button" onClick={() => setStep('details')} disabled={isSubmitting}>
             Back
           </button>
-          <button type="button" onClick={handleConfirmCreate} disabled={isSubmitting}>
+          <button
+            type="button"
+            onClick={() => {
+              void handleConfirmCreate();
+            }}
+            disabled={isSubmitting}
+          >
             {isSubmitting ? 'Opening Escrow...' : 'Confirm & Open Trade'}
           </button>
         </div>

@@ -55,7 +55,7 @@ export function useCurveProposal(creatorId: string) {
 					pendingProposal: data.proposal,
 				})
 			);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.curveProposal(creatorId),
 			});
 			if (typeof showToast.curveUpdateProposed === 'function') {
@@ -94,7 +94,7 @@ export function useCurveProposal(creatorId: string) {
 					pendingProposal: null,
 				})
 			);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.curveProposal(creatorId),
 			});
 			showToast.success('Curve update proposal cancelled');

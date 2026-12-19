@@ -5,6 +5,7 @@ import {
 	type PendingTransaction,
 } from '@/contexts/PendingTransactionContext';
 import { getTransactionStatus } from '@/lib/stellar/horizonClient';
+import { logger } from '@/utils/logger';
 
 export const POLL_INTERVAL_MS = 3_000;
 export const POLL_TIMEOUT_MS = 60_000;
@@ -86,12 +87,21 @@ function startPolling(
 				updateTransactionState(tx.hash, 'failed', result.errorMessage);
 			}
 			// 'pending': leave the interval running for the next tick.
+		} catch (error) {
+			// A failed poll must not reject the interval callback or stop the
+			// remaining ticks. The next tick retries until the deadline.
+			logger.error('Pending transaction status poll failed', {
+				hash: tx.hash,
+				error,
+			});
 		} finally {
 			inFlight = false;
 		}
 	};
 
-	const timer = setInterval(tick, POLL_INTERVAL_MS);
+	const timer = setInterval(() => {
+		void tick();
+	}, POLL_INTERVAL_MS);
 	void tick();
 	return timer;
 }

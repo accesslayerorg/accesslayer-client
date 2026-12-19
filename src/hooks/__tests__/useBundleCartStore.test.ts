@@ -142,7 +142,7 @@ describe('useBundleCartStore (#1118)', () => {
 		]);
 	});
 
-	it('restores the cart from persisted storage', () => {
+	it('restores the cart from persisted storage', async () => {
 		window.sessionStorage.setItem(
 			BUNDLE_CART_STORAGE_KEY,
 			JSON.stringify({
@@ -153,7 +153,7 @@ describe('useBundleCartStore (#1118)', () => {
 			})
 		);
 
-		useBundleCartStore.persist.rehydrate();
+		await useBundleCartStore.persist.rehydrate();
 
 		expect(useBundleCartStore.getState().items).toEqual([
 			makeItem({ keyId: 'key-persisted', quantity: 3 }),

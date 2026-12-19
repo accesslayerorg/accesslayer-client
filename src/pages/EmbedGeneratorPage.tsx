@@ -339,7 +339,9 @@ export default function EmbedGeneratorPage() {
 									<span className="text-white/60 font-semibold">Markdown (GitHub README)</span>
 									<button
 										type="button"
-										onClick={() => handleCopy('markdown', markdownCode)}
+										onClick={() => {
+											void handleCopy('markdown', markdownCode);
+										}}
 										className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium hover:bg-white/20"
 										data-testid="copy-markdown-btn"
 									>
@@ -358,7 +360,9 @@ export default function EmbedGeneratorPage() {
 									<span className="text-white/60 font-semibold">HTML Image Badge</span>
 									<button
 										type="button"
-										onClick={() => handleCopy('html', htmlCode)}
+										onClick={() => {
+											void handleCopy('html', htmlCode);
+										}}
 										className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium hover:bg-white/20"
 										data-testid="copy-html-btn"
 									>
@@ -377,7 +381,9 @@ export default function EmbedGeneratorPage() {
 									<span className="text-white/60 font-semibold">Interactive Iframe Widget</span>
 									<button
 										type="button"
-										onClick={() => handleCopy('iframe', iframeCode)}
+										onClick={() => {
+											void handleCopy('iframe', iframeCode);
+										}}
 										className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium hover:bg-white/20"
 										data-testid="copy-iframe-btn"
 									>

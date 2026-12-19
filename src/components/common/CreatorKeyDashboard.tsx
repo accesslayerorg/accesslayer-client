@@ -4,6 +4,7 @@ import {
 	useCreatorKeyStore,
 	selectSelectedKey,
 } from '@/hooks/useCreatorKeyStore';
+import { runAsyncTask } from '@/utils/async.utils';
 import {
 	validateKeyConfig,
 	validateKeyMetadata,
@@ -472,7 +473,17 @@ export const CreatorKeyDashboard: React.FC<CreatorKeyDashboardProps> = ({
 
 							{/* TAB 2: EDIT METADATA FORM */}
 							{activeTab === 'metadata' && (
-								<form noValidate onSubmit={handleSaveMetadata} className="space-y-4" data-testid="form-metadata">
+								<form
+									noValidate
+									onSubmit={event =>
+										runAsyncTask(
+											() => handleSaveMetadata(event),
+											'Failed to save key metadata'
+										)
+									}
+									className="space-y-4"
+									data-testid="form-metadata"
+								>
 									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 										{/* Key Name */}
 										<div>
@@ -597,7 +608,17 @@ export const CreatorKeyDashboard: React.FC<CreatorKeyDashboardProps> = ({
 
 							{/* TAB 3: CONFIG UPDATE PANEL */}
 							{activeTab === 'config' && (
-								<form noValidate onSubmit={handleSaveConfig} className="space-y-5" data-testid="form-config">
+								<form
+									noValidate
+									onSubmit={event =>
+										runAsyncTask(
+											() => handleSaveConfig(event),
+											'Failed to save key config'
+										)
+									}
+									className="space-y-5"
+									data-testid="form-config"
+								>
 									{/* Timelock Advisory Header */}
 									<div className="p-3.5 rounded-xl border border-white/5 bg-slate-950/30 flex items-start gap-2.5 text-xs text-slate-300">
 										<Shield className="w-4 h-4 text-violet-400 flex-shrink-0 mt-0.5" />

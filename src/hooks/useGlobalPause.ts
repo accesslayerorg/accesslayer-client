@@ -63,8 +63,11 @@ export function useGlobalPause(): GlobalPauseState {
 		listeners.push(listener);
 
 		if (listeners.length === 1) {
-			check();
-			pollTimer = window.setInterval(check, POLL_INTERVAL_MS);
+			// check catches its own errors and retries on the next tick.
+			void check();
+			pollTimer = window.setInterval(() => {
+				void check();
+			}, POLL_INTERVAL_MS);
 		}
 
 		return () => {

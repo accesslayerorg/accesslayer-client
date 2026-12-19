@@ -141,7 +141,12 @@ export function AwardBadgeModal({
 					</DialogDescription>
 				</DialogHeader>
 
-				<form onSubmit={handleSubmit} className="space-y-4 pt-2">
+				<form
+					onSubmit={e => {
+						void handleSubmit(e);
+					}}
+					className="space-y-4 pt-2"
+				>
 					{error && (
 						<div
 							data-testid="award-badge-error"

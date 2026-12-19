@@ -423,9 +423,11 @@ export default function WalletPortfolioPage() {
 												key={row.creatorId}
 												data-testid="portfolio-position-row"
 												data-key-id={row.creatorId}
-												onClick={() =>
-													navigate(`/creator/${row.creatorId}`)
-												}
+												onClick={() => {
+													void navigate(
+														`/creator/${row.creatorId}`
+													);
+												}}
 												className="cursor-pointer border-b border-white/5 transition-colors hover:bg-white/[0.04]"
 											>
 												<td className="py-3 pr-4">

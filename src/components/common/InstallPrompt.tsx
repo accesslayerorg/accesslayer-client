@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { runAsyncTask } from '@/utils/async.utils';
 
 interface BeforeInstallPromptEvent extends Event {
 	prompt: () => Promise<void>;
@@ -78,7 +79,9 @@ export default function InstallPrompt() {
 			<div className="flex items-center gap-2">
 				<Button
 					size="sm"
-					onClick={handleInstall}
+					onClick={() =>
+						runAsyncTask(() => handleInstall(), 'Failed to install app')
+					}
 					className="bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400"
 					data-testid="install-prompt-button"
 				>

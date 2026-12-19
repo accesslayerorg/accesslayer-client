@@ -195,12 +195,22 @@ export function OtcTradePage({
 
       <section aria-label="Funding Actions">
         {canFundAsSeller && (
-          <button type="button" onClick={handleFundSeller}>
+          <button
+            type="button"
+            onClick={() => {
+              void handleFundSeller();
+            }}
+          >
             Fund as seller
           </button>
         )}
         {canFundAsBuyer && (
-          <button type="button" onClick={handleFundBuyer}>
+          <button
+            type="button"
+            onClick={() => {
+              void handleFundBuyer();
+            }}
+          >
             Fund as buyer
           </button>
         )}
@@ -208,7 +218,12 @@ export function OtcTradePage({
 
       {canRefund && (
         <section aria-label="Refund Action">
-          <button type="button" onClick={handleRefund}>
+          <button
+            type="button"
+            onClick={() => {
+              void handleRefund();
+            }}
+          >
             Refund
           </button>
         </section>
@@ -219,7 +234,11 @@ export function OtcTradePage({
         {!isSettled &&
           trade.status !== 'refunded' &&
           (role === 'seller' || role === 'buyer') && (
-            <form onSubmit={handleRaiseDispute}>
+            <form
+              onSubmit={event => {
+                void handleRaiseDispute(event);
+              }}
+            >
               <label htmlFor="dispute-reason">Dispute Reason</label>
               <textarea
                 id="dispute-reason"

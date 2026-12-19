@@ -66,10 +66,10 @@ function EscapeHoldingRow({
 				old =>
 					(old ?? []).filter(item => item.creatorId !== holding.creatorId)
 			);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(holding.creatorId),
 			});
 
@@ -221,7 +221,9 @@ export default function EscapeRedeemPage() {
 						title="Connect a wallet"
 						description="Connect the wallet that holds your keys to redeem your reserve share during emergency redemption."
 						ctaLabel="Back to marketplace"
-						onCtaClick={() => navigate('/marketplace')}
+						onCtaClick={() => {
+							void navigate('/marketplace');
+						}}
 						data-testid="escape-connect-wallet"
 					/>
 				</div>
@@ -284,7 +286,9 @@ export default function EscapeRedeemPage() {
 						title="No holdings to redeem"
 						description="This wallet does not hold any creator keys eligible for emergency redemption."
 						ctaLabel="Back to marketplace"
-						onCtaClick={() => navigate('/marketplace')}
+						onCtaClick={() => {
+							void navigate('/marketplace');
+						}}
 						data-testid="escape-empty-holdings"
 					/>
 				) : (

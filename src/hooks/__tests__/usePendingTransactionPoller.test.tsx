@@ -18,6 +18,7 @@ import { usePendingTransactionPoller } from '../usePendingTransactionPoller';
 const POLL_INTERVAL_MS = 3_000;
 const POLL_TIMEOUT_MS = 60_000;
 import { getTransactionStatus } from '@/lib/stellar/horizonClient';
+import { logger } from '@/utils/logger';
 
 vi.mock('@/lib/stellar/horizonClient', () => ({
 	getTransactionStatus: vi.fn(),
@@ -177,6 +178,40 @@ describe('usePendingTransactionPoller (#1082)', () => {
 		});
 
 		expect(mockedGetTransactionStatus).toHaveBeenCalledTimes(callsAtConfirm);
+	});
+
+	it('logs a rejected poll and keeps polling on the next interval', async () => {
+		const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+		const failure = new Error('horizon unavailable');
+		mockedGetTransactionStatus
+			.mockRejectedValueOnce(failure)
+			.mockResolvedValue({ status: 'confirmed' });
+		const { result } = renderPoller();
+
+		act(() => {
+			result.current.addPendingTransaction('tx-1');
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		expect(errorSpy).toHaveBeenCalledWith(
+			'Pending transaction status poll failed',
+			{ hash: 'tx-1', error: failure }
+		);
+		expect(
+			result.current.transactions.find(tx => tx.hash === 'tx-1')?.state
+		).toBe('pending');
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+		});
+
+		expect(mockedGetTransactionStatus).toHaveBeenCalledTimes(2);
+		expect(
+			result.current.transactions.find(tx => tx.hash === 'tx-1')?.state
+		).toBe('confirmed');
+		errorSpy.mockRestore();
 	});
 
 	it('tracks multiple simultaneous transactions independently', async () => {

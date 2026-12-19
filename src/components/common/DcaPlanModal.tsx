@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { calculateApprovedBudget, calculateNextRunTime } from '@/utils/dca.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 import type { DcaFrequency } from '@/types/dca.types';
 import { Sparkles, Clock, ArrowRight } from 'lucide-react';
 
@@ -133,7 +134,15 @@ export const DcaPlanModal: React.FC<DcaPlanModalProps> = ({
 					</DialogDescription>
 				</DialogHeader>
 
-				<form onSubmit={handleSubmit} className="mt-4 space-y-4">
+				<form
+					onSubmit={event => {
+						runAsyncTask(
+							() => handleSubmit(event),
+							'Failed to create DCA plan'
+						);
+					}}
+					className="mt-4 space-y-4"
+				>
 					{/* Key Select */}
 					<div className="space-y-1.5">
 						<label className="text-xs font-semibold text-white/70">Select Creator Key</label>
