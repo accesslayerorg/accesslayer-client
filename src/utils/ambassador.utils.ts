@@ -1,3 +1,7 @@
+import {
+	buildStellarExpertTxUrl,
+	type StellarNetwork,
+} from '@/constants/stellar';
 import type {
 	AmbassadorPayout,
 	AmbassadorTierConfig,
@@ -127,10 +131,14 @@ export function buildTrackedReferralUrl(
 
 /**
  * Builds the Stellar Expert transaction explorer URL for a payout.
+ * Defaults to the network from `VITE_STELLAR_NETWORK` via the shared helper.
  */
-export function getPayoutExplorerUrl(txHash?: string, network: 'public' | 'testnet' = 'public'): string | null {
+export function getPayoutExplorerUrl(
+	txHash?: string,
+	network?: StellarNetwork
+): string | null {
 	if (!txHash) return null;
-	return `https://stellar.expert/explorer/${network}/tx/${txHash}`;
+	return buildStellarExpertTxUrl(txHash, network);
 }
 
 /**

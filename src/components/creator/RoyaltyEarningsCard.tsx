@@ -4,11 +4,10 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { isOwnWallet } from '@/utils/isOwnWallet';
 import { useRoyaltyEarnings, useClaimRoyaltiesMutation } from '@/hooks/useRoyaltyEarnings';
 import type { RoyaltyEarningsSummary } from '@/services/royalty.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 const CARD_CLASS =
 	'rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md';
-
-const EXPLORER_TX_URL = 'https://stellar.expert/explorer/testnet/tx';
 
 /**
  * Royalty earnings card for the creator key management dashboard (#987).
@@ -214,7 +213,7 @@ function ClaimHistory({ claims }: { claims: RoyaltyEarningsSummary['claims'] }) 
 function TxLink({ hash }: { hash: string }) {
 	return (
 		<a
-			href={`${EXPLORER_TX_URL}/${hash}`}
+			href={buildStellarExpertTxUrl(hash)}
 			target="_blank"
 			rel="noreferrer"
 			className="font-mono text-xs text-white/50 underline-offset-4 hover:text-white hover:underline"

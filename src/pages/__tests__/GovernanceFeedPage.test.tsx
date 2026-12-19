@@ -8,6 +8,7 @@ import {
 	governanceService,
 	type GetGovernanceEventsParams,
 } from '@/services/governance.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import type {
 	GovernanceAdminState,
 	GovernanceEvent,
@@ -146,7 +147,7 @@ describe('GovernanceFeedPage', { timeout: 15_000 }, () => {
 		});
 		expect(link).toHaveAttribute(
 			'href',
-			'https://stellar.expert/explorer/testnet/tx/tx2abcdef0123456789'
+			buildStellarExpertTxUrl('tx2abcdef0123456789', 'testnet')
 		);
 		expect(link).toHaveAttribute('target', '_blank');
 		expect(link).toHaveAttribute('rel', 'noopener noreferrer');
