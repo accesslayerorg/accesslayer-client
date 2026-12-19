@@ -34,5 +34,8 @@ jobs:
          - name: Lint
            run: pnpm lint
 
+         - name: Test contract services
+           run: pnpm vitest run src/services/__tests__/*Contract.service.test.ts
+
          - name: Build
            run: pnpm build
