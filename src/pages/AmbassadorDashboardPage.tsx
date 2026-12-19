@@ -123,7 +123,9 @@ export default function AmbassadorDashboardPage() {
 									</div>
 									<button
 										type="button"
-										onClick={handleCopyLink}
+										onClick={() => {
+											void handleCopyLink();
+										}}
 										className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300"
 									>
 										<Copy className="h-4 w-4" /> Copy Starter Link
@@ -332,7 +334,9 @@ export default function AmbassadorDashboardPage() {
 								/>
 								<button
 									type="button"
-									onClick={handleCopyLink}
+									onClick={() => {
+										void handleCopyLink();
+									}}
 									className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
 									data-testid="copy-tracked-url-btn"
 								>

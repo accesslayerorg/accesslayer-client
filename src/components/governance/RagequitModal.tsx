@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface RagequitModalProps {
 	isOpen: boolean;
@@ -66,7 +67,15 @@ export const RagequitModal: React.FC<RagequitModalProps> = ({
 				className="sm:max-w-md bg-[#0a1526] text-white border-white/10"
 				data-testid="ragequit-modal"
 			>
-				<form onSubmit={handleSubmit} className="space-y-4">
+				<form
+					onSubmit={event => {
+						runAsyncTask(
+							() => handleSubmit(event),
+							'Failed to ragequit position'
+						);
+					}}
+					className="space-y-4"
+				>
 					<DialogHeader>
 						<div className="flex items-center gap-2 text-red-400 font-semibold text-xs uppercase tracking-wider">
 							<ShieldAlert className="size-4" />

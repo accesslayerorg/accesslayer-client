@@ -229,7 +229,9 @@ export function SignPermitModal({
 					</Button>
 					<Button
 						type="button"
-						onClick={onSign}
+						onClick={() => {
+							void onSign();
+						}}
 						disabled={!payload || isLoadingNonce || isSigning}
 						aria-busy={isSigning || undefined}
 					>

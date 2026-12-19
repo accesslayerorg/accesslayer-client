@@ -48,7 +48,7 @@ export default function CreateCreatorKeyPage() {
 	// Take the creator to the new key's detail page once the deployment confirms.
 	useEffect(() => {
 		if (deploymentStatus === 'confirmed' && deployedKeyId) {
-			navigate(`/creators/${deployedKeyId}`, { replace: true });
+			void navigate(`/creators/${deployedKeyId}`, { replace: true });
 		}
 	}, [deploymentStatus, deployedKeyId, navigate]);
 

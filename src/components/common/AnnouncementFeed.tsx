@@ -8,6 +8,7 @@ import React from 'react';
 import { useAnnouncements } from '@/hooks/useAnnouncements';
 import AnnouncementItem from '@/components/common/AnnouncementItem';
 import { Button } from '@/components/ui/button';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface AnnouncementFeedProps {
 	creatorId: string;
@@ -60,7 +61,7 @@ const AnnouncementFeed: React.FC<AnnouncementFeedProps> = ({
 		<div className="space-y-3" data-testid="announcement-feed">
 			{announcements.map(a => (<AnnouncementItem key={a.id} announcement={a} />)) }
 			{/* Load More button */}
-			{hasNextPage && (<div className="pt-2 text-center"><Button onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? 'Loading...' : 'Load More'}</Button></div>)}
+			{hasNextPage && (<div className="pt-2 text-center"><Button onClick={() => runAsyncTask(() => fetchNextPage(), 'Failed to load more announcements')} disabled={isFetchingNextPage}>{isFetchingNextPage ? 'Loading...' : 'Load More'}</Button></div>)}
 		</div>
 	);
 };

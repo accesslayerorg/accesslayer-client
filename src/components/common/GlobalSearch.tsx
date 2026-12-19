@@ -118,7 +118,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 		setQuery('');
 		setResults({ keys: [], creators: [], transactions: [] });
 		setIsOpen(false);
-		navigate(path);
+		void navigate(path);
 	};
 
 	const handleSelectKey = (key: SearchKeyItem) => {

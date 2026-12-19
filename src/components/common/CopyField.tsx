@@ -55,7 +55,9 @@ const CopyField: React.FC<CopyFieldProps> = ({
 			/>
 			<button
 				type="button"
-				onClick={handleCopy}
+				onClick={() => {
+					void handleCopy();
+				}}
 				className={cn(
 					'inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-white/40 transition-colors hover:bg-white/10 hover:text-white',
 					buttonClassName

@@ -40,7 +40,12 @@ export default function CommentComposer({
 	};
 
 	return (
-		<form onSubmit={handleSubmit} className="space-y-2">
+		<form
+			onSubmit={event => {
+				void handleSubmit(event);
+			}}
+			className="space-y-2"
+		>
 			<label className="sr-only" htmlFor={inputId}>
 				Comment
 			</label>

@@ -32,6 +32,8 @@ import { cn } from '@/lib/utils';
 import { validateSlippageTolerance } from '@/utils/slippage.utils';
 import LargeTradeGuard from '@/components/common/LargeTradeGuard';
 import { evaluateLargeTradeRules } from '@/utils/largeTradeGuard.utils';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface TradeConfirmationModalProps {
 	open: boolean;
@@ -163,6 +165,20 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 			onCancel();
 		} else {
 			onOpenChange(false);
+		}
+	};
+
+	const handleConfirm = async () => {
+		if (
+			isSubmitting ||
+			slippageError != null ||
+			(hasLargeTradeGuard && !largeTradeAcknowledged)
+		)
+			return;
+		try {
+			await onConfirm();
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
 
@@ -481,7 +497,9 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					</Button>
 					<Button
 						type="button"
-						onClick={onConfirm}
+						onClick={() => {
+							void handleConfirm();
+						}}
 						disabled={
 							isSubmitting ||
 							slippageError != null ||

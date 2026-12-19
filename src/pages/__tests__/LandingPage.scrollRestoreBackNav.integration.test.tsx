@@ -211,14 +211,14 @@ describe('LandingPage scroll/page restore on back navigation (#639)', () => {
 			);
 		});
 
-		router.navigate('/creator/1');
+		await router.navigate('/creator/1');
 		await waitFor(() => {
 			expect(
 				screen.getByRole('heading', { name: /Creator A/i, level: 1 })
 			).toBeInTheDocument();
 		});
 
-		router.navigate('/');
+		await router.navigate('/');
 
 		await waitFor(() => {
 			expect(screen.queryAllByRole('article').length).toBeGreaterThan(0);

@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import type { SelfFreezeAction } from '@/hooks/useWallet';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface SelfFreezeDialogProps {
 	open: boolean;
@@ -53,6 +55,15 @@ export default function SelfFreezeDialog({
 	}, [action, amount, amountText, availableQuantity]);
 	const showError = touched && validationError !== null;
 	const label = action === 'freeze' ? 'Freeze' : 'Unfreeze';
+
+	const handleConfirm = async () => {
+		if (validationError !== null || isSubmitting) return;
+		try {
+			await onConfirm(amount);
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
+	};
 
 	return (
 		<Dialog open={open} onOpenChange={next => !isSubmitting && onOpenChange(next)}>
@@ -98,7 +109,9 @@ export default function SelfFreezeDialog({
 					</Button>
 					<Button
 						type="button"
-						onClick={() => onConfirm(amount)}
+						onClick={() => {
+							void handleConfirm();
+						}}
 						disabled={validationError !== null || isSubmitting}
 						aria-busy={isSubmitting || undefined}
 						data-testid="self-freeze-confirm"

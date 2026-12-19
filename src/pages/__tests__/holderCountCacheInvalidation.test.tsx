@@ -146,7 +146,7 @@ describe('FeaturedCreatorAudienceChip — holder count cache invalidation', () =
 					// Trigger invalidation without awaiting — the refetch never resolves
 					// so awaiting would hang the test. We only verify the stale value
 					// stays visible while the refetch is in-flight.
-					localClient.invalidateQueries({
+					void localClient.invalidateQueries({
 						queryKey: ['creator', CREATOR_ID, 'holderCount'],
 					});
 

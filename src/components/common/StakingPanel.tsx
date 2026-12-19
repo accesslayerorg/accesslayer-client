@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatCountdownTime } from '@/utils/lockupCountdown.utils';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface StakingPanelProps {
 	key_id: string | number;
@@ -26,13 +28,24 @@ const StakingPanel: React.FC<StakingPanelProps> = ({ key_id, unlock_ledger, onCl
 
 	const isLocked = remainingSeconds > 0;
 
+	const handleClaim = async () => {
+		if (isLocked) return;
+		try {
+			await onClaim(key_id);
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
+	};
+
 	return (
 		<section data-testid="staking-panel">
 			<span data-testid="staking-lock-countdown">
 				{formatCountdownTime(remainingSeconds)}
 			</span>
 			<Button
-				onClick={() => onClaim(key_id)}
+				onClick={() => {
+					void handleClaim();
+				}}
 				disabled={isLocked}
 				data-testid="staking-claim-button"
 			>

@@ -8,6 +8,7 @@
 import { useWallet } from '../../hooks/useWallet';
 import { useChartAnnotations } from '../../hooks/useChartAnnotations';
 import { exportChartPng } from '../../utils/exportChartPng';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface PricePoint {
   time: number;
@@ -561,7 +562,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           >
             Reset zoom
           </button>
-          <button type="button" onClick={handleExport} aria-label="Export PNG">
+          <button
+            type="button"
+            onClick={() =>
+              runAsyncTask(() => handleExport(), 'Failed to export chart')
+            }
+            aria-label="Export PNG"
+          >
             Export PNG
           </button>
           <button

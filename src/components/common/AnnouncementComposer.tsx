@@ -17,6 +17,7 @@ import {
 	toLocalDatetimeInputValue,
 	validateScheduledTime,
 } from '@/utils/announcementSchedule.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export const fieldClass =
 	'w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/30 outline-none transition-colors focus:border-amber-400/40 focus:ring-[3px] focus:ring-amber-400/20 disabled:opacity-50';
@@ -147,7 +148,12 @@ export default function AnnouncementComposer({
 
 	return (
 		<form
-			onSubmit={handleSubmit}
+			onSubmit={event => {
+				runAsyncTask(
+					() => handleSubmit(event),
+					'Failed to submit announcement'
+				);
+			}}
 			className="space-y-4"
 			noValidate
 			data-testid="announcement-composer"

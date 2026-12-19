@@ -192,7 +192,9 @@ export const PortfolioRebalancePanel: React.FC<
 				<Button
 					variant="outline"
 					disabled={!isValidTotal || previewMutation.isPending}
-					onClick={handlePreview}
+					onClick={() => {
+						void handlePreview();
+					}}
 					data-testid="rebalance-preview-button"
 					className="border-white/10 bg-white/5 text-white hover:bg-white/10"
 				>
@@ -200,7 +202,9 @@ export const PortfolioRebalancePanel: React.FC<
 				</Button>
 				<Button
 					disabled={!isValidTotal || !preview || executeMutation.isPending}
-					onClick={handleExecute}
+					onClick={() => {
+						void handleExecute();
+					}}
 					data-testid="rebalance-execute-button"
 				>
 					<Scale className="mr-1.5 size-4" />

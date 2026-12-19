@@ -11,7 +11,9 @@ the Access Layer client. Pair it with
 hook-side `ApiError` branching detail and
 [State Management](./state-management.md) for the
 [Error Architecture Strategy](./state-management.md#3-error-architecture-strategy-boundary-vs-inline-states)
-section that motivates the boundary/inline split.
+section that motivates the boundary/inline split. For promise and async handler
+patterns enforced by type-aware ESLint, see
+[Async and Promise Handling Conventions](./async-promise-conventions.md).
 
 ---
 

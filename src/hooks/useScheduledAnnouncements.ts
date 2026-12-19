@@ -125,7 +125,7 @@ export function useScheduledAnnouncements(
 					removalTimersRef.current[item.id] = setTimeout(() => {
 						setRemovedIds(prev => ({ ...prev, [item.id]: true }));
 						delete removalTimersRef.current[item.id];
-						query.refetch();
+						void query.refetch();
 					}, PUBLISHED_DISPLAY_DURATION_MS);
 				}
 			}
@@ -146,7 +146,7 @@ export function useScheduledAnnouncements(
 			setRecentlyPublishedIds(prev => ({ ...prev, [nextItem.id]: true }));
 
 			// Refetch server state to account for server-side publication / clock drift
-			query.refetch();
+			void query.refetch();
 
 			// Auto-remove item from scheduled list after transition display
 			if (!removalTimersRef.current[nextItem.id]) {
@@ -203,7 +203,7 @@ export function useScheduledAnnouncements(
 			showToast.success('Announcement cancelled');
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 		},
 	});
 
@@ -217,7 +217,7 @@ export function useScheduledAnnouncements(
 			input: UpdateScheduledAnnouncementInput;
 		}) => announcementService.updateScheduledAnnouncement(id, input),
 		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 			showToast.success('Announcement updated');
 		},
 		onError: error => {
@@ -234,7 +234,7 @@ export function useScheduledAnnouncements(
 		mutationFn: (input: ScheduleAnnouncementInput) =>
 			announcementService.scheduleAnnouncement(input),
 		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey });
 			showToast.success('Announcement scheduled');
 		},
 		onError: error => {
@@ -250,7 +250,9 @@ export function useScheduledAnnouncements(
 		announcements,
 		isLoading: query.isLoading,
 		isError: query.isError,
-		refetch: () => query.refetch(),
+		refetch: () => {
+			void query.refetch();
+		},
 		cancelAnnouncement: async (id: string) => {
 			await cancelMutation.mutateAsync(id);
 		},

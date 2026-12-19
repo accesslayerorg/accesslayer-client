@@ -89,7 +89,7 @@ export function useSendTipMutation(creatorId: string, options?: UseSendTipOption
 		},
 		onSuccess: (newTip: Tip) => {
 			// Invalidate tips query so the feed reflects the new tip immediately
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.tips(creatorId),
 			});
 

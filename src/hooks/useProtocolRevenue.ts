@@ -204,7 +204,7 @@ export function useClaimRevenueMutation(
 			showToast.success('Revenue claimed');
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -279,7 +279,7 @@ export function useClaimAllRevenueMutation(
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},

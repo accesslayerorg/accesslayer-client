@@ -449,7 +449,9 @@ export default function BatchTransferModal({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleSubmit}
+						onClick={() => {
+							void handleSubmit();
+						}}
 						disabled={!canSubmit}
 						className="rounded-xl bg-amber-500 text-slate-900 hover:bg-amber-400 disabled:opacity-40"
 						data-testid="batch-transfer-submit"

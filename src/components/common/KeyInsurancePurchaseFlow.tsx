@@ -148,7 +148,12 @@ export default function KeyInsurancePurchaseFlow({
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(handlePurchaseInsurance)} className="space-y-6">
+      <form
+        onSubmit={event => {
+          void handleSubmit(handlePurchaseInsurance)(event);
+        }}
+        className="space-y-6"
+      >
         <div>
           <Label className="text-base font-semibold mb-4 block">Select Coverage Plan</Label>
           <RadioGroup value={selectedPlanId}>

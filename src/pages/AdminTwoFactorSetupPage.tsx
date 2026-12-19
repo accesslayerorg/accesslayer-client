@@ -62,7 +62,7 @@ export default function AdminTwoFactorSetupPage() {
 					codes={codes}
 					onDismiss={() => {
 						setCodes(null);
-						navigate('/admin/dashboard', { replace: true });
+						void navigate('/admin/dashboard', { replace: true });
 					}}
 				/>
 		 )}

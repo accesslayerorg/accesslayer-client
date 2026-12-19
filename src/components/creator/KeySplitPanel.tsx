@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Scissors, Clock, X, CheckCircle } from 'lucide-react';
+import { runAsyncTask } from '@/utils/async.utils';
 
 interface KeySplitPanelProps {
 	currentSupply: number;
@@ -105,7 +106,12 @@ export function KeySplitPanel({
 						{canCancel && (
 							<button
 								data-testid="cancel-split-button"
-								onClick={handleCancel}
+								onClick={() =>
+									runAsyncTask(
+										() => handleCancel(),
+										'Failed to cancel key split'
+									)
+								}
 								disabled={isSubmitting}
 								className="flex items-center gap-1 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-400/20 disabled:opacity-50"
 							>
@@ -175,7 +181,12 @@ export function KeySplitPanel({
 			{/* Propose button */}
 			<button
 				data-testid="propose-split-button"
-				onClick={handlePropose}
+				onClick={() =>
+					runAsyncTask(
+						() => handlePropose(),
+						'Failed to propose key split'
+					)
+				}
 				disabled={isSubmitting || Boolean(pendingSplit)}
 				className="w-full rounded-xl bg-purple-500 py-3 text-sm font-bold text-white hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
 			>

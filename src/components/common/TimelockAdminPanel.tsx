@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Shield, Clock, CheckCircle2, Play, Ban } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface TimelockAdminPanelProps {
 	walletAddress?: string;
@@ -261,7 +262,12 @@ export const TimelockAdminPanel: React.FC<TimelockAdminPanelProps> = ({
 												variant="ghost"
 												size="sm"
 												disabled={isSubmitting}
-												onClick={() => handleCancel(action)}
+												onClick={() =>
+													runAsyncTask(
+														() => handleCancel(action),
+														'Failed to cancel timelocked action'
+													)
+												}
 												className="rounded-lg text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 border border-rose-500/20"
 												data-testid={`timelock-cancel-btn-${action.id}`}
 											>
@@ -273,7 +279,12 @@ export const TimelockAdminPanel: React.FC<TimelockAdminPanelProps> = ({
 												type="button"
 												size="sm"
 												disabled={!isReady || isSubmitting}
-												onClick={() => handleExecute(action)}
+												onClick={() =>
+													runAsyncTask(
+														() => handleExecute(action),
+														'Failed to execute timelocked action'
+													)
+												}
 												title={
 													!isReady
 														? 'Action cannot be executed until timelock delay elapses'
