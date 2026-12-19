@@ -52,7 +52,7 @@ function App() {
 				| { type?: string; url?: string }
 				| undefined;
 			if (data?.type !== 'PUSH_NOTIFICATION_CLICK' || !data.url) return;
-			router.navigate(data.url);
+			void router.navigate(data.url);
 		};
 		navigator.serviceWorker.addEventListener('message', onMessage);
 		return () => {
@@ -111,9 +111,17 @@ function App() {
 					},
 				}}
 			/>
-			<SessionExpiryWatcher navigate={path => router.navigate(path)} />
+			<SessionExpiryWatcher
+				navigate={path => {
+					void router.navigate(path);
+				}}
+			/>
 			{/* Badge achievement celebrations, app-wide (#1222) */}
-			<BadgeAchievementListener navigate={path => router.navigate(path)} />
+			<BadgeAchievementListener
+				navigate={path => {
+					void router.navigate(path);
+				}}
+			/>
 			<RouterProvider router={router} />
 			<InstallPrompt />
 		</AppErrorBoundary>

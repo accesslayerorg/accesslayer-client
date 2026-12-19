@@ -11,6 +11,7 @@ import CircularSpinner from '@/components/common/CircularSpinnerProps';
 import { cn } from '@/lib/utils';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
+import { logger } from '@/utils/logger';
 
 const AUTO_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const TOP_HOLDERS_LIMIT = 100;
@@ -157,14 +158,18 @@ export default function HolderLeaderboardPage() {
 	useEffect(() => {
 		if (!id) return;
 
-		const interval = setInterval(async () => {
-			setIsAutoRefreshing(true);
-			try {
-				await queryClient.invalidateQueries({ queryKey: ['creators', 'holders', id] });
-				await queryClient.invalidateQueries({ queryKey: ['creator', id] });
-			} finally {
-				setIsAutoRefreshing(false);
-			}
+		const interval = setInterval(() => {
+			void (async () => {
+				setIsAutoRefreshing(true);
+				try {
+					await queryClient.invalidateQueries({ queryKey: ['creators', 'holders', id] });
+					await queryClient.invalidateQueries({ queryKey: ['creator', id] });
+				} catch (error) {
+					logger.error('Failed to auto-refresh holder leaderboard', { error });
+				} finally {
+					setIsAutoRefreshing(false);
+				}
+			})();
 		}, AUTO_REFRESH_INTERVAL);
 
 		return () => clearInterval(interval);

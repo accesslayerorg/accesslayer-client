@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
+import { act, screen, waitFor } from '@testing-library/react';
 
 import WalletActivityFeed from '@/components/common/WalletActivityFeed';
 import * as walletActivityService from '@/services/walletActivity.service';
-import type { WalletActivityTrade } from '@/services/walletActivity.service';
+import { buildWalletActivityTrade, renderWithProviders } from '@/test';
 
-const WALLET_ADDRESS = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+const WALLET_ADDRESS =
+	'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 // jsdom does not implement IntersectionObserver — install a recording mock
 // that captures the callback the hook registers so the test can drive it
@@ -37,19 +36,17 @@ class MockIntersectionObserver {
 	}
 }
 
-const page1Trades: WalletActivityTrade[] = [
-	{
+const page1Trades = [
+	buildWalletActivityTrade({
 		id: 'A',
-		type: 'buy',
 		creatorId: '1',
 		creatorHandle: 'arivers',
 		amount: 2,
 		price: 0.05,
 		timestamp: Date.now() - 1000 * 60 * 5,
 		txHash: '0xaaaa...0011',
-		status: 'completed',
-	},
-	{
+	}),
+	buildWalletActivityTrade({
 		id: 'B',
 		type: 'sell',
 		creatorId: '2',
@@ -58,34 +55,29 @@ const page1Trades: WalletActivityTrade[] = [
 		price: 0.12,
 		timestamp: Date.now() - 1000 * 60 * 45,
 		txHash: '0xbbbb...0022',
-		status: 'completed',
-	},
-	{
+	}),
+	buildWalletActivityTrade({
 		id: 'C',
-		type: 'buy',
 		creatorId: '3',
 		creatorHandle: 'mthorne',
 		amount: 4,
 		price: 0.08,
 		timestamp: Date.now() - 1000 * 60 * 90,
 		txHash: '0xcccc...0033',
-		status: 'completed',
-	},
+	}),
 ];
 
-const page2Trades: WalletActivityTrade[] = [
-	{
+const page2Trades = [
+	buildWalletActivityTrade({
 		id: 'D',
-		type: 'buy',
 		creatorId: '4',
 		creatorHandle: 'evance_design',
 		amount: 3,
 		price: 0.04,
 		timestamp: Date.now() - 1000 * 60 * 60 * 2,
 		txHash: '0xdddd...0044',
-		status: 'completed',
-	},
-	{
+	}),
+	buildWalletActivityTrade({
 		id: 'E',
 		type: 'sell',
 		creatorId: '5',
@@ -94,19 +86,16 @@ const page2Trades: WalletActivityTrade[] = [
 		price: 0.15,
 		timestamp: Date.now() - 1000 * 60 * 60 * 4,
 		txHash: '0xeeee...0055',
-		status: 'completed',
-	},
-	{
+	}),
+	buildWalletActivityTrade({
 		id: 'F',
-		type: 'buy',
 		creatorId: '6',
 		creatorHandle: 'yuki_s',
 		amount: 6,
 		price: 0.07,
 		timestamp: Date.now() - 1000 * 60 * 60 * 8,
 		txHash: '0xffff...0066',
-		status: 'completed',
-	},
+	}),
 ];
 
 const setupFetchMock = () =>
@@ -115,23 +104,8 @@ const setupFetchMock = () =>
 		.mockResolvedValueOnce({ trades: page1Trades, nextPage: 2 })
 		.mockResolvedValueOnce({ trades: page2Trades, nextPage: null });
 
-const renderFeed = () => {
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: false,
-				gcTime: 0,
-			},
-		},
-	});
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
-	const utils = render(<WalletActivityFeed address={WALLET_ADDRESS} />, {
-		wrapper,
-	});
-	return { ...utils, queryClient };
-};
+const renderFeed = () =>
+	renderWithProviders(<WalletActivityFeed address={WALLET_ADDRESS} />);
 
 const simulateIntersection = (isIntersecting: boolean) => {
 	const obs = observers[observers.length - 1];
@@ -162,31 +136,23 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		renderFeed();
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-A')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-A')).toBeInTheDocument();
 		});
 
-		expect(
-			screen.getByTestId('activity-creator-handle-A')
-		).toHaveTextContent('@arivers');
-		expect(
-			screen.getByTestId('activity-creator-handle-B')
-		).toHaveTextContent('@schen_dev');
-		expect(
-			screen.getByTestId('activity-creator-handle-C')
-		).toHaveTextContent('@mthorne');
+		expect(screen.getByTestId('activity-item-A')).toHaveTextContent(
+			'arivers'
+		);
+		expect(screen.getByTestId('activity-item-B')).toHaveTextContent(
+			'schen_dev'
+		);
+		expect(screen.getByTestId('activity-item-C')).toHaveTextContent(
+			'mthorne'
+		);
 
 		// Page 2 trades must not be visible yet
-		expect(
-			screen.queryByTestId('activity-creator-handle-D')
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByTestId('activity-creator-handle-E')
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByTestId('activity-creator-handle-F')
-		).not.toBeInTheDocument();
+		expect(screen.queryByTestId('activity-item-D')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('activity-item-E')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('activity-item-F')).not.toBeInTheDocument();
 
 		// Only page 1 was fetched
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -200,9 +166,7 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		renderFeed();
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-A')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-A')).toBeInTheDocument();
 		});
 
 		// The sentinel should have observed itself and registered an observer
@@ -226,9 +190,7 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		const { container } = renderFeed();
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-A')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-A')).toBeInTheDocument();
 		});
 
 		await waitFor(() => {
@@ -237,45 +199,31 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		simulateIntersection(true);
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-D')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-D')).toBeInTheDocument();
 		});
 
 		// All six trades now visible
-		expect(
-			screen.getByTestId('activity-creator-handle-A')
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('activity-creator-handle-B')
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('activity-creator-handle-C')
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('activity-creator-handle-D')
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('activity-creator-handle-E')
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('activity-creator-handle-F')
-		).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-A')).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-B')).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-C')).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-D')).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-E')).toBeInTheDocument();
+		expect(screen.getByTestId('activity-item-F')).toBeInTheDocument();
 
 		// DOM order preserves page 1 above page 2 so older trades render
 		// below the more recent ones — this is the "appended below" promise.
 		const handleTestIds = Array.from(
 			container.querySelectorAll<HTMLElement>(
-				'[data-testid^="activity-creator-handle-"]'
+				'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"]):not([data-testid^="activity-item-label-"])'
 			)
 		).map(el => el.dataset.testid ?? '');
 		expect(handleTestIds).toEqual([
-			'activity-creator-handle-A',
-			'activity-creator-handle-B',
-			'activity-creator-handle-C',
-			'activity-creator-handle-D',
-			'activity-creator-handle-E',
-			'activity-creator-handle-F',
+			'activity-item-A',
+			'activity-item-B',
+			'activity-item-C',
+			'activity-item-D',
+			'activity-item-E',
+			'activity-item-F',
 		]);
 	});
 
@@ -298,9 +246,7 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		renderFeed();
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-A')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-A')).toBeInTheDocument();
 		});
 		await waitFor(() => {
 			expect(observers.length).toBeGreaterThan(0);
@@ -308,42 +254,28 @@ describe('WalletActivityFeed infinite scroll integration (#677)', () => {
 		simulateIntersection(true);
 
 		await waitFor(() => {
-			expect(
-				screen.getByTestId('activity-creator-handle-D')
-			).toBeInTheDocument();
+			expect(screen.getByTestId('activity-item-D')).toBeInTheDocument();
 		});
 
 		// Each unique id appears in exactly one rendered row.
-		expect(
-			screen.getAllByTestId('activity-creator-handle-A')
-		).toHaveLength(1);
-		expect(
-			screen.getAllByTestId('activity-creator-handle-B')
-		).toHaveLength(1);
-		expect(
-			screen.getAllByTestId('activity-creator-handle-C')
-		).toHaveLength(1);
-		expect(
-			screen.getAllByTestId('activity-creator-handle-D')
-		).toHaveLength(1);
-		expect(
-			screen.getAllByTestId('activity-creator-handle-E')
-		).toHaveLength(1);
-		expect(
-			screen.getAllByTestId('activity-creator-handle-F')
-		).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-A')).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-B')).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-C')).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-D')).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-E')).toHaveLength(1);
+		expect(screen.getAllByTestId('activity-item-F')).toHaveLength(1);
 
 		// Validate the rendered handle for 'C' carries the right creator
 		// so we know the deduplicated row is the original page-1 entry,
 		// not the duplicate appended by page 2.
-		expect(
-			screen.getByTestId('activity-creator-handle-C')
-		).toHaveTextContent('@mthorne');
+		expect(screen.getByTestId('activity-item-C')).toHaveTextContent(
+			'mthorne'
+		);
 
 		// Across the entire document there are six handles — one per unique
 		// trade id, regardless of the duplicate appearing in both pages.
 		const allHandles = document.body.querySelectorAll(
-			'[data-testid^="activity-creator-handle-"]'
+			'[data-testid^="activity-item-"]:not([data-testid="activity-item-explorer-link"]):not([data-testid^="activity-item-label-"])'
 		);
 		expect(allHandles.length).toBe(6);
 	});

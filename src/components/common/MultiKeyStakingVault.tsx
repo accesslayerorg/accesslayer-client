@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { cn } from '@/lib/utils';
+import { runAsyncTask } from '@/utils/async.utils';
 import {
 	Vault,
 	ArrowDownToLine,
@@ -290,7 +291,12 @@ export const MultiKeyStakingVault: React.FC<MultiKeyStakingVaultProps> = ({
 						type="button"
 						size="sm"
 						disabled={position.accruedRewardsXlm <= 0 || txStatus === 'submitting'}
-						onClick={claimRewards}
+						onClick={() =>
+							runAsyncTask(
+								() => claimRewards(),
+								'Failed to claim vault rewards'
+							)
+						}
 						className="mt-3 w-full rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
 						data-testid="claim-rewards-btn"
 					>
@@ -303,7 +309,16 @@ export const MultiKeyStakingVault: React.FC<MultiKeyStakingVaultProps> = ({
 			<div className="mt-6 pt-5 border-t border-white/10">
 				{/* Tab: Multi-Key Deposit Form (#968) */}
 				{activeTab === 'deposit' && (
-					<form onSubmit={handleDepositSubmit} className="space-y-4" data-testid="vault-deposit-form">
+											<form
+														onSubmit={event =>
+								runAsyncTask(
+									() => handleDepositSubmit(event),
+									'Failed to deposit keys into vault'
+								)
+							}
+							className="space-y-4"
+							data-testid="vault-deposit-form"
+						>
 						<div>
 							<h4 className="font-semibold text-sm text-white">
 								Select Keys & Amounts to Deposit
@@ -378,7 +393,16 @@ export const MultiKeyStakingVault: React.FC<MultiKeyStakingVaultProps> = ({
 
 				{/* Tab: Withdraw Form with Proportional Return Preview (#968) */}
 				{activeTab === 'withdraw' && (
-					<form onSubmit={handleWithdrawSubmit} className="space-y-4" data-testid="vault-withdraw-form">
+											<form
+							onSubmit={event =>
+								runAsyncTask(
+									() => handleWithdrawSubmit(event),
+									'Failed to withdraw vault shares'
+								)
+							}
+							className="space-y-4"
+							data-testid="vault-withdraw-form"
+						>
 						<div>
 							<h4 className="font-semibold text-sm text-white">
 								Withdraw Shares & Receive Proportional Keys

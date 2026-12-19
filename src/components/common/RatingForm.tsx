@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { KeyRating } from '@/types/keyRating';
 import { KEY_RATING_REVIEW_MAX_LENGTH, getReviewCharacterCount } from '@/hooks/useKeyRatings';
+import { runAsyncTask } from '@/utils/async.utils';
 
 interface RatingFormProps {
 	existingRating: KeyRating | null;
@@ -47,11 +48,14 @@ export default function RatingForm({
 		return null;
 	}, [isConnected, isHolder]);
 
-	const handleSubmit = async (e: React.FormEvent) => {
+	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		setTouched(true);
 		if (!canSubmit) return;
-		await onSubmit({ rating, review: review.trim() });
+		runAsyncTask(
+			() => onSubmit({ rating, review: review.trim() }),
+			'Failed to submit key rating'
+		);
 	};
 
 	return (

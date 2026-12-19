@@ -1,4 +1,12 @@
 import confetti from 'canvas-confetti';
+import { logger } from '@/utils/logger';
+
+function launchConfetti(options: Parameters<typeof confetti>[0]): void {
+	// Confetti is decorative: failures must not become unhandled rejections.
+	Promise.resolve(confetti(options)).catch(error => {
+		logger.warn('Confetti animation failed', { error });
+	});
+}
 
 const HAS_BOUGHT_KEY = 'has_bought';
 
@@ -13,13 +21,13 @@ export function playPurchaseConfetti(durationMs = 2500): void {
 	const end = Date.now() + durationMs;
 
 	const frame = () => {
-		confetti({
+		launchConfetti({
 			particleCount: 3,
 			angle: 60,
 			spread: 55,
 			origin: { x: 0 },
 		});
-		confetti({
+		launchConfetti({
 			particleCount: 3,
 			angle: 120,
 			spread: 55,
@@ -52,7 +60,7 @@ export function playPurchaseConfetti(durationMs = 2500): void {
  * the sustained purchase animation.
  */
 export function playAchievementConfetti(): void {
-	confetti({
+	launchConfetti({
 		particleCount: 90,
 		spread: 70,
 		startVelocity: 32,

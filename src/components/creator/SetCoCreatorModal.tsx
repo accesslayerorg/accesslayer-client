@@ -92,7 +92,13 @@ export function SetCoCreatorModal({
 					</DialogDescription>
 				</DialogHeader>
 
-				<form onSubmit={handleSubmit} noValidate className="space-y-4 py-2">
+				<form
+					onSubmit={event => {
+						void handleSubmit(event);
+					}}
+					noValidate
+					className="space-y-4 py-2"
+				>
 					<div>
 						<label
 							htmlFor="cocreator-address-input"

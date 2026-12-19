@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { DecodedContractError } from '@/lib/contractErrors';
+import { runAsyncTask } from '@/utils/async.utils';
 
 interface TransactionErrorDialogProps {
 	open: boolean;
@@ -40,11 +41,12 @@ export default function TransactionErrorDialog({
 		.join('\n');
 
 	const handleCopy = () => {
-		navigator.clipboard.writeText(detailsText).then(() => {
+		runAsyncTask(async () => {
+			await navigator.clipboard.writeText(detailsText);
 			setCopied(true);
 			if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
 			copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000);
-		});
+		}, 'Failed to copy transaction error details');
 	};
 
 	const handleRecovery = () => {

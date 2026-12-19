@@ -1,21 +1,10 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProtocolRevenueDistributionTable from '../ProtocolRevenueDistributionTable';
 import * as stakerRevenueService from '@/services/stakerRevenue.service';
+import { renderWithProviders } from '@/test';
 
 const WALLET = 'GDEMOWALLET0000000000000000000000000000000000000000000000001';
-
-function createQueryClient() {
-	return new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-		},
-	});
-}
 
 describe('ProtocolRevenueDistributionTable', () => {
 	beforeEach(() => {
@@ -31,11 +20,8 @@ describe('ProtocolRevenueDistributionTable', () => {
 			nextCursor: null,
 		});
 
-		const queryClient = createQueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<ProtocolRevenueDistributionTable walletAddress={WALLET} />
-			</QueryClientProvider>
+		renderWithProviders(
+			<ProtocolRevenueDistributionTable walletAddress={WALLET} />
 		);
 
 		await waitFor(() => {
@@ -82,11 +68,8 @@ describe('ProtocolRevenueDistributionTable', () => {
 			nextCursor: null,
 		});
 
-		const queryClient = createQueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<ProtocolRevenueDistributionTable walletAddress={WALLET} />
-			</QueryClientProvider>
+		renderWithProviders(
+			<ProtocolRevenueDistributionTable walletAddress={WALLET} />
 		);
 
 		await waitFor(() => {
@@ -143,11 +126,8 @@ describe('ProtocolRevenueDistributionTable', () => {
 				nextCursor: null,
 			});
 
-		const queryClient = createQueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<ProtocolRevenueDistributionTable walletAddress={WALLET} />
-			</QueryClientProvider>
+		renderWithProviders(
+			<ProtocolRevenueDistributionTable walletAddress={WALLET} />
 		);
 
 		await waitFor(() => {

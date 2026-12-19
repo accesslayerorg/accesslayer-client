@@ -26,7 +26,7 @@ export default function AdminTwoFactorChallengePage() {
 			{
 				onSuccess: result => {
 					if (result.enabled || result.status === 'active') {
-						navigate('/admin/dashboard', { replace: true });
+						void navigate('/admin/dashboard', { replace: true });
 					}
 				},
 				onError: (mutationError: unknown) => {

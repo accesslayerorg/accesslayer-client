@@ -298,7 +298,9 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 							</Button>
 							<Button
 								type="button"
-								onClick={handleShare}
+								onClick={() => {
+									void handleShare();
+								}}
 								aria-label={copied ? 'Copied!' : 'Share profile'}
 								variant="outline"
 								className={cn(

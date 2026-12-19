@@ -81,7 +81,9 @@ export default function MarketOverview() {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => refetch()}
+							onClick={() => {
+								void refetch();
+							}}
 							className="mt-2 gap-2 border-white/20 bg-white/5 text-white hover:bg-white/10"
 						>
 							<RefreshCw className="size-3.5" />

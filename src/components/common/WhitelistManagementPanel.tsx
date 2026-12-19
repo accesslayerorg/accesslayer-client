@@ -30,6 +30,8 @@ import { isOwnWallet } from '@/utils/isOwnWallet';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { WhitelistEntry } from '@/services/creatorWhitelist.service';
 import AllowlistImportModal from '@/components/common/AllowlistImportModal';
+import { runAsyncTask } from '@/utils/async.utils';
+import { logger } from '@/utils/logger';
 
 export interface WhitelistManagementPanelProps {
 	creatorId: string;
@@ -91,8 +93,8 @@ export const WhitelistManagementPanel: React.FC<
 			await navigator.clipboard.writeText(address);
 			setCopiedAddress(address);
 			setTimeout(() => setCopiedAddress(null), 2000);
-		} catch {
-			// Clipboard API fallback ignored
+		} catch (error) {
+			logger.error('Failed to copy whitelist address', { error });
 		}
 	};
 
@@ -340,7 +342,12 @@ export const WhitelistManagementPanel: React.FC<
 
 					{inputMode === 'single' ? (
 						<form
-							onSubmit={handleSingleSubmit}
+														onSubmit={event =>
+								runAsyncTask(
+									() => handleSingleSubmit(event),
+									'Failed to add wallet to whitelist'
+								)
+							}
 							noValidate
 							data-testid="whitelist-add-form"
 							className="space-y-3"
@@ -389,7 +396,12 @@ export const WhitelistManagementPanel: React.FC<
 						</form>
 					) : (
 						<form
-							onSubmit={handleBatchSubmit}
+							onSubmit={event =>
+								runAsyncTask(
+									() => handleBatchSubmit(event),
+									'Failed to add wallets to whitelist'
+								)
+							}
 							noValidate
 							data-testid="whitelist-batch-form"
 							className="space-y-3"
@@ -520,7 +532,9 @@ export const WhitelistManagementPanel: React.FC<
 												<button
 													type="button"
 													aria-label={`Copy address ${entry.walletAddress}`}
-													onClick={() => handleCopy(entry.walletAddress)}
+													onClick={() => {
+									void handleCopy(entry.walletAddress);
+								}}
 													className="text-white/40 hover:text-white transition-colors"
 												>
 													{copiedAddress === entry.walletAddress ? (
@@ -599,7 +613,12 @@ export const WhitelistManagementPanel: React.FC<
 							type="button"
 							variant="destructive"
 							data-testid="confirm-remove-wallet-btn"
-							onClick={handleConfirmRemove}
+							onClick={() =>
+								runAsyncTask(
+									() => handleConfirmRemove(),
+									'Failed to remove wallet from whitelist'
+								)
+							}
 							disabled={isSubmitting}
 						>
 							Remove Wallet
@@ -655,7 +674,12 @@ export const WhitelistManagementPanel: React.FC<
 							type="button"
 							variant="destructive"
 							data-testid="confirm-disable-whitelist-btn"
-							onClick={handleConfirmDisable}
+							onClick={() =>
+								runAsyncTask(
+									() => handleConfirmDisable(),
+									'Failed to disable whitelist mode'
+								)
+							}
 							disabled={isSubmitting}
 						>
 							Confirm & Disable
@@ -696,7 +720,12 @@ export const WhitelistManagementPanel: React.FC<
 						<Button
 							type="button"
 							data-testid="confirm-enable-whitelist-btn"
-							onClick={handleConfirmEnable}
+							onClick={() =>
+								runAsyncTask(
+									() => handleConfirmEnable(),
+									'Failed to enable whitelist mode'
+								)
+							}
 							disabled={isSubmitting}
 						>
 							Confirm & Enable

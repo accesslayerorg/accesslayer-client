@@ -446,7 +446,9 @@ export default function UpgradeProxyPanel({ isAdmin }: UpgradeProxyPanelProps) {
 							<PendingUpgradeCard
 								upgrade={pendingUpgrade.data}
 								isExecuting={executingId === pendingUpgrade.data.id}
-								onExecute={handleExecute}
+								onExecute={upgrade => {
+									void handleExecute(upgrade);
+								}}
 								now={now}
 							/>
 						</ul>

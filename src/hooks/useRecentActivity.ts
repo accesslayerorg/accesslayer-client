@@ -28,6 +28,8 @@ export function useRecentActivity(
 		isLoading,
 		isError,
 		error: error instanceof Error ? error : null,
-		refetch,
+		refetch: () => {
+			void refetch();
+		},
 	};
 }

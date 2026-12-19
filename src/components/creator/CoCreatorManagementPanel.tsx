@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Users, UserPlus, Trash2, X, CheckCircle, Shield, FileText, DollarSign } from 'lucide-react';
+import { runAsyncTask } from '@/utils/async.utils';
 
 type CoCreatorRole = 'Admin' | 'Content' | 'Revenue';
 
@@ -132,7 +133,12 @@ export function CoCreatorManagementPanel({
 						</div>
 					</div>
 					<button
-						onClick={handleAdd}
+						onClick={() =>
+							runAsyncTask(
+								() => handleAdd(),
+								'Failed to add co-creator'
+							)
+						}
 						disabled={isSubmitting || !newWallet.trim()}
 						data-testid="submit-co-creator-button"
 						className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
@@ -174,7 +180,12 @@ export function CoCreatorManagementPanel({
 												{removeTarget === cc.wallet ? (
 													<div className="flex items-center justify-end gap-2">
 														<button
-															onClick={() => handleRemove(cc.wallet)}
+															onClick={() =>
+																runAsyncTask(
+																	() => handleRemove(cc.wallet),
+																	'Failed to remove co-creator'
+																)
+															}
 															disabled={isSubmitting}
 															data-testid={`confirm-remove-${cc.wallet}`}
 															className="rounded-lg bg-red-500/20 border border-red-400/30 px-3 py-1 text-xs font-semibold text-red-300 hover:bg-red-500/30"

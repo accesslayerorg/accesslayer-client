@@ -64,7 +64,7 @@ export function useExecuteRebalanceMutation(wallet: string | undefined) {
 		},
 		onSuccess: () => {
 			if (wallet) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(wallet),
 				});
 			}

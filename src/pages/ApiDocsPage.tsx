@@ -568,7 +568,9 @@ const TryItPanel: React.FC<TryItPanelProps> = ({ entry, doc, baseUrl }) => {
       <button
         type="button"
         className="api-docs__send"
-        onClick={handleSend}
+        onClick={() => {
+          void handleSend();
+        }}
         disabled={loading}
       >
         {loading ? 'Sending…' : 'Send request'}
@@ -655,7 +657,9 @@ const Snippets: React.FC<SnippetsProps> = ({ entry, baseUrl, doc }) => {
             <button
               type="button"
               className="api-docs__copy"
-              onClick={() => handleCopy(snippet.id, snippet.code)}
+              onClick={() => {
+                void handleCopy(snippet.id, snippet.code);
+              }}
             >
               {copied === snippet.id ? 'Copied!' : snippet.id === 'curl' ? 'Copy as cURL' : 'Copy'}
             </button>
