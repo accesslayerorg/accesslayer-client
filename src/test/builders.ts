@@ -87,7 +87,7 @@ export function buildKeyBuybackInfo(
 	return {
 		keyId: 'creator-1',
 		deprecated: true,
-		buybackPriceStroops: 2_600_000,
+		buybackPriceStroops: 2_500_000,
 		expiryDate: '2026-12-31T23:59:59.000Z',
 		terms: 'Guaranteed buyback settlement terms.',
 		isActive: true,
