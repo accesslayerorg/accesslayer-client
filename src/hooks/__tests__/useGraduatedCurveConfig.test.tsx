@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { useGraduatedCurveConfig } from '@/hooks/useGraduatedCurveConfig';
 import { courseService, type GraduatedCurveConfig } from '@/services/course.service';
 import { queryKeys } from '@/lib/queryKeys';
