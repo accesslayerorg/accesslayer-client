@@ -11,6 +11,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import { env } from '@/utils/env.utils';
+import { socketClient } from '@/services/socketClient';
 import { logger } from '@/utils/logger';
 import { VirtualList } from '@/components/common/VirtualList';
 
