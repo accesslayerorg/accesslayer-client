@@ -27,7 +27,10 @@ import {
 } from '@/utils/pricePreview.utils';
 import { BUY_QUANTITY_BOUNDS, FEE_BOUNDS } from '@/constants/fees';
 import showToast from '@/utils/toast.util';
-import { decodeContractError, type DecodedContractError } from '@/lib/contractErrors';
+import {
+	decodeContractError,
+	type DecodedContractError,
+} from '@/lib/contractErrors';
 import TransactionErrorDialog from '@/components/common/TransactionErrorDialog';
 import type { KeyConfig } from '@/services/course.service';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
@@ -49,6 +52,13 @@ import PaymentAssetSelect from '@/components/common/PaymentAssetSelect';
 import type { PaymentAsset } from '@/types/paymentAsset.types';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { useAccount } from 'wagmi';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+import {
+	signTradePayload,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
+import type { Signer } from '@/lib/signing/types';
 export interface BuySellTradeParams {
 	creatorId?: string;
 	side: 'buy' | 'sell';
@@ -61,6 +71,9 @@ export interface BuySellTradeParams {
 	paymentAsset?: string;
 	maxPay?: number;
 	convertedQuote?: number;
+	nonce?: string | null;
+	signature?: string | null;
+	signedPayload?: SignedTradePayload | null;
 }
 
 export interface BuySellKeyFlowProps {
@@ -97,6 +110,8 @@ export interface BuySellKeyFlowProps {
 	priceFloorStroops?: number | null;
 	/** Whether the price floor is active (spot <= floor) (#1152). */
 	priceFloorActive?: boolean;
+	walletAddress?: string | null;
+	signer?: Signer | null;
 	className?: string;
 }
 
@@ -135,8 +150,12 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	tradingPaused = false,
 	priceFloorStroops = null,
 	priceFloorActive,
+	walletAddress = null,
+	signer = null,
 	className,
 }) => {
+	const { address } = useAccount();
+	const activeWallet = walletAddress ?? address ?? null;
 	const effectiveHoldingCap = useMemo(
 		() =>
 			holdingCap ??
@@ -144,7 +163,12 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			keyConfig?.holdingCap ??
 			keyConfig?.maxHoldingCap ??
 			null,
-		[holdingCap, maxHoldingCap, keyConfig?.holdingCap, keyConfig?.maxHoldingCap]
+		[
+			holdingCap,
+			maxHoldingCap,
+			keyConfig?.holdingCap,
+			keyConfig?.maxHoldingCap,
+		]
 	);
 	const [side, setSide] = useState<'buy' | 'sell'>(initialSide);
 	const [amountText, setAmountText] = useState('1');
@@ -156,7 +180,12 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 	>(null);
 	const [confirmationOpen, setConfirmationOpen] = useState(false);
 	const [internalSubmitting, setInternalSubmitting] = useState(false);
-	const [txErrorDecoded, setTxErrorDecoded] = useState<DecodedContractError | null>(null);
+	const tradeNonce = useTradeNonce({
+		walletAddress: activeWallet,
+		enabled: confirmationOpen && Boolean(activeWallet),
+	});
+	const [txErrorDecoded, setTxErrorDecoded] =
+		useState<DecodedContractError | null>(null);
 	const [paymentAssetInfo, setPaymentAssetInfo] = useState<{
 		asset?: PaymentAsset;
 		maxPay?: number;
@@ -180,7 +209,8 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 
 	// Per-swap size limits for this key; only the active side's limit applies (#1160).
 	const { limits: tradeLimits } = useKeyTradeLimits(creatorId);
-	const activeTradeLimit = side === 'buy' ? tradeLimits.maxBuy : tradeLimits.maxSell;
+	const activeTradeLimit =
+		side === 'buy' ? tradeLimits.maxBuy : tradeLimits.maxSell;
 
 	const parsedAmount = useMemo(() => {
 		const trimmed = amountText.trim();
@@ -276,7 +306,10 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				Number.isFinite(effectiveHoldingCap) &&
 				effectiveHoldingCap > 0
 			) {
-				const remainingCap = Math.max(0, effectiveHoldingCap - availableHoldings);
+				const remainingCap = Math.max(
+					0,
+					effectiveHoldingCap - availableHoldings
+				);
 				maxVal = Math.min(maxVal, remainingCap);
 			}
 			setAmountText(String(maxVal));
@@ -422,6 +455,23 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			return;
 		}
 		setInternalSubmitting(true);
+		let signedTrade: SignedTradePayload | null = null;
+		if (activeWallet) {
+			tradeNonce.clearResignPrompt();
+			const freshNonce = await tradeNonce.ensureFreshNonce();
+			if (freshNonce) {
+				signedTrade = await signTradePayload({
+					action: side,
+					wallet: activeWallet,
+					creatorId,
+					amount: parsedAmount,
+					nonce: freshNonce,
+					maxPriceStroops: slippageBounds?.maxPriceStroops ?? null,
+					minPriceStroops: slippageBounds?.minPriceStroops ?? null,
+					signer,
+				});
+			}
+		}
 		const tradeParams: BuySellTradeParams = {
 			creatorId,
 			side,
@@ -434,6 +484,13 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 			paymentAsset: paymentAssetInfo.asset?.code,
 			maxPay: paymentAssetInfo.maxPay,
 			convertedQuote: paymentAssetInfo.convertedQuote,
+			...(signedTrade
+				? {
+						nonce: signedTrade.nonce,
+						signature: signedTrade.signature,
+						signedPayload: signedTrade,
+					}
+				: {}),
 		};
 
 		showToast.loading(
@@ -561,9 +618,19 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 					className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
 				>
 					<div>
-						<p className="font-semibold text-rose-300">Price Floor Active</p>
-						<p className="mt-0.5 text-rose-200/80" data-testid="price-floor-message">
-							PriceFloorActive: Selling is disabled because current price is at or below the configured floor price{priceFloorStroops != null ? ` (${formatDisplayKeyPrice(priceFloorStroops)})` : ''}.
+						<p className="font-semibold text-rose-300">
+							Price Floor Active
+						</p>
+						<p
+							className="mt-0.5 text-rose-200/80"
+							data-testid="price-floor-message"
+						>
+							PriceFloorActive: Selling is disabled because current price
+							is at or below the configured floor price
+							{priceFloorStroops != null
+								? ` (${formatDisplayKeyPrice(priceFloorStroops)})`
+								: ''}
+							.
 						</p>
 					</div>
 				</div>
@@ -613,7 +680,9 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 						data-testid="trade-max-button"
 						onClick={handleMaxClick}
 						disabled={
-							isSubmitting || (side === 'sell' && (availableHoldings <= 0 || isFloorActive))
+							isSubmitting ||
+							(side === 'sell' &&
+								(availableHoldings <= 0 || isFloorActive))
 						}
 						className={cn(
 							'absolute right-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-xs font-bold text-amber-300 transition-colors',
@@ -656,19 +725,21 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 					</div>
 				)}
 				{/* Holding cap indicator on buy form (#1015) */}
-				{side === 'buy' && effectiveHoldingCap != null && effectiveHoldingCap > 0 && (
-					<HoldingCapIndicator
-						currentHoldings={availableHoldings}
-						holdingCap={effectiveHoldingCap}
-						purchaseAmount={
-							Number.isFinite(parsedAmount) && parsedAmount > 0
-								? parsedAmount
-								: 0
-						}
-						creatorName={creatorName}
-						className="my-2.5"
-					/>
-				)}
+				{side === 'buy' &&
+					effectiveHoldingCap != null &&
+					effectiveHoldingCap > 0 && (
+						<HoldingCapIndicator
+							currentHoldings={availableHoldings}
+							holdingCap={effectiveHoldingCap}
+							purchaseAmount={
+								Number.isFinite(parsedAmount) && parsedAmount > 0
+									? parsedAmount
+									: 0
+							}
+							creatorName={creatorName}
+							className="my-2.5"
+						/>
+					)}
 				{side === 'buy' && (
 					<CircuitBreakerStatusIndicator
 						impactPercent={priceImpactPercent}
@@ -779,7 +850,8 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 						(impactWarningActive && !impactAcknowledged) ||
 						paused ||
 						(side === 'sell' && isFloorActive) ||
-						(side === 'buy' && paymentAssetInfo.hasSufficientBalance === false)
+						(side === 'buy' &&
+							paymentAssetInfo.hasSufficientBalance === false)
 					}
 					data-testid="trade-review-button"
 					className={cn(
@@ -811,6 +883,23 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				minPriceStroops={slippageBounds?.minPriceStroops ?? null}
 				priceImpactPercent={priceImpactPercent}
 				onConfirm={handleConfirmSubmission}
+				nonceState={
+					activeWallet
+						? {
+								nonce: tradeNonce.nonce,
+								formattedCountdown: tradeNonce.formattedCountdown,
+								remainingSeconds: tradeNonce.remainingSeconds,
+								isLoading: tradeNonce.isLoading,
+								isRefreshing: tradeNonce.isRefreshing,
+								error: tradeNonce.error,
+								needsResignPrompt: tradeNonce.needsResignPrompt,
+								onRetry: () => {
+									void tradeNonce.refreshNonce();
+								},
+							}
+						: null
+				}
+				onStaleNonceError={tradeNonce.handleNonceError}
 				onCancel={() => setConfirmationOpen(false)}
 				isSubmitting={isSubmitting}
 			/>

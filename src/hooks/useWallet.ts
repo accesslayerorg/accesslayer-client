@@ -20,6 +20,7 @@ import {
 } from '@/services/wallet.service';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { ReceivedGift } from '@/utils/giftKey.utils';
+import type { SignedTradePayload } from '@/utils/tradeSigning.utils';
 import type {
 	WalletBadge,
 	WalletBadgeMetrics,
@@ -142,6 +143,14 @@ export interface TradeVariables {
 	/** Per-key curve overrides, when the creator has a custom curve. */
 	curveBasePriceStroops?: number | null;
 	curveGrowthFactor?: number | null;
+	/** Single-use nonce fetched from GET /nonce/:wallet. */
+	nonce?: string | null;
+	/** Wallet signature over the trade payload containing `nonce`. */
+	signature?: string | null;
+	/** Serialized trade payload message that was signed. */
+	signedMessage?: string | null;
+	/** Full signed trade payload sent to the backend. */
+	signedPayload?: SignedTradePayload | null;
 }
 
 /**
@@ -826,7 +835,9 @@ export function useBatchBuyMutation(address?: string) {
 		onSuccess: () => {
 			// Invalidate caches that depend on market data.
 			void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+			void queryClient.invalidateQueries({
+				queryKey: ['wallet', 'holdings'],
+			});
 		},
 	});
 
@@ -987,10 +998,7 @@ export function useGiftKeyMutation(address?: string) {
 						return {
 							...holding,
 							liquidQuantity: Math.max(0, currentLiquid - quantity),
-							quantity: Math.max(
-								0,
-								(holding.quantity ?? 0) - quantity
-							),
+							quantity: Math.max(0, (holding.quantity ?? 0) - quantity),
 							pending: true,
 						};
 					})

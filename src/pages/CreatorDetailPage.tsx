@@ -100,6 +100,10 @@ import { usePaymentSchedule } from '@/hooks/usePaymentSchedule';
 import type { SecondaryPriceRange } from '@/services/secondaryPrices.service';
 import type { PriceHistoryInterval } from '@/services/course.service';
 import TradeDialog from '@/components/common/TradeDialog';
+import {
+	isStaleNonceError,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
 import OraclePriceIndicator from '@/components/common/OraclePriceIndicator';
 import { useKeyOraclePrice } from '@/hooks/useKeyOraclePrice';
@@ -240,12 +244,17 @@ function CreatorDetailPageContent() {
 	} = useCreatorDetail(id || '');
 
 	const { resolvedTheme } = useTheme();
-	const creatorAccent = creator?.accentColor ?? (creator?.id ? readStoredCreatorAccent(creator.id) : null);
+	const creatorAccent =
+		creator?.accentColor ??
+		(creator?.id ? readStoredCreatorAccent(creator.id) : null);
 	const creatorAccentStyle = useMemo(() => {
 		if (!creatorAccent) return undefined;
 		try {
 			const palette = generatePalette(creatorAccent);
-			return createCreatorAccentStyle(palette, resolvedTheme) as React.CSSProperties;
+			return createCreatorAccentStyle(
+				palette,
+				resolvedTheme
+			) as React.CSSProperties;
 		} catch {
 			return undefined;
 		}
@@ -537,9 +546,18 @@ function CreatorDetailPageContent() {
 		slippage?: {
 			maxPriceStroops?: number | null;
 			minPriceStroops?: number | null;
-		} | null
+		} | null,
+		signedTrade?: SignedTradePayload | null
 	) => {
 		setTradeSubmitting(true);
+		const nonceFields = signedTrade
+			? {
+					nonce: signedTrade.nonce,
+					signature: signedTrade.signature,
+					signedMessage: signedTrade.message,
+					signedPayload: signedTrade,
+				}
+			: {};
 
 		if (tradeSide === 'sell') {
 			try {
@@ -555,6 +573,7 @@ function CreatorDetailPageContent() {
 						: null,
 					price: creator?.price,
 					minPriceStroops: slippage?.minPriceStroops ?? null,
+					...nonceFields,
 				});
 
 				showToast.transactionSuccess(
@@ -566,6 +585,9 @@ function CreatorDetailPageContent() {
 
 				setBuyDialogOpen(false);
 			} catch (error) {
+				if (isStaleNonceError(error)) {
+					throw error;
+				}
 				showToast.error(getSignatureErrorMessage(error));
 			} finally {
 				if (id) {
@@ -589,6 +611,7 @@ function CreatorDetailPageContent() {
 					: null,
 				price: creator?.price,
 				maxPriceStroops: slippage?.maxPriceStroops ?? null,
+				...nonceFields,
 			});
 
 			showToast.transactionSuccess(
@@ -602,6 +625,9 @@ function CreatorDetailPageContent() {
 			setLastPurchasedAmount(amount);
 			setShareModalOpen(true);
 		} catch (error) {
+			if (isStaleNonceError(error)) {
+				throw error;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		} finally {
 			if (id) {
@@ -626,40 +652,41 @@ function CreatorDetailPageContent() {
 	const productPriceStroops = creator
 		? resolveCreatorKeyPriceStroops(creator)
 		: null;
-	const pageMeta = creator && canonicalUrl ? (
-		<PageMeta
-			title={`${creator.title} — Creator Key | AccessLayer`}
-			description={productDescription}
-			image={shareImage}
-			canonicalUrl={canonicalUrl}
-			noindex={
-				keyFreeze !== null ||
-				creator.isRetiring === true ||
-				Boolean(creator.retirementExecutedAt)
-			}
-			structuredData={{
-				'@context': 'https://schema.org',
-				'@type': 'Product',
-				name: creator.title,
-				description: productDescription,
-				image: shareImage,
-				url: canonicalUrl,
-				offers:
-					productPriceStroops == null
-						? undefined
-						: {
-								'@type': 'Offer',
-								price: (
-									productPriceStroops / STROOPS_PER_XLM
-								).toFixed(7),
-								priceCurrency: 'XLM',
-								url: canonicalUrl,
-							},
-			}}
-		/>
-	) : (
-		<PageMeta />
-	);
+	const pageMeta =
+		creator && canonicalUrl ? (
+			<PageMeta
+				title={`${creator.title} — Creator Key | AccessLayer`}
+				description={productDescription}
+				image={shareImage}
+				canonicalUrl={canonicalUrl}
+				noindex={
+					keyFreeze !== null ||
+					creator.isRetiring === true ||
+					Boolean(creator.retirementExecutedAt)
+				}
+				structuredData={{
+					'@context': 'https://schema.org',
+					'@type': 'Product',
+					name: creator.title,
+					description: productDescription,
+					image: shareImage,
+					url: canonicalUrl,
+					offers:
+						productPriceStroops == null
+							? undefined
+							: {
+									'@type': 'Offer',
+									price: (
+										productPriceStroops / STROOPS_PER_XLM
+									).toFixed(7),
+									priceCurrency: 'XLM',
+									url: canonicalUrl,
+								},
+				}}
+			/>
+		) : (
+			<PageMeta />
+		);
 
 	if (isLoading) {
 		return (
@@ -1099,7 +1126,9 @@ function CreatorDetailPageContent() {
 								variant="outline"
 								size="sm"
 								className="rounded-xl"
-								disabled={Boolean(userFlag) || flagKeyMutation.isPending}
+								disabled={
+									Boolean(userFlag) || flagKeyMutation.isPending
+								}
 								onClick={() => setFlagModalOpen(true)}
 								data-testid="open-flag-key-modal"
 							>
@@ -1181,12 +1210,12 @@ function CreatorDetailPageContent() {
 										{autoFrozen
 											? 'Trading is disabled while community flags on this key are reviewed.'
 											: isKeyDeprecated(creator)
-											? 'Key is deprecated. New buys are disabled.'
-											: keyFreeze
-												? keyFreeze.reason
-												: buyDisabledReason
-													? buyDisabledReason
-													: 'Purchase keys for this creator.'}
+												? 'Key is deprecated. New buys are disabled.'
+												: keyFreeze
+													? keyFreeze.reason
+													: buyDisabledReason
+														? buyDisabledReason
+														: 'Purchase keys for this creator.'}
 									</p>
 
 									<SpreadIndicator
@@ -1485,10 +1514,7 @@ function CreatorDetailPageContent() {
 					userAddress={userAddress}
 				/>
 
-				<CommitRevealPanel
-					keyId={creator.id}
-					userAddress={userAddress}
-				/>
+				<CommitRevealPanel keyId={creator.id} userAddress={userAddress} />
 
 				{userAddress && !isTradeCooldownActive && (
 					<BuyCooldownCountdown nextBuyAllowedAt={nextBuyAllowedAt} />
@@ -2015,6 +2041,7 @@ function CreatorDetailPageContent() {
 						}}
 						onConfirm={handleConfirmTrade}
 						isSubmitting={tradeSubmitting}
+						walletAddress={connectedWalletAddress ?? undefined}
 						requireConfirmation={true}
 						tradingPaused={creator.tradingPaused}
 						keyFreeze={keyFreeze}
