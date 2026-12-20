@@ -13,17 +13,6 @@ vi.mock('@/services/course.service', () => ({
 	},
 }));
 
-// Mock framer-motion to avoid animation complexity in tests
-vi.mock('framer-motion', () => ({
-	motion: {
-		div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
-		button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-			<button {...props}>{children}</button>
-		),
-	},
-	AnimatePresence: ({ children }: React.PropsWithChildren) => children,
-}));
-
 // Mock GSAP to avoid animation errors
 vi.mock('gsap', () => ({
 	default: {

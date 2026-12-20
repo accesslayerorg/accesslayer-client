@@ -4,6 +4,7 @@ import { cacheManager } from '@/utils/cache.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { decodeContractError } from '@/lib/contractErrors';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
 import { curveMigrationCacheKey } from '@/services/curveMigration.service';
 import { buildCurveMigrationExecuteCall } from '@/utils/curveMigration.utils';
 import type { CreatorMetadataChange } from '@/utils/creatorMetadata.utils';
@@ -35,7 +36,8 @@ const SIGN_LATENCY_MS = 1200;
  */
 export async function submitCreatorContractCall(fn: string, args: unknown) {
 	// In production this signs and submits `fn` with `args` via the wallet.
-	void fn;
+	// Simulated calls that move funds only run in demo mode (#1559).
+	assertSimulatedCallAllowed(fn);
 	void args;
 	await new Promise<void>(resolve =>
 		window.setTimeout(resolve, SIGN_LATENCY_MS)

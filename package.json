@@ -7,7 +7,8 @@
 	"scripts": {
 		"preinstall": "node -e \"const ua = process.env.npm_config_user_agent || ''; if (!ua.includes('pnpm')) { console.error('Use pnpm for this repository. Run: pnpm install'); process.exit(1); }\"",
 		"dev": "vite --host",
-		"build": "tsc -b && vite build",
+		"build": "node scripts/check-public-assets.mjs && tsc -b && vite build",
+		"check:assets": "node scripts/check-public-assets.mjs",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"format": "prettier --write .",
@@ -16,6 +17,7 @@
 		"prepare": "husky",
 		"lint-staged": "lint-staged",
 		"test": "vitest run",
+		"typecheck": "tsc -b tsconfig.app.json tsconfig.test.json",
 		"test:watch": "vitest",
 		"preview": "vite preview",
 		"typechain": "typechain --target ethers-v6 --out-dir src/types/contracts \"src/contracts/abis/*.json\""
@@ -101,5 +103,8 @@
 		"vite": "^7.0.4",
 		"vite-plugin-pwa": "^2.0.0",
 		"vitest": "^4.1.2"
+	},
+	"engines": {
+		"node": "24.13.0"
 	}
 }

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { queryKeys } from '@/lib/queryKeys';
 import { SigningPipelineError } from '@/lib/signing/errors';
 import type { Signer } from '@/lib/signing/types';

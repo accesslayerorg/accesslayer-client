@@ -1,6 +1,7 @@
 import { BaseApiService } from './api.service';
 import type { EarningsStream, StreamWithdrawal } from '@/types/stream';
 import { calculateClaimableBalance, calculateWithdrawalFee } from '@/utils/stream.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 const NOW = Date.now();
 const ONE_DAY_MS = 24 * 3600 * 1000;
@@ -85,6 +86,8 @@ class CreatorStreamContractService extends BaseApiService {
 		amount: number,
 		_creatorAddress?: string
 	): Promise<StreamWithdrawal> {
+		// Withdrawals are simulated, so they only run in demo mode (#1559).
+		assertSimulatedActionAllowed('earnings-streams');
 		const stream = this.streams.find(s => s.id === streamId);
 		if (!stream) {
 			throw new Error(`Stream ${streamId} not found`);

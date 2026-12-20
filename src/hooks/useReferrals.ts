@@ -11,6 +11,7 @@ import {
 } from '@/services/referral.service';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import {
 	aggregateReferralEarnings,
 	buildReferralLink,
@@ -67,7 +68,8 @@ const CLAIM_LATENCY_MS = 900;
 async function submitReferralClaim(wallet: string, amountXlm: number) {
 	// In production this signs and submits the referral reward `claim` call
 	// with the wallet and amount. No contract wiring exists yet, so simulate
-	// the signing latency and resolve.
+	// the signing latency and resolve, and only in demo mode (#1559).
+	assertSimulatedActionAllowed('referral-rewards');
 	void wallet;
 	void amountXlm;
 	await new Promise<void>(resolve => window.setTimeout(resolve, CLAIM_LATENCY_MS));
