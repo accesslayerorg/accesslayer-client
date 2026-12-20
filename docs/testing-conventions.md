@@ -65,6 +65,17 @@ Options:
 Tests still call `cleanup` in `afterEach` where needed; the helper does not
 share query caches between renders.
 
+For hook tests, use `renderHookWithProviders` from `@/test`. It wraps
+`renderHook` in the same provider stack, applies the same theme/wallet options,
+and returns the fresh `queryClient` alongside the `renderHook` result:
+
+```ts
+const { result, queryClient } = renderHookWithProviders(
+	() => useVaultPosition(wallet),
+	{ wallet: { address: TEST_WALLET_ADDRESS } }
+);
+```
+
 ## Mocking React Query responses
 
 There are two established patterns — pick based on what the test is about.
@@ -176,6 +187,8 @@ Shared helpers are exported from `@/test` (`src/test/index.ts`):
 | Utility                                                                                                        | What it does                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `renderWithProviders(ui, options?)`                                                                            | fresh query client + router + theme + wallet seams               |
+| `renderHookWithProviders(hook, options?)`                                                                      | same provider stack for hooks, plus the fresh `queryClient`      |
+| `createDeferred<T>()`                                                                                          | manually resolve/reject a promise in pending-state tests         |
 | `createTestQueryClient(defaultOptions?)`                                                                       | fresh `QueryClient` with retries disabled                        |
 | `buildCreator`, `buildHeldKeyPosition`, `buildWalletActivityTrade`, `buildProposalVote`, `buildKeyBuybackInfo` | domain fixtures with sensible defaults and overrides             |
 | `installStorageStub(property)`                                                                                 | Node-version-proof `localStorage`/`sessionStorage` stub          |

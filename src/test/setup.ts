@@ -119,7 +119,7 @@ vi.mock('framer-motion', async () => {
 	const passthrough = (tag: string) => ({
 		children,
 		...props
-	}: Record<string, unknown>) => {
+	}: Record<string, unknown> & { children?: ReactNode }) => {
 		const domProps = Object.fromEntries(
 			Object.entries(props).filter(([key]) => !motionOnlyProps.has(key))
 		);
@@ -147,7 +147,7 @@ vi.mock('@testing-library/react', async () => {
 	);
 	return {
 		...actual,
-		render: (ui: unknown, options?: Record<string, unknown>) => {
+		render: (ui: ReactNode, options?: Record<string, unknown>) => {
 			const { wrapper: UserWrapper, ...rest } = options ?? {};
 			const queryClient = new QueryClient({
 				defaultOptions: { queries: { retry: false, gcTime: 0 } },

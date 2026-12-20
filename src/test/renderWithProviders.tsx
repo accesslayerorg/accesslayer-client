@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react';
 import {
 	render,
+	renderHook,
+	type RenderHookOptions,
+	type RenderHookResult,
 	type RenderOptions,
 	type RenderResult,
 } from '@testing-library/react';
@@ -50,6 +53,31 @@ export interface RenderWithProvidersOptions extends Omit<
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
+	queryClient: QueryClient;
+}
+
+export interface RenderHookWithProvidersOptions<Props> extends Omit<
+	RenderHookOptions<Props>,
+	'wrapper'
+> {
+	/** Initial route passed to `MemoryRouter` when `initialEntries` is omitted. */
+	route?: string;
+	/** Full initial history entries override, e.g. `['/creator/1']`. */
+	initialEntries?: MemoryRouterProps['initialEntries'];
+	/** Index into `initialEntries` to render initially. Defaults to the last entry. */
+	initialIndex?: MemoryRouterProps['initialIndex'];
+	/** Custom query client. A fresh one is created per render by default. */
+	queryClient?: QueryClient;
+	/** Initial theme stored in localStorage and applied to `documentElement`. */
+	theme?: Theme;
+	/** Initial wagmi account state. Defaults to a disconnected wallet. */
+	wallet?: TestWalletState | null;
+}
+
+export interface RenderHookWithProvidersResult<
+	Result,
+	Props,
+> extends RenderHookResult<Result, Props> {
 	queryClient: QueryClient;
 }
 
@@ -151,6 +179,42 @@ export function renderWithProviders(
 			</QueryClientProvider>
 		),
 		...renderOptions,
+	});
+
+	return { ...result, queryClient };
+}
+
+export function renderHookWithProviders<Result, Props>(
+	hook: (initialProps: Props) => Result,
+	{
+		route = '/',
+		initialEntries,
+		initialIndex,
+		queryClient = createTestQueryClient(),
+		theme = 'light',
+		wallet = null,
+		...hookOptions
+	}: RenderHookWithProvidersOptions<Props> = {}
+): RenderHookWithProvidersResult<Result, Props> {
+	applyTestTheme(theme);
+	applyTestWallet(wallet);
+
+	const resolvedEntries = initialEntries ?? [route];
+
+	const result = renderHook(hook, {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={queryClient}>
+				<ThemeProvider>
+					<MemoryRouter
+						initialEntries={resolvedEntries}
+						initialIndex={initialIndex}
+					>
+						{children}
+					</MemoryRouter>
+				</ThemeProvider>
+			</QueryClientProvider>
+		),
+		...hookOptions,
 	});
 
 	return { ...result, queryClient };
