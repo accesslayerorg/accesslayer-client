@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { Course } from '@/services/course.service';
 import TrendingCreatorCard from './TrendingCreatorCard';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 export interface MockCreator extends Course {
 	walletAddress: string;
@@ -145,6 +146,7 @@ export default function TrendingCreators() {
 						<span className="font-jakarta text-sm text-gray-400">
 							Trending now
 						</span>
+						<DemoDataBadge feature="trending-creators" />
 					</div>
 
 					{/* Heading + View all */}

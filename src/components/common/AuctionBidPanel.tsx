@@ -9,6 +9,8 @@ import {
 	resolveAuctionMinIncrement,
 	validateAuctionBid,
 } from '@/utils/auctionBid.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const fieldClass =
 	'w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-white/30 outline-none transition-colors focus:border-amber-400/40 focus:ring-[3px] focus:ring-amber-400/20 disabled:opacity-50';
@@ -49,6 +51,7 @@ const AuctionBidPanel: React.FC<AuctionBidPanelProps> = ({
 	const hasWallet = Boolean(activeAddress || isConnected);
 
 	const mutation = usePlaceAuctionBidMutation(creatorId);
+	const simulatedBid = getSimulatedActionState('auction-bids');
 
 	const [bidInput, setBidInput] = useState('');
 	const [showError, setShowError] = useState(false);
@@ -109,6 +112,7 @@ const AuctionBidPanel: React.FC<AuctionBidPanelProps> = ({
 			noValidate
 			data-testid="auction-bid-panel"
 		>
+			<DemoDataBanner feature="auction-bids" />
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
 					<p className="text-xs font-bold uppercase tracking-[0.18em] text-white/50">
@@ -182,7 +186,13 @@ const AuctionBidPanel: React.FC<AuctionBidPanelProps> = ({
 				<Button
 					type="submit"
 					data-testid="auction-bid-submit"
-					disabled={mutation.isPending || disabled || (hasError && !value)}
+					disabled={
+						mutation.isPending ||
+						disabled ||
+						(hasError && !value) ||
+						simulatedBid.isBlocked
+					}
+					title={simulatedBid.blockedReason ?? undefined}
 				>
 					{mutation.isPending
 						? 'Placing bid…'

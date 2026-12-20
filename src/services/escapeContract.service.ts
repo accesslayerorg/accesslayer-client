@@ -10,6 +10,8 @@
  * development can seed state via the exported setters.
  */
 
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
+
 export const ESCAPE_AVAILABILITY_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface EscapeStatus {
@@ -105,6 +107,8 @@ class EscapeContractService {
 	async escape_redeem(
 		params: EscapeRedeemParams
 	): Promise<EscapeRedeemResult> {
+		// Redemptions are simulated, so they only run in demo mode (#1559).
+		assertSimulatedActionAllowed('escape-hatch');
 		const { keyId, quantity, address } = params;
 		if (!keyId) throw new Error('A key id is required to redeem.');
 		if (!address) throw new Error('Connect a wallet to redeem.');

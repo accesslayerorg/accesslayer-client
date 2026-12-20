@@ -4,6 +4,7 @@ import { courseService, type KeyBuybackInfo } from '@/services/course.service';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
 
 export type { KeyBuybackInfo };
 
@@ -28,7 +29,7 @@ export async function submitContractCall(
 	fn: string,
 	args: unknown
 ): Promise<{ success: true; txHash: string }> {
-	void fn;
+	assertSimulatedCallAllowed(fn);
 	void args;
 	await new Promise<void>(resolve => window.setTimeout(resolve, SIGN_LATENCY_MS));
 	const hex = Array.from({ length: 32 }, () =>
