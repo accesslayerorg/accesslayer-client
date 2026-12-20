@@ -2,6 +2,7 @@ import { env } from '@/utils/env.utils';
 import type { SplitExecutedEvent } from '@/types/keySplit';
 import { isSplitActive, parseTimestampMs } from '@/utils/keySplit.utils';
 import { BaseApiService } from './api.service';
+import { socketClient, type SocketClient } from './socketClient';
 
 export type SplitExecutedHandler = (event: SplitExecutedEvent) => void;
 
@@ -81,38 +82,46 @@ export class KeySplitEventService extends BaseApiService {
 	private readonly keyListeners = new Map<string, Set<SplitExecutedHandler>>();
 	private readonly globalListeners = new Set<SplitExecutedHandler>();
 	private readonly activeSplits = new Map<string, SplitExecutedEvent>();
-	private socket: WebSocket | null = null;
+	private readonly url: string | null;
+	private readonly client: SocketClient;
+	private connectionHolders = 0;
+	private disconnect: (() => void) | null = null;
 
-	constructor() {
+	constructor(
+		url: string | null = env.VITE_WEBSOCKET_URL ?? null,
+		client: SocketClient = socketClient
+	) {
 		super();
-		this.initWebSocket();
+		this.url = url;
+		this.client = client;
 	}
 
-	private initWebSocket(): void {
-		if (
-			typeof window === 'undefined' ||
-			typeof WebSocket === 'undefined' ||
-			!env.VITE_WEBSOCKET_URL
-		) {
-			return;
-		}
+	/**
+	 * Receives split events from the server until the returned fn is called.
+	 * Subscribing does this implicitly; the app shell also holds it so splits
+	 * are cached while no split UI is mounted.
+	 */
+	connect(): () => void {
+		this.connectionHolders += 1;
+		// One socket subscription however many holders, so each event is
+		// emitted once.
+		this.disconnect ??= this.client.subscribe(this.url, {
+			onMessage: data => {
+				const event = normalizeSplitExecutedEvent(data);
+				if (event) this.emitSplitExecuted(event);
+			},
+		});
 
-		try {
-			this.socket = new WebSocket(env.VITE_WEBSOCKET_URL);
-			this.socket.onmessage = event => {
-				try {
-					const data = JSON.parse(event.data);
-					const normalized = normalizeSplitExecutedEvent(data);
-					if (normalized) {
-						this.emitSplitExecuted(normalized);
-					}
-				} catch {
-					// Ignore invalid frames
-				}
-			};
-		} catch {
-			// WebSocket not available in this environment
-		}
+		let isHeld = true;
+		return () => {
+			if (!isHeld) return;
+			isHeld = false;
+			this.connectionHolders -= 1;
+			if (this.connectionHolders === 0) {
+				this.disconnect?.();
+				this.disconnect = null;
+			}
+		};
 	}
 
 	/**
@@ -153,9 +162,12 @@ export class KeySplitEventService extends BaseApiService {
 		keyId: string,
 		handler: SplitExecutedHandler
 	): () => void {
+		const release = this.connect();
+
 		if (keyId === '*') {
 			this.globalListeners.add(handler);
 			return () => {
+				release();
 				this.globalListeners.delete(handler);
 			};
 		}
@@ -168,6 +180,7 @@ export class KeySplitEventService extends BaseApiService {
 		listeners.add(handler);
 
 		return () => {
+			release();
 			const current = this.keyListeners.get(keyId);
 			if (current) {
 				current.delete(handler);

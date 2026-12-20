@@ -11,6 +11,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import { env } from '@/utils/env.utils';
+import { socketClient } from '@/services/socketClient';
 import { logger } from '@/utils/logger';
 import { VirtualList } from '@/components/common/VirtualList';
 
@@ -313,14 +314,7 @@ function LiveActivityFeed({ wsUrl, keyId }: { wsUrl: string; keyId?: string }) {
 	pausedRef.current = paused;
 
 	useEffect(() => {
-		const ws = new WebSocket(wsUrl);
-		ws.onmessage = event => {
-			let payload: unknown;
-			try {
-				payload = JSON.parse(String(event.data));
-			} catch {
-				return;
-			}
+		const handleMessage = (payload: unknown) => {
 			const trade = parseLiveSwap(payload);
 			if (!trade) return;
 			if (keyId && (payload as Record<string, unknown>).keyId !== keyId) return;
@@ -333,7 +327,7 @@ function LiveActivityFeed({ wsUrl, keyId }: { wsUrl: string; keyId?: string }) {
 			}
 			setEntries(prev => mergeLiveEntry(prev, trade));
 		};
-		return () => ws.close();
+		return socketClient.subscribe(wsUrl, { onMessage: handleMessage });
 	}, [wsUrl, keyId]);
 
 	// Events received while paused are queued and merged on resume.

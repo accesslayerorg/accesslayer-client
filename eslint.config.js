@@ -40,4 +40,19 @@ export default tseslint.config([
 			'@typescript-eslint/no-misused-promises': 'error',
 		},
 	},
+	{
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['src/services/socketClient.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"NewExpression:matches([callee.name='WebSocket'], [callee.property.name='WebSocket'])",
+					message:
+						'Subscribe through socketClient (src/services/socketClient.ts) instead of opening a WebSocket.',
+				},
+			],
+		},
+	},
 ]);
