@@ -1,3 +1,4 @@
+import '../lib/i18n';
 import '@testing-library/jest-dom/vitest';
 
 // Node 22+ experimental localStorage polyfill for jsdom test environment

@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, RefreshCw, Flame, Sparkles } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyDiscovery } from '@/hooks/useKeyDiscovery';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import DiscoveryKeyCard from '@/components/common/DiscoveryKeyCard';
 import { DiscoveryCardGridSkeleton } from '@/components/common/DiscoveryKeyCardSkeleton';
 import EmptyState from '@/components/common/EmptyState';
@@ -20,8 +23,10 @@ import SectionDivider from '@/components/common/SectionDivider';
  * 5. Automatic background refresh every 60 seconds without full page reload.
  */
 export default function DiscoveryPage() {
+	const { t } = useTranslation();
+	const { formatDate } = useLocaleFormat();
 	useNavigationTiming('discovery');
-	useDocumentTitle('Discover Creator Keys — AccessLayer');
+	useDocumentTitle(t('discovery.pageTitle'));
 
 	const {
 		trendingKeys,
@@ -31,6 +36,14 @@ export default function DiscoveryPage() {
 		error,
 		refetch,
 	} = useKeyDiscovery({ pollIntervalMs: 60_000 });
+
+	const [lastUpdated, setLastUpdated] = useState(() => new Date());
+
+	useEffect(() => {
+		if (!isRefreshing) {
+			setLastUpdated(new Date());
+		}
+	}, [isRefreshing]);
 
 	const hasError = Boolean(error && trendingKeys.length === 0 && newListings.length === 0);
 
@@ -47,17 +60,16 @@ export default function DiscoveryPage() {
 					<img
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
-						alt="Access Layer logo"
+						alt={t('discovery.logoAlt')}
 					/>
 					<p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-amber-400/80">
-						Key Discovery
+						{t('discovery.eyebrow')}
 					</p>
 					<h1 className="mb-4 font-grotesque text-[clamp(2.5rem,8vw,4rem)] font-extrabold leading-[1.1] tracking-tight text-white">
-						Find active opportunities
+						{t('discovery.title')}
 					</h1>
 					<p className="mx-auto mb-6 max-w-2xl font-jakarta text-sm leading-relaxed text-white/60">
-						Explore top creator keys trending by 24-hour trading volume and the freshest
-						listings on Access Layer, updated live every 60 seconds without page reloads.
+						{t('discovery.description')}
 					</p>
 
 					{/* 60s Live Auto-Refresh Status */}
@@ -80,17 +92,28 @@ export default function DiscoveryPage() {
 									aria-hidden="true"
 								/>
 							)}
-							{isRefreshing ? 'Refreshing live data…' : 'Data refreshes every 60s'}
+							{isRefreshing ? t('discovery.poll.refreshing') : t('discovery.poll.ready')}
 						</span>
 					</div>
+					<p
+						data-testid="discovery-updated-at"
+						className="mt-2 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-white/40"
+					>
+						{t('discovery.poll.updatedAt', {
+							time: formatDate(lastUpdated, {
+								hour: '2-digit',
+								minute: '2-digit',
+							}),
+						})}
+					</p>
 				</MarketplaceSection>
 
-				<main id="discovery-main" aria-label="Creator key discovery">
+				<main id="discovery-main" aria-label={t('discovery.mainAria')}>
 					{hasError ? (
 						<EmptyState
-							title="Couldn't load discovery opportunities"
-							description="We couldn't load trending or new creator keys right now. Check your connection and try again."
-							cta={{ label: 'Try again', onClick: () => void refetch() }}
+							title={t('discovery.error.title')}
+							description={t('discovery.error.description')}
+							cta={{ label: t('discovery.error.retry'), onClick: () => void refetch() }}
 							className="mx-auto my-12 w-full max-w-xl"
 						/>
 					) : (
@@ -106,17 +129,17 @@ export default function DiscoveryPage() {
 										<div className="flex items-center gap-2 text-amber-400">
 											<Flame className="size-5" aria-hidden="true" />
 											<span className="font-mono text-xs font-bold uppercase tracking-wider">
-												Top by 24h Volume
+												{t('discovery.trending.eyebrow')}
 											</span>
 										</div>
 										<h2
 											id="trending-section-title"
 											className="mt-1 font-grotesque text-2xl font-bold tracking-tight text-white sm:text-3xl"
 										>
-											Trending Keys
+											{t('discovery.trending.title')}
 										</h2>
 										<p className="mt-1 font-jakarta text-xs text-white/50">
-											Top 5 keys by 24h trading volume
+											{t('discovery.trending.subtitle')}
 										</p>
 									</div>
 
@@ -125,7 +148,7 @@ export default function DiscoveryPage() {
 										data-testid="view-all-trending"
 										className="inline-flex items-center gap-1.5 font-jakarta text-xs font-semibold text-amber-400 transition-colors hover:text-amber-300"
 									>
-										View all trending keys
+										{t('discovery.trending.viewAll')}
 										<ArrowRight className="size-3.5" aria-hidden="true" />
 									</Link>
 								</div>
@@ -137,7 +160,7 @@ export default function DiscoveryPage() {
 								) : trendingKeys.length === 0 ? (
 									<div className="rounded-2xl border border-white/10 bg-slate-900/40 p-8 text-center backdrop-blur-md">
 										<p className="font-jakarta text-sm text-white/50">
-											No trending keys found right now.
+											{t('discovery.trending.empty')}
 										</p>
 									</div>
 								) : (
@@ -156,7 +179,7 @@ export default function DiscoveryPage() {
 								)}
 							</section>
 
-							<SectionDivider title="New on Access Layer" spacing="relaxed" />
+							<SectionDivider title={t('discovery.newListings.divider')} spacing="relaxed" />
 
 							{/* ================= NEW LISTINGS SECTION ================= */}
 							<section
@@ -169,17 +192,17 @@ export default function DiscoveryPage() {
 										<div className="flex items-center gap-2 text-emerald-400">
 											<Sparkles className="size-5" aria-hidden="true" />
 											<span className="font-mono text-xs font-bold uppercase tracking-wider">
-												Fresh Arrivals
+												{t('discovery.newListings.eyebrow')}
 											</span>
 										</div>
 										<h2
 											id="new-listings-section-title"
 											className="mt-1 font-grotesque text-2xl font-bold tracking-tight text-white sm:text-3xl"
 										>
-											New Listings
+											{t('discovery.newListings.title')}
 										</h2>
 										<p className="mt-1 font-jakarta text-xs text-white/50">
-											Latest 10 keys ordered by creation date
+											{t('discovery.newListings.subtitle')}
 										</p>
 									</div>
 
@@ -188,7 +211,7 @@ export default function DiscoveryPage() {
 										data-testid="view-all-newest"
 										className="inline-flex items-center gap-1.5 font-jakarta text-xs font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
 									>
-										View all new listings
+										{t('discovery.newListings.viewAll')}
 										<ArrowRight className="size-3.5" aria-hidden="true" />
 									</Link>
 								</div>
@@ -200,7 +223,7 @@ export default function DiscoveryPage() {
 								) : newListings.length === 0 ? (
 									<div className="rounded-2xl border border-white/10 bg-slate-900/40 p-8 text-center backdrop-blur-md">
 										<p className="font-jakarta text-sm text-white/50">
-											No new listings available right now.
+											{t('discovery.newListings.empty')}
 										</p>
 									</div>
 								) : (
@@ -212,7 +235,7 @@ export default function DiscoveryPage() {
 											<DiscoveryKeyCard
 												key={creator.id}
 												creator={creator}
-												badgeLabel="NEW"
+												badgeLabel={t('discovery.newListings.badge')}
 											/>
 										))}
 									</div>

@@ -1,0 +1,141 @@
+{
+	"language": {
+		"label": "Language",
+		"switcherAria": "Change language. Current language: {{language}}",
+		"en": "English",
+		"es": "Español",
+		"fr": "Français"
+	},
+	"theme": {
+		"light": "light",
+		"dark": "dark",
+		"system": "system"
+	},
+	"nav": {
+		"logoAlt": "Access Layer",
+		"marketplace": "Marketplace",
+		"discover": "Discover",
+		"status": "Status",
+		"about": "About",
+		"github": "GitHub",
+		"watchlist": "Watchlist",
+		"watchlistAria_one": "Watchlist, {{count}} saved key",
+		"watchlistAria_other": "Watchlist, {{count}} saved keys",
+		"batchTrade": "Batch Trade",
+		"themeToggleAria": "Current theme: {{theme}}. Click to cycle themes.",
+		"mobileAria": "Mobile navigation",
+		"portfolio": "Portfolio",
+		"notifications": "Notifications",
+		"notificationsUnreadAria_one": "{{label}} — {{count}} unread",
+		"notificationsUnreadAria_other": "{{label}} — {{count}} unread"
+	},
+	"discovery": {
+		"pageTitle": "Discover Creator Keys — AccessLayer",
+		"logoAlt": "Access Layer logo",
+		"mainAria": "Creator key discovery",
+		"eyebrow": "Key Discovery",
+		"title": "Find active opportunities",
+		"description": "Explore top creator keys trending by 24-hour trading volume and the freshest listings on Access Layer, updated live every 60 seconds without page reloads.",
+		"poll": {
+			"refreshing": "Refreshing live data…",
+			"ready": "Data refreshes every 60s",
+			"updatedAt": "Updated {{time}}"
+		},
+		"error": {
+			"title": "Couldn't load discovery opportunities",
+			"description": "We couldn't load trending or new creator keys right now. Check your connection and try again.",
+			"retry": "Try again"
+		},
+		"trending": {
+			"eyebrow": "Top by 24h Volume",
+			"title": "Trending Keys",
+			"subtitle": "Top 5 keys by 24h trading volume",
+			"viewAll": "View all trending keys",
+			"empty": "No trending keys found right now."
+		},
+		"newListings": {
+			"divider": "New on Access Layer",
+			"eyebrow": "Fresh Arrivals",
+			"title": "New Listings",
+			"subtitle": "Latest 10 keys ordered by creation date",
+			"viewAll": "View all new listings",
+			"empty": "No new listings available right now.",
+			"badge": "NEW"
+		},
+		"card": {
+			"price": "Price",
+			"unnamedCreator": "Unnamed creator",
+			"keyFor": "Key for {{name}}",
+			"viewDetails": "View {{name}}'s key details",
+			"viewKey": "View {{name}}'s key",
+			"listed": "Listed {{date}}"
+		}
+	},
+	"swap": {
+		"title": {
+			"buy": "Buy keys",
+			"sell": "Sell keys"
+		},
+		"description": {
+			"buy": "Purchase creator keys for {{creator}}.",
+			"sell": "Sell creator keys for {{creator}}."
+		},
+		"unitPrice": "Unit price:",
+		"amount": "Amount",
+		"amountAria": "Trade amount",
+		"max": "MAX",
+		"holdings": "Holdings: {{count}} keys",
+		"holdingsAria": "Current wallet holdings: {{count}} keys",
+		"ofHoldings": "of holdings",
+		"estimatedTotal": "Estimated total (approximate):",
+		"maxPrice": "Max price:",
+		"minPrice": "Min price:",
+		"cancel": "Cancel",
+		"submitting": "Submitting…",
+		"confirm": {
+			"buy": "Confirm buy",
+			"sell": "Confirm sell",
+			"capReached": "Holding Cap Reached",
+			"capExceeded": "Holding Cap Exceeded",
+			"circuitBreaker": "Circuit Breaker Tripped"
+		},
+		"validation": {
+			"enterAmount": "Please enter an amount.",
+			"invalidNumber": "Amount must be a valid number.",
+			"positive": "Amount must be greater than zero.",
+			"maxPerTransaction": "Maximum {{max}} keys per transaction for this key",
+			"capReached": "Holding cap reached ({{cap}} keys max per wallet).",
+			"capExceeded": "Purchase would exceed the holding cap of {{cap}} keys (you hold {{holdings}}).",
+			"sellMore": "You can't sell more than your holdings ({{holdings}} keys)."
+		},
+		"error": {
+			"pricePreview": "Failed to fetch price preview",
+			"dynamicFee": "Failed to fetch the dynamic fee rate"
+		},
+		"confirmation": {
+			"title": {
+				"buy": "Confirm Buy Order",
+				"sell": "Confirm Sell Order"
+			},
+			"description": "Please review your order details and slippage price bounds before submission.",
+			"creator": "Creator",
+			"quantity": "Quantity",
+			"key_one": "key",
+			"key_other": "keys",
+			"unitPrice": "Unit Price",
+			"estimatedTotal": "Estimated Total",
+			"estimatedProceeds": "Estimated Proceeds",
+			"slippageControls": "Slippage Protection Controls",
+			"tolerance": "Tolerance Setting",
+			"maxPrice": "Maximum Price (max_price)",
+			"minPrice": "Minimum Price (min_price)",
+			"revertBuy": "Your transaction will revert if the total cost exceeds {{price}}.",
+			"revertSell": "Your transaction will revert if the total proceeds fall below {{price}}.",
+			"back": "Back",
+			"confirm": {
+				"buy": "Confirm Buy",
+				"sell": "Confirm Sell"
+			}
+		}
+	}
+}

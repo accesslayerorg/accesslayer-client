@@ -1,11 +1,12 @@
 import { LayoutGrid, BarChart2, Bookmark, Bell } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useProfileStore } from '@/hooks/useProfileStore';
 
 interface Tab {
-	label: string;
+	labelKey: string;
 	href: string;
 	/** Additional paths that should also highlight this tab as active. */
 	matchPaths?: string[];
@@ -15,23 +16,23 @@ interface Tab {
 
 const tabs: Tab[] = [
 	{
-		label: 'Marketplace',
+		labelKey: 'nav.marketplace',
 		href: '/',
 		matchPaths: ['/creators'],
 		icon: <LayoutGrid className="size-5" aria-hidden="true" />,
 	},
 	{
-		label: 'Portfolio',
+		labelKey: 'nav.portfolio',
 		href: '/profile',
 		icon: <BarChart2 className="size-5" aria-hidden="true" />,
 	},
 	{
-		label: 'Watchlist',
+		labelKey: 'nav.watchlist',
 		href: '/following',
 		icon: <Bookmark className="size-5" aria-hidden="true" />,
 	},
 	{
-		label: 'Notifications',
+		labelKey: 'nav.notifications',
 		href: '/notifications',
 		icon: <Bell className="size-5" aria-hidden="true" />,
 	},
@@ -45,6 +46,7 @@ const tabs: Tab[] = [
  * the Notifications tab.  Hidden on md+ viewports via Tailwind's `md:hidden`.
  */
 export function MobileBottomNav() {
+	const { t } = useTranslation();
 	const { pathname } = useLocation();
 	const profile = useProfileStore(state => state.profile);
 	const userId = profile?.id ?? '';
@@ -65,7 +67,7 @@ export function MobileBottomNav() {
 
 	return (
 		<nav
-			aria-label="Mobile navigation"
+			aria-label={t('nav.mobileAria')}
 			className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-md"
 		>
 			<ul className="flex h-16 items-stretch" role="list">
@@ -80,8 +82,11 @@ export function MobileBottomNav() {
 								aria-current={active ? 'page' : undefined}
 								aria-label={
 									isNotifications && unreadCount > 0
-										? `${tab.label} — ${unreadCount} unread`
-										: tab.label
+										? t('nav.notificationsUnreadAria', {
+											label: t(tab.labelKey),
+											count: unreadCount,
+										})
+										: t(tab.labelKey)
 								}
 								className={cn(
 									'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors',
@@ -114,7 +119,7 @@ export function MobileBottomNav() {
 									/>
 								)}
 
-								<span>{tab.label}</span>
+								<span>{t(tab.labelKey)}</span>
 							</NavLink>
 						</li>
 					);

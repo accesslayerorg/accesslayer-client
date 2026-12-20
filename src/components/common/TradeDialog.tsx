@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
 import {
@@ -17,12 +18,9 @@ import {
 	BottomSheetTitle,
 } from '@/components/ui/bottom-sheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
-import { formatNumber } from '@/utils/numberFormat.utils';
-import {
-	formatDisplayKeyPrice,
-	estimateSellProceeds,
-} from '@/utils/keyPriceDisplay.utils';
+import { estimateSellProceeds } from '@/utils/keyPriceDisplay.utils';
 import PercentageBadge from '@/components/common/PercentageBadge';
 import NetworkFeeHint from '@/components/common/NetworkFeeHint';
 import BuyFeeBreakdown from '@/components/common/BuyFeeBreakdown';
@@ -157,6 +155,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	onConfirm,
 	isSubmitting = false,
 }) => {
+	const { t } = useTranslation();
+	const { formatNumber, formatKeyPrice } = useLocaleFormat();
+
 	const effectiveHoldingCap = useMemo(
 		() =>
 			holdingCap ??
@@ -319,16 +320,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const validationError = useMemo((): string | null => {
 		const normalized = amountText.trim();
-		if (!normalized) return 'Please enter an amount.';
+		if (!normalized) return t('swap.validation.enterAmount');
 		if (!Number.isFinite(parsedAmount))
-			return 'Amount must be a valid number.';
-		if (parsedAmount <= 0) return 'Amount must be greater than zero.';
+			return t('swap.validation.invalidNumber');
+		if (parsedAmount <= 0) return t('swap.validation.positive');
 		if (
 			side === 'buy' &&
 			maxBuyQuantity != null &&
 			parsedAmount > maxBuyQuantity
 		) {
-			return `Maximum ${formatNumber(maxBuyQuantity)} keys per transaction for this key`;
+			return t('swap.validation.maxPerTransaction', { max: formatNumber(maxBuyQuantity) });
 		}
 		if (
 			side === 'buy' &&
@@ -337,18 +338,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			effectiveHoldingCap > 0
 		) {
 			if (availableHoldings >= effectiveHoldingCap) {
-				return `Holding cap reached (${formatNumber(effectiveHoldingCap)} keys max per wallet).`;
+				return t('swap.validation.capReached', { cap: formatNumber(effectiveHoldingCap) });
 			}
 			if (
 				Number.isFinite(parsedAmount) &&
 				parsedAmount > 0 &&
 				availableHoldings + parsedAmount > effectiveHoldingCap
 			) {
-				return `Purchase would exceed the holding cap of ${formatNumber(effectiveHoldingCap)} keys (you hold ${formatNumber(availableHoldings)}).`;
+				return t('swap.validation.capExceeded', {
+							cap: formatNumber(effectiveHoldingCap),
+							holdings: formatNumber(availableHoldings),
+						});
 			}
 		}
 		if (side === 'sell' && parsedAmount > availableHoldings)
-			return `You can't sell more than your holdings (${formatNumber(availableHoldings)} keys).`;
+			return t('swap.validation.sellMore', { holdings: formatNumber(availableHoldings) });
 		return null;
 	}, [
 		amountText,
@@ -357,18 +361,20 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		maxBuyQuantity,
 		availableHoldings,
 		effectiveHoldingCap,
+		formatNumber,
+		t,
 	]);
 
 	const amountValid = validationError === null;
 	const showError = touched && validationError !== null;
 
-	const title = side === 'buy' ? 'Buy keys' : 'Sell keys';
+	const title = t(side === 'buy' ? 'swap.title.buy' : 'swap.title.sell');
 	const confirmLabel = useMemo(() => {
-		if (side === 'sell') return 'Confirm sell';
-		if (isCapLimitReached) return 'Holding Cap Reached';
-		if (isCapBreached) return 'Holding Cap Exceeded';
-		return 'Confirm buy';
-	}, [side, isCapLimitReached, isCapBreached]);
+		if (side === 'sell') return t('swap.confirm.sell');
+		if (isCapLimitReached) return t('swap.confirm.capReached');
+		if (isCapBreached) return t('swap.confirm.capExceeded');
+		return t('swap.confirm.buy');
+	}, [side, isCapLimitReached, isCapBreached, t]);
 	const estimatedNetworkFee = formatTransactionFeeDisplay(
 		TRADE_FEE_ESTIMATE.DEFAULT_NETWORK_FEE,
 		{ unit: TRADE_FEE_ESTIMATE.UNIT }
@@ -542,7 +548,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				setPreviewError(
 					error instanceof Error
 						? error.message
-						: 'Failed to fetch price preview'
+						: t('swap.error.pricePreview')
 				);
 				setPricePreview(null);
 			} finally {
@@ -558,6 +564,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		currentSupply,
 		protocolFeeBps,
 		creatorFeeBps,
+		t,
 	]);
 
 	useEffect(() => {
@@ -655,14 +662,14 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					setFeeRateError(
 						error instanceof Error
 							? error.message
-							: 'Failed to fetch the dynamic fee rate'
+							: t('swap.error.dynamicFee')
 					);
 					setFeeRateLoading(false);
 				});
 		}, 200);
 
 		return () => clearTimeout(timeoutId);
-	}, [open, creatorName, protocolFeeBps, creatorFeeBps]);
+	}, [open, creatorName, protocolFeeBps, creatorFeeBps, t]);
 
 	const handleFeeRateRetry = useCallback(() => {
 		setFeeRateError(null);
@@ -682,11 +689,11 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				setFeeRateError(
 					error instanceof Error
 						? error.message
-						: 'Failed to fetch the dynamic fee rate'
+						: t('swap.error.dynamicFee')
 				);
 				setFeeRateLoading(false);
 			});
-	}, [creatorName, protocolFeeBps, creatorFeeBps]);
+	}, [creatorName, protocolFeeBps, creatorFeeBps, t]);
 
 	const dynamicFeeBreakdown = useMemo<DynamicFeeBreakdownData | null>(() => {
 		if (side === 'buy') {
@@ -730,9 +737,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		<>
 			{side === 'buy' && keyPriceStroops != null && (
 				<p className="text-sm text-white/60">
-					Unit price:{' '}
+					{t('swap.unitPrice')}{' '}
 					<span className="font-semibold text-amber-300/90 tabular-nums">
-						{formatDisplayKeyPrice(keyPriceStroops)}
+						{formatKeyPrice(keyPriceStroops)}
 					</span>
 				</p>
 			)}
@@ -754,7 +761,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			)}
 
 			<div className="space-y-2">
-				<div className="text-sm text-white/70">Amount</div>
+				<div className="text-sm text-white/70">{t('swap.amount')}</div>
 				<div className="relative flex items-center">
 					<input
 						ref={amountInputRef}
@@ -771,7 +778,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							'border-white/10 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/15',
 							showError ? 'border-red-500/60' : ''
 						)}
-						aria-label="Trade amount"
+						aria-label={t('swap.amountAria')}
 						aria-describedby={
 							showError ? 'trade-amount-error' : undefined
 						}
@@ -791,7 +798,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						// ≥44px tap target on mobile; compact pill on sm+ (#1055).
 						className="absolute right-2 -my-1 min-h-11 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40 sm:my-0 sm:min-h-0 sm:px-2 sm:py-0.5"
 					>
-						MAX
+						{t('swap.max')}
 					</button>
 				</div>
 				{showError && (
@@ -820,16 +827,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				)}
 				<div className="flex flex-wrap items-center gap-2 text-xs text-white/45">
 					<span
-						aria-label={`Current wallet holdings: ${formatNumber(availableHoldings)} keys`}
+						aria-label={t('swap.holdingsAria', { count: formatNumber(availableHoldings) })}
 					>
-						Holdings: {formatNumber(availableHoldings)} keys
+						{t('swap.holdings', { count: formatNumber(availableHoldings) })}
 					</span>
 					{side === 'sell' &&
 						availableHoldings > 0 &&
 						Number.isFinite(parsedAmount) &&
 						parsedAmount > 0 && (
 							<PercentageBadge
-								label="of holdings"
+								label={t('swap.ofHoldings')}
 								value={(parsedAmount / availableHoldings) * 100}
 								tone={
 									parsedAmount > availableHoldings
@@ -867,9 +874,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				)}
 				{side === 'buy' && estimatedTotalStroops != null && (
 					<div className="text-xs text-white/45 mt-2">
-						Estimated total (approximate):{' '}
+						{t('swap.estimatedTotal')}{' '}
 						<span className="font-semibold text-amber-300/90 tabular-nums">
-							{formatDisplayKeyPrice(estimatedTotalStroops)}
+							{formatKeyPrice(estimatedTotalStroops)}
 						</span>
 					</div>
 				)}
@@ -894,9 +901,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 								{side === 'buy'
 									? slippageBounds.maxPriceStroops != null && (
 											<>
-												Max price:{' '}
+												{t('swap.maxPrice')}{' '}
 												<span className="font-semibold text-white/70 tabular-nums">
-													{formatDisplayKeyPrice(
+													{formatKeyPrice(
 														slippageBounds.maxPriceStroops
 													)}
 												</span>
@@ -904,9 +911,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 										)
 									: slippageBounds.minPriceStroops != null && (
 											<>
-												Min price:{' '}
+												{t('swap.minPrice')}{' '}
 												<span className="font-semibold text-white/70 tabular-nums">
-													{formatDisplayKeyPrice(
+													{formatKeyPrice(
 														slippageBounds.minPriceStroops
 													)}
 												</span>
@@ -947,7 +954,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				// ≥44px tap targets for the sheet actions on mobile (#1055).
 				className={cn(isMobile && 'min-h-11 w-full')}
 			>
-				Cancel
+				{t('swap.cancel')}
 			</Button>
 			<Button
 				type="button"
@@ -974,9 +981,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			>
 				<StableButtonContent
 					isLoading={isSubmitting}
-					loadingLabel="Submitting…"
+					loadingLabel={t('swap.submitting')}
 				>
-					{isCircuitBreakerBreached ? 'Circuit Breaker Tripped' : confirmLabel}
+					{isCircuitBreakerBreached ? t('swap.confirm.circuitBreaker') : confirmLabel}
 				</StableButtonContent>
 			</Button>
 		</>
@@ -1043,8 +1050,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							</BottomSheetTitle>
 							<BottomSheetDescription className="text-muted-foreground text-sm">
 								{side === 'buy'
-									? `Purchase creator keys for ${creatorName}.`
-									: `Sell creator keys for ${creatorName}.`}
+									? t('swap.description.buy', { creator: creatorName })
+									: t('swap.description.sell', { creator: creatorName })}
 						</BottomSheetDescription>
 					</div>
 					{bodyContent}
@@ -1092,8 +1099,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						<DialogTitle>{title}</DialogTitle>
 						<DialogDescription>
 							{side === 'buy'
-								? `Purchase creator keys for ${creatorName}.`
-								: `Sell creator keys for ${creatorName}.`}
+								? t('swap.description.buy', { creator: creatorName })
+								: t('swap.description.sell', { creator: creatorName })}
 						</DialogDescription>
 					</DialogHeader>
 

@@ -1,6 +1,6 @@
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatPercent } from '@/utils/numberFormat.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Change24hBadgeProps {
 	/** Percentage change over 24h. Positive = up, negative = down, undefined = no data. */
@@ -9,6 +9,8 @@ interface Change24hBadgeProps {
 }
 
 const Change24hBadge: React.FC<Change24hBadgeProps> = ({ change, className }) => {
+	const { formatPercent } = useLocaleFormat();
+
 	if (change == null) return null;
 
 	const isPositive = change > 0;

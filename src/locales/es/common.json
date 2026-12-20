@@ -1,0 +1,141 @@
+{
+	"language": {
+		"label": "Idioma",
+		"switcherAria": "Cambiar idioma. Idioma actual: {{language}}",
+		"en": "English",
+		"es": "Español",
+		"fr": "Français"
+	},
+	"theme": {
+		"light": "claro",
+		"dark": "oscuro",
+		"system": "sistema"
+	},
+	"nav": {
+		"logoAlt": "Access Layer",
+		"marketplace": "Mercado",
+		"discover": "Descubrir",
+		"status": "Estado",
+		"about": "Acerca de",
+		"github": "GitHub",
+		"watchlist": "Lista de seguimiento",
+		"watchlistAria_one": "Lista de seguimiento, {{count}} clave guardada",
+		"watchlistAria_other": "Lista de seguimiento, {{count}} claves guardadas",
+		"batchTrade": "Operación por lotes",
+		"themeToggleAria": "Tema actual: {{theme}}. Haz clic para cambiar de tema.",
+		"mobileAria": "Navegación móvil",
+		"portfolio": "Cartera",
+		"notifications": "Notificaciones",
+		"notificationsUnreadAria_one": "{{label}} — {{count}} sin leer",
+		"notificationsUnreadAria_other": "{{label}} — {{count}} sin leer"
+	},
+	"discovery": {
+		"pageTitle": "Descubre claves de creador — AccessLayer",
+		"logoAlt": "Logotipo de Access Layer",
+		"mainAria": "Descubrimiento de claves de creador",
+		"eyebrow": "Descubrimiento de claves",
+		"title": "Encuentra oportunidades activas",
+		"description": "Explora las claves de creador más populares por volumen de negociación de 24 horas y los listados más recientes en Access Layer, actualizados en vivo cada 60 segundos sin recargar la página.",
+		"poll": {
+			"refreshing": "Actualizando datos en vivo…",
+			"ready": "Los datos se actualizan cada 60 s",
+			"updatedAt": "Actualizado {{time}}"
+		},
+		"error": {
+			"title": "No se pudieron cargar las oportunidades de descubrimiento",
+			"description": "No pudimos cargar las claves de creador en tendencia ni las nuevas en este momento. Comprueba tu conexión e inténtalo de nuevo.",
+			"retry": "Reintentar"
+		},
+		"trending": {
+			"eyebrow": "Principales por volumen de 24 h",
+			"title": "Claves en tendencia",
+			"subtitle": "Las 5 principales claves por volumen de negociación de 24 h",
+			"viewAll": "Ver todas las claves en tendencia",
+			"empty": "No hay claves en tendencia en este momento."
+		},
+		"newListings": {
+			"divider": "Novedades en Access Layer",
+			"eyebrow": "Recién llegadas",
+			"title": "Nuevos listados",
+			"subtitle": "Las últimas 10 claves ordenadas por fecha de creación",
+			"viewAll": "Ver todos los nuevos listados",
+			"empty": "No hay nuevos listados disponibles en este momento.",
+			"badge": "NUEVO"
+		},
+		"card": {
+			"price": "Precio",
+			"unnamedCreator": "Creador sin nombre",
+			"keyFor": "Clave de {{name}}",
+			"viewDetails": "Ver los detalles de la clave de {{name}}",
+			"viewKey": "Ver la clave de {{name}}",
+			"listed": "Publicada el {{date}}"
+		}
+	},
+	"swap": {
+		"title": {
+			"buy": "Comprar claves",
+			"sell": "Vender claves"
+		},
+		"description": {
+			"buy": "Compra claves de creador de {{creator}}.",
+			"sell": "Vende claves de creador de {{creator}}."
+		},
+		"unitPrice": "Precio unitario:",
+		"amount": "Cantidad",
+		"amountAria": "Cantidad de la operación",
+		"max": "MÁX",
+		"holdings": "Tenencias: {{count}} claves",
+		"holdingsAria": "Tenencias actuales de la cartera: {{count}} claves",
+		"ofHoldings": "de las tenencias",
+		"estimatedTotal": "Total estimado (aproximado):",
+		"maxPrice": "Precio máximo:",
+		"minPrice": "Precio mínimo:",
+		"cancel": "Cancelar",
+		"submitting": "Enviando…",
+		"confirm": {
+			"buy": "Confirmar compra",
+			"sell": "Confirmar venta",
+			"capReached": "Límite de tenencia alcanzado",
+			"capExceeded": "Límite de tenencia superado",
+			"circuitBreaker": "Cortacircuitos activado"
+		},
+		"validation": {
+			"enterAmount": "Introduce una cantidad.",
+			"invalidNumber": "La cantidad debe ser un número válido.",
+			"positive": "La cantidad debe ser mayor que cero.",
+			"maxPerTransaction": "Máximo {{max}} claves por transacción para esta clave",
+			"capReached": "Límite de tenencia alcanzado (máximo {{cap}} claves por cartera).",
+			"capExceeded": "La compra superaría el límite de tenencia de {{cap}} claves (tienes {{holdings}}).",
+			"sellMore": "No puedes vender más de tus tenencias ({{holdings}} claves)."
+		},
+		"error": {
+			"pricePreview": "No se pudo obtener la vista previa del precio",
+			"dynamicFee": "No se pudo obtener la tasa de comisión dinámica"
+		},
+		"confirmation": {
+			"title": {
+				"buy": "Confirmar orden de compra",
+				"sell": "Confirmar orden de venta"
+			},
+			"description": "Revisa los detalles de tu orden y los límites de precio por deslizamiento antes de enviarla.",
+			"creator": "Creador",
+			"quantity": "Cantidad",
+			"key_one": "clave",
+			"key_other": "claves",
+			"unitPrice": "Precio unitario",
+			"estimatedTotal": "Total estimado",
+			"estimatedProceeds": "Ingresos estimados",
+			"slippageControls": "Controles de protección por deslizamiento",
+			"tolerance": "Tolerancia",
+			"maxPrice": "Precio máximo (max_price)",
+			"minPrice": "Precio mínimo (min_price)",
+			"revertBuy": "Tu transacción se revertirá si el coste total supera {{price}}.",
+			"revertSell": "Tu transacción se revertirá si los ingresos totales caen por debajo de {{price}}.",
+			"back": "Atrás",
+			"confirm": {
+				"buy": "Confirmar compra",
+				"sell": "Confirmar venta"
+			}
+		}
+	}
+}

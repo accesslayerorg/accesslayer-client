@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun, Monitor, Bookmark } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import WalletStatusChip from '@/components/common/WalletStatusChip';
 import NotificationBell from '@/components/common/NotificationBell';
 import GlobalSearch from '@/components/common/GlobalSearch';
+import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import { useTheme } from '@/hooks/useTheme';
 import { Link } from 'react-router';
@@ -10,14 +12,15 @@ import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 
 const navLinks = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Discover', href: '/discovery', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'About', href: '/about', external: false },
-	{ label: 'GitHub', href: 'https://github.com/accesslayerorg', external: true },
+	{ labelKey: 'nav.marketplace', href: '/marketplace', external: false },
+	{ labelKey: 'nav.discover', href: '/discovery', external: false },
+	{ labelKey: 'nav.status', href: '/status', external: false },
+	{ labelKey: 'nav.about', href: '/about', external: false },
+	{ labelKey: 'nav.github', href: 'https://github.com/accesslayerorg', external: true },
 ];
 
 export default function Header() {
+	const { t } = useTranslation();
 	const [scrolled, setScrolled] = useState(false);
 	const [batchOpen, setBatchOpen] = useState(false);
 	const profile = useProfileStore(state => state.profile);
@@ -47,7 +50,7 @@ export default function Header() {
 				<Link to="/" className="flex items-center gap-2.5 shrink-0">
 					<img
 						src="/icons/logo.svg"
-						alt="Access Layer"
+						alt={t('nav.logoAlt')}
 						className={`size-6 sm:size-5 transition-all duration-300 ${scrolled ? 'opacity-60 invert' : 'opacity-70'}`}
 					/>
 					<span className={`hidden font-mono text-[13px] uppercase tracking-[0.08em] sm:inline transition-colors duration-300 ${scrolled ? 'text-gray-700' : 'text-white/70'}`}>
@@ -68,7 +71,7 @@ export default function Header() {
 								rel="noopener noreferrer"
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{link.label}
+								{t(link.labelKey)}
 							</a>
 						) : (
 							<Link
@@ -76,17 +79,17 @@ export default function Header() {
 								to={link.href}
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{link.label}
+								{t(link.labelKey)}
 							</Link>
 						)
 					)}
 					<Link
 						to="/watchlist"
 						className={`relative inline-flex items-center gap-1.5 font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
-						aria-label={`Watchlist, ${watchlistCount} saved ${watchlistCount === 1 ? 'key' : 'keys'}`}
+						aria-label={t('nav.watchlistAria', { count: watchlistCount })}
 					>
 						<Bookmark className="size-4 text-amber-400/80" aria-hidden="true" />
-						Watchlist
+						{t('nav.watchlist')}
 						{watchlistCount > 0 && (
 							<span
 								data-testid="header-watchlist-badge"
@@ -111,13 +114,20 @@ export default function Header() {
 						onClick={() => setBatchOpen(true)}
 						className={`rounded-xl border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 ${scrolled ? '' : ''}`}
 					>
-						Batch Trade
+						{t('nav.batchTrade')}
 					</button>
 					<BatchTradePanel open={batchOpen} onOpenChange={setBatchOpen} />
+					<LanguageSwitcher
+						className={
+							scrolled
+								? 'text-gray-600 hover:bg-black/5'
+								: 'text-white/60 hover:bg-white/10'
+						}
+					/>
 				<button
 					type="button"
 					onClick={toggleTheme}
-					aria-label={`Current theme: ${theme}. Click to cycle themes.`}
+					aria-label={t('nav.themeToggleAria', { theme: t(`theme.${theme}`) })}
 					className={`rounded-md p-1.5 transition-colors duration-200 ${
 						scrolled
 							? 'text-gray-600 hover:bg-black/5 hover:text-gray-900'

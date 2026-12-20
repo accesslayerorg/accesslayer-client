@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import Change24hBadge from '@/components/common/Change24hBadge';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatCreatorHandle } from '@/utils/handleDisplay.utils';
-import { formatCreatorKeyPriceDisplay } from '@/utils/keyPriceDisplay.utils';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
 
 export interface DiscoveryKeyCardProps {
@@ -21,15 +23,19 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 	badgeLabel,
 	className,
 }) => {
+	const { t } = useTranslation();
+	const { formatKeyPrice, formatDate } = useLocaleFormat();
+
 	const displayName =
-		normalizeCreatorDisplayName(creator.title || creator.name) || 'Unnamed creator';
+		normalizeCreatorDisplayName(creator.title || creator.name) ||
+		t('discovery.card.unnamedCreator');
 	const handle = formatCreatorHandle(creator.socialHandle || creator.instructorId);
-	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
+	const priceFormatted = formatKeyPrice(resolveCreatorKeyPriceStroops(creator));
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
 		<article
-			aria-label={`Key for ${displayName}`}
+			aria-label={t('discovery.card.keyFor', { name: displayName })}
 			className={cn(
 				'group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/40 hover:bg-slate-900/90 hover:shadow-xl hover:shadow-amber-500/5',
 				className
@@ -38,9 +44,9 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 			<Link
 				to={`/creator/${creator.id}`}
 				className="absolute inset-0 z-10 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-				aria-label={`View ${displayName}'s key details`}
+				aria-label={t('discovery.card.viewDetails', { name: displayName })}
 			>
-				<span className="sr-only">View {displayName}&apos;s key</span>
+				<span className="sr-only">{t('discovery.card.viewKey', { name: displayName })}</span>
 			</Link>
 
 			{/* Top Bar: Avatar & Badges */}
@@ -101,7 +107,7 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 			{/* Bottom Bar: Price */}
 			<div className="mt-6 flex items-center justify-between border-t border-white/10 pt-3">
 				<span className="text-[0.7rem] font-semibold uppercase tracking-wider text-white/45">
-					Price
+					{t('discovery.card.price')}
 				</span>
 				<div className="flex items-center gap-1.5">
 					<img
@@ -118,6 +124,20 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 					</span>
 				</div>
 			</div>
+			{creator.createdAt && (
+				<p
+					data-testid="discovery-card-listed"
+					className="mt-2 text-right font-mono text-[0.65rem] text-white/40"
+				>
+					{t('discovery.card.listed', {
+						date: formatDate(creator.createdAt, {
+							month: 'short',
+							day: 'numeric',
+							year: 'numeric',
+						}),
+					})}
+				</p>
+			)}
 		</article>
 	);
 };

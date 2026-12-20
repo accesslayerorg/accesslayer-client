@@ -1,0 +1,141 @@
+{
+	"language": {
+		"label": "Langue",
+		"switcherAria": "Changer de langue. Langue actuelle : {{language}}",
+		"en": "English",
+		"es": "Español",
+		"fr": "Français"
+	},
+	"theme": {
+		"light": "clair",
+		"dark": "sombre",
+		"system": "système"
+	},
+	"nav": {
+		"logoAlt": "Access Layer",
+		"marketplace": "Marché",
+		"discover": "Découvrir",
+		"status": "État",
+		"about": "À propos",
+		"github": "GitHub",
+		"watchlist": "Liste de suivi",
+		"watchlistAria_one": "Liste de suivi, {{count}} clé enregistrée",
+		"watchlistAria_other": "Liste de suivi, {{count}} clés enregistrées",
+		"batchTrade": "Opération groupée",
+		"themeToggleAria": "Thème actuel : {{theme}}. Cliquez pour changer de thème.",
+		"mobileAria": "Navigation mobile",
+		"portfolio": "Portefeuille",
+		"notifications": "Notifications",
+		"notificationsUnreadAria_one": "{{label}} — {{count}} non lu",
+		"notificationsUnreadAria_other": "{{label}} — {{count}} non lus"
+	},
+	"discovery": {
+		"pageTitle": "Découvrir les clés de créateur — AccessLayer",
+		"logoAlt": "Logo Access Layer",
+		"mainAria": "Découverte des clés de créateur",
+		"eyebrow": "Découverte des clés",
+		"title": "Trouvez des opportunités actives",
+		"description": "Explorez les clés de créateur les plus populaires par volume d'échanges sur 24 heures et les annonces les plus récentes sur Access Layer, mises à jour en direct toutes les 60 secondes sans recharger la page.",
+		"poll": {
+			"refreshing": "Actualisation des données en direct…",
+			"ready": "Les données sont actualisées toutes les 60 s",
+			"updatedAt": "Mis à jour {{time}}"
+		},
+		"error": {
+			"title": "Impossible de charger les opportunités de découverte",
+			"description": "Nous n'avons pas pu charger les clés de créateur tendance ou nouvelles pour le moment. Vérifiez votre connexion et réessayez.",
+			"retry": "Réessayer"
+		},
+		"trending": {
+			"eyebrow": "Meilleures par volume sur 24 h",
+			"title": "Clés tendance",
+			"subtitle": "Les 5 meilleures clés par volume d'échanges sur 24 h",
+			"viewAll": "Voir toutes les clés tendance",
+			"empty": "Aucune clé tendance pour le moment."
+		},
+		"newListings": {
+			"divider": "Nouveautés sur Access Layer",
+			"eyebrow": "Nouveautés",
+			"title": "Nouvelles annonces",
+			"subtitle": "Les 10 dernières clés triées par date de création",
+			"viewAll": "Voir toutes les nouvelles annonces",
+			"empty": "Aucune nouvelle annonce disponible pour le moment.",
+			"badge": "NOUVEAU"
+		},
+		"card": {
+			"price": "Prix",
+			"unnamedCreator": "Créateur sans nom",
+			"keyFor": "Clé de {{name}}",
+			"viewDetails": "Voir les détails de la clé de {{name}}",
+			"viewKey": "Voir la clé de {{name}}",
+			"listed": "Publiée le {{date}}"
+		}
+	},
+	"swap": {
+		"title": {
+			"buy": "Acheter des clés",
+			"sell": "Vendre des clés"
+		},
+		"description": {
+			"buy": "Achetez des clés de créateur pour {{creator}}.",
+			"sell": "Vendez des clés de créateur pour {{creator}}."
+		},
+		"unitPrice": "Prix unitaire :",
+		"amount": "Quantité",
+		"amountAria": "Quantité de l'opération",
+		"max": "MAX",
+		"holdings": "Détentions : {{count}} clés",
+		"holdingsAria": "Détentions actuelles du portefeuille : {{count}} clés",
+		"ofHoldings": "des détentions",
+		"estimatedTotal": "Total estimé (approximatif) :",
+		"maxPrice": "Prix maximum :",
+		"minPrice": "Prix minimum :",
+		"cancel": "Annuler",
+		"submitting": "Envoi…",
+		"confirm": {
+			"buy": "Confirmer l'achat",
+			"sell": "Confirmer la vente",
+			"capReached": "Limite de détention atteinte",
+			"capExceeded": "Limite de détention dépassée",
+			"circuitBreaker": "Disjoncteur déclenché"
+		},
+		"validation": {
+			"enterAmount": "Veuillez saisir une quantité.",
+			"invalidNumber": "La quantité doit être un nombre valide.",
+			"positive": "La quantité doit être supérieure à zéro.",
+			"maxPerTransaction": "Maximum {{max}} clés par transaction pour cette clé",
+			"capReached": "Limite de détention atteinte ({{cap}} clés maximum par portefeuille).",
+			"capExceeded": "L'achat dépasserait la limite de détention de {{cap}} clés (vous en détenez {{holdings}}).",
+			"sellMore": "Vous ne pouvez pas vendre plus que vos détentions ({{holdings}} clés)."
+		},
+		"error": {
+			"pricePreview": "Impossible de récupérer l'aperçu du prix",
+			"dynamicFee": "Impossible de récupérer le taux de frais dynamique"
+		},
+		"confirmation": {
+			"title": {
+				"buy": "Confirmer l'ordre d'achat",
+				"sell": "Confirmer l'ordre de vente"
+			},
+			"description": "Veuillez vérifier les détails de votre ordre et les limites de prix de glissement avant l'envoi.",
+			"creator": "Créateur",
+			"quantity": "Quantité",
+			"key_one": "clé",
+			"key_other": "clés",
+			"unitPrice": "Prix unitaire",
+			"estimatedTotal": "Total estimé",
+			"estimatedProceeds": "Produit estimé",
+			"slippageControls": "Contrôles de protection contre le glissement",
+			"tolerance": "Tolérance",
+			"maxPrice": "Prix maximum (max_price)",
+			"minPrice": "Prix minimum (min_price)",
+			"revertBuy": "Votre transaction sera annulée si le coût total dépasse {{price}}.",
+			"revertSell": "Votre transaction sera annulée si le produit total descend sous {{price}}.",
+			"back": "Retour",
+			"confirm": {
+				"buy": "Confirmer l'achat",
+				"sell": "Confirmer la vente"
+			}
+		}
+	}
+}
