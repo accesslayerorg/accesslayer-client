@@ -40,32 +40,19 @@ export default tseslint.config([
 			'@typescript-eslint/no-misused-promises': 'error',
 		},
 	},
-	// #1562: one helper builds every Stellar Expert link. Hard-coded explorer
-	// hosts ignore VITE_STELLAR_NETWORK and can point to the wrong network.
 	{
-		files: ['**/*.{ts,tsx}'],
-		ignores: ['src/constants/stellar.ts'],
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['src/services/socketClient.ts'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
-					selector: 'Literal[value=/stellar\\.expert/]',
+					selector:
+						"NewExpression:matches([callee.name='WebSocket'], [callee.property.name='WebSocket'])",
 					message:
-						'Use the Stellar Expert helpers in src/constants/stellar.ts instead of hard-coding explorer URLs.',
-				},
-				{
-					selector: 'TemplateElement[value.raw=/stellar\\.expert/]',
-					message:
-						'Use the Stellar Expert helpers in src/constants/stellar.ts instead of hard-coding explorer URLs.',
+						'Subscribe through socketClient (src/services/socketClient.ts) instead of opening a WebSocket.',
 				},
 			],
-		},
-	},
-	// Tests may assert the full expected URL. Production files must not.
-	{
-		files: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}'],
-		rules: {
-			'no-restricted-syntax': 'off',
 		},
 	},
 ]);

@@ -7,6 +7,7 @@ import type {
 	RevenueTimeRange,
 } from '@/types/creatorRevenue';
 import type { KeyHolderEntry } from '@/services/course.service';
+import { parseTokenAmount, STROOPS_PER_TOKEN } from '@/utils/tokenAmount.utils';
 
 function toNonNegative(value: unknown): number {
 	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
@@ -319,9 +320,9 @@ export function computeDistributionPreview(
  * when the input is empty or not a finite number.
  */
 export function parseDistributionAmount(input: string): number | null {
-	const trimmed = input.trim();
-	if (trimmed === '') return null;
-	const parsed = Number(trimmed);
+	const stroops = parseTokenAmount(input);
+	if (stroops === null) return null;
+	const parsed = Number(stroops) / Number(STROOPS_PER_TOKEN);
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
