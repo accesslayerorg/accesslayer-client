@@ -464,12 +464,16 @@ export function useTradeMutation(address: string) {
 			const invalidatedKeys = [
 				queryKeys.wallet.holdings(address),
 				queryKeys.creators.all,
+				queryKeys.creators.feeTier(variables.creatorId),
 			];
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.feeTier(variables.creatorId),
 			});
 
 			if (process.env.NODE_ENV !== 'test') {
