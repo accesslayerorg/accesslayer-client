@@ -38,8 +38,7 @@
 		"description": "Explorez les clés de créateur les plus populaires par volume d'échanges sur 24 heures et les annonces les plus récentes sur Access Layer, mises à jour en direct toutes les 60 secondes sans recharger la page.",
 		"poll": {
 			"refreshing": "Actualisation des données en direct…",
-			"ready": "Les données sont actualisées toutes les 60 s",
-			"updatedAt": "Mis à jour {{time}}"
+			"ready": "Les données sont actualisées toutes les 60 s"
 		},
 		"error": {
 			"title": "Impossible de charger les opportunités de découverte",

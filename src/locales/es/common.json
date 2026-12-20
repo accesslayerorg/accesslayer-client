@@ -38,8 +38,7 @@
 		"description": "Explora las claves de creador más populares por volumen de negociación de 24 horas y los listados más recientes en Access Layer, actualizados en vivo cada 60 segundos sin recargar la página.",
 		"poll": {
 			"refreshing": "Actualizando datos en vivo…",
-			"ready": "Los datos se actualizan cada 60 s",
-			"updatedAt": "Actualizado {{time}}"
+			"ready": "Los datos se actualizan cada 60 s"
 		},
 		"error": {
 			"title": "No se pudieron cargar las oportunidades de descubrimiento",

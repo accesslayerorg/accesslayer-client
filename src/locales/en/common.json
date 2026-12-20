@@ -38,8 +38,7 @@
 		"description": "Explore top creator keys trending by 24-hour trading volume and the freshest listings on Access Layer, updated live every 60 seconds without page reloads.",
 		"poll": {
 			"refreshing": "Refreshing live data…",
-			"ready": "Data refreshes every 60s",
-			"updatedAt": "Updated {{time}}"
+			"ready": "Data refreshes every 60s"
 		},
 		"error": {
 			"title": "Couldn't load discovery opportunities",

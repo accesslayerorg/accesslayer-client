@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, RefreshCw, Flame, Sparkles } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyDiscovery } from '@/hooks/useKeyDiscovery';
-import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import DiscoveryKeyCard from '@/components/common/DiscoveryKeyCard';
 import { DiscoveryCardGridSkeleton } from '@/components/common/DiscoveryKeyCardSkeleton';
 import EmptyState from '@/components/common/EmptyState';
@@ -24,7 +22,6 @@ import SectionDivider from '@/components/common/SectionDivider';
  */
 export default function DiscoveryPage() {
 	const { t } = useTranslation();
-	const { formatDate } = useLocaleFormat();
 	useNavigationTiming('discovery');
 	useDocumentTitle(t('discovery.pageTitle'));
 
@@ -36,14 +33,6 @@ export default function DiscoveryPage() {
 		error,
 		refetch,
 	} = useKeyDiscovery({ pollIntervalMs: 60_000 });
-
-	const [lastUpdated, setLastUpdated] = useState(() => new Date());
-
-	useEffect(() => {
-		if (!isRefreshing) {
-			setLastUpdated(new Date());
-		}
-	}, [isRefreshing]);
 
 	const hasError = Boolean(error && trendingKeys.length === 0 && newListings.length === 0);
 
@@ -95,17 +84,6 @@ export default function DiscoveryPage() {
 							{isRefreshing ? t('discovery.poll.refreshing') : t('discovery.poll.ready')}
 						</span>
 					</div>
-					<p
-						data-testid="discovery-updated-at"
-						className="mt-2 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-white/40"
-					>
-						{t('discovery.poll.updatedAt', {
-							time: formatDate(lastUpdated, {
-								hour: '2-digit',
-								minute: '2-digit',
-							}),
-						})}
-					</p>
 				</MarketplaceSection>
 
 				<main id="discovery-main" aria-label={t('discovery.mainAria')}>
