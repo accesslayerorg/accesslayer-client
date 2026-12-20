@@ -64,6 +64,8 @@ export interface TelemetryEnvelope {
 	sessionId: string;
 	walletAddress: string | null;
 	buildId: string;
+	buildVersion: string;
+	buildCommit: string;
 	timestamp: number;
 	sequence: number;
 }
@@ -91,4 +93,11 @@ export interface TelemetryBatch {
 export type WorkerInMessage =
 	| { kind: 'TRACK'; event: EnvelopedEvent }
 	| { kind: 'FLUSH_AND_BEACON' }
-	| { kind: 'SET_CONTEXT'; sessionId: string; walletAddress: string | null; buildId: string };
+	| {
+			kind: 'SET_CONTEXT';
+			sessionId: string;
+			walletAddress: string | null;
+			buildId: string;
+			buildVersion: string;
+			buildCommit: string;
+	  };
