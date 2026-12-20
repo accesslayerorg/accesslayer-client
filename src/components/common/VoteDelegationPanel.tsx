@@ -101,7 +101,9 @@ export default function VoteDelegationPanel({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleRevokeDelegation}
+              onClick={() => {
+                void handleRevokeDelegation();
+              }}
               disabled={isLoading}
               className="mt-2"
             >
@@ -116,7 +118,12 @@ export default function VoteDelegationPanel({
             {currentDelegate ? 'Change Delegate' : 'Delegate Voting Power'}
           </Button>
         ) : (
-          <form onSubmit={handleSubmit(handleDelegateVotes)} className="space-y-4">
+          <form
+            onSubmit={event => {
+              void handleSubmit(handleDelegateVotes)(event);
+            }}
+            className="space-y-4"
+          >
             <div>
               <Label htmlFor="delegateAddress">Delegate Address</Label>
               <Input

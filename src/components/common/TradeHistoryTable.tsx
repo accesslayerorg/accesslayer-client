@@ -11,6 +11,8 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import { env } from '@/utils/env.utils';
+import { socketClient } from '@/services/socketClient';
+import { logger } from '@/utils/logger';
 import { VirtualList } from '@/components/common/VirtualList';
 
 const COPY_TOOLTIP_RESET_MS = 2_000;
@@ -157,8 +159,9 @@ function TradeHashActions({
 			await copyTextToClipboard(transactionHash);
 			setCopied(true);
 			window.setTimeout(() => setCopied(false), COPY_TOOLTIP_RESET_MS);
-		} catch {
+		} catch (error) {
 			setCopied(false);
+			logger.error('Failed to copy transaction hash', { error });
 		}
 	};
 
@@ -166,7 +169,9 @@ function TradeHashActions({
 		<div className="relative flex items-center gap-1">
 			<button
 				type="button"
-				onClick={handleCopy}
+				onClick={() => {
+					void handleCopy();
+				}}
 				aria-label={copied ? 'Transaction hash copied' : 'Copy transaction hash'}
 				data-testid="trade-row-copy-hash"
 				className="relative inline-flex size-7 items-center justify-center rounded-md bg-white/5 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
@@ -309,14 +314,7 @@ function LiveActivityFeed({ wsUrl, keyId }: { wsUrl: string; keyId?: string }) {
 	pausedRef.current = paused;
 
 	useEffect(() => {
-		const ws = new WebSocket(wsUrl);
-		ws.onmessage = event => {
-			let payload: unknown;
-			try {
-				payload = JSON.parse(String(event.data));
-			} catch {
-				return;
-			}
+		const handleMessage = (payload: unknown) => {
 			const trade = parseLiveSwap(payload);
 			if (!trade) return;
 			if (keyId && (payload as Record<string, unknown>).keyId !== keyId) return;
@@ -329,7 +327,7 @@ function LiveActivityFeed({ wsUrl, keyId }: { wsUrl: string; keyId?: string }) {
 			}
 			setEntries(prev => mergeLiveEntry(prev, trade));
 		};
-		return () => ws.close();
+		return socketClient.subscribe(wsUrl, { onMessage: handleMessage });
 	}, [wsUrl, keyId]);
 
 	// Events received while paused are queued and merged on resume.

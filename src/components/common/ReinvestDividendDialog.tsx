@@ -15,6 +15,8 @@ import {
 	estimateReinvest,
 	type ReinvestEstimate,
 } from '@/utils/reinvestDividend.utils';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface ReinvestDividendDialogProps {
 	open: boolean;
@@ -65,7 +67,11 @@ const ReinvestDividendDialog: React.FC<ReinvestDividendDialogProps> = ({
 
 	const handleConfirm = async () => {
 		if (confirmDisabled) return;
-		await onConfirm();
+		try {
+			await onConfirm();
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
 	};
 
 	return (
@@ -142,7 +148,9 @@ const ReinvestDividendDialog: React.FC<ReinvestDividendDialogProps> = ({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleConfirm}
+						onClick={() => {
+							void handleConfirm();
+						}}
 						disabled={confirmDisabled}
 						aria-busy={isSubmitting || undefined}
 						data-testid="reinvest-dialog-confirm"

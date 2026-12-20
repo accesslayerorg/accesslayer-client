@@ -9,7 +9,7 @@ import { useTopUpPerformanceBondMutation } from '@/hooks/useCreatorContractActio
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
 import { ProfileTabPillGroup } from '@/components/common/ProfileTabPill';
 import CreatorMetadataForm from '@/components/common/CreatorMetadataForm';
-import AuctionSetupPanel from '@/components/common/AuctionSetupPanel';
+import AuctionSetupPanel from '@/components/auction/AuctionSetupPanel';
 import LaunchPenaltyPanel from '@/components/common/LaunchPenaltyPanel';
 import MaxBuyQuantityPanel from '@/components/common/MaxBuyQuantityPanel';
 import QuorumSettingsPanel from '@/components/common/QuorumSettingsPanel';
@@ -19,7 +19,7 @@ import BuyCooldownPanel from '@/components/common/BuyCooldownPanel';
 import DeprecateKeyPanel from '@/components/common/DeprecateKeyPanel';
 import VestingSchedulePanel from '@/components/common/VestingSchedulePanel';
 import CurveMigrationPanel from '@/components/common/CurveMigrationPanel';
-import WhitelistManagementPanel from '@/components/common/WhitelistManagementPanel';
+import WhitelistManagementPanel from '@/components/admin/WhitelistManagementPanel';
 import { AlertTriangle } from 'lucide-react';
 import {
 	useCancelAuctionMutation,
@@ -57,6 +57,8 @@ import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
@@ -236,6 +238,11 @@ export default function CreatorDashboardPage() {
 						Manage your key profile and auction configuration.
 					</p>
 
+					<DemoDataBanner
+						feature={['creator-key-settings', 'performance-bonds']}
+						className="mt-4"
+					/>
+
 					<div className="mt-4 flex flex-wrap items-center gap-4">
 						<Link
 							to={`/creator/${id}/bundles`}
@@ -366,6 +373,10 @@ export default function CreatorDashboardPage() {
 								onTopUp={async amountXlm => {
 									await topUpPerformanceBond.mutateAsync(amountXlm);
 								}}
+								topUpUnavailableReason={
+									getSimulatedActionState('performance-bonds')
+										.blockedReason
+								}
 							/>
 						)}
 

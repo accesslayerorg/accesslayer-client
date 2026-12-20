@@ -46,25 +46,6 @@ vi.mock('@/components/common/CreatorCard', async () => {
     };
 });
 
-vi.mock('framer-motion', async () => {
-    const React = await import('react');
-    type MotionDivProps = { layout?: boolean; transition?: unknown; children?: React.ReactNode };
-    return {
-        AnimatePresence: ({ children }: { children: React.ReactNode }) =>
-            React.createElement(React.Fragment, null, children),
-        LayoutGroup: ({ children }: { children: React.ReactNode }) =>
-            React.createElement(React.Fragment, null, children),
-        motion: {
-            div: ({ layout, transition, children, ...props }: MotionDivProps) => {
-                void layout; void transition;
-                return React.createElement('div', props, children);
-            },
-            h1: (props: Record<string, unknown>) => React.createElement('h1', props),
-            button: (props: Record<string, unknown>) => React.createElement('button', props),
-        },
-    };
-});
-
 const mockMatchMedia = () => {
     Object.defineProperty(window, 'matchMedia', {
         writable: true,

@@ -47,6 +47,7 @@ import {
 import { computeStakingPortfolioValueStroops } from '@/utils/stakingPositions.utils';
 import { cn } from '@/lib/utils';
 import VestingPositionsSection from '@/components/common/VestingPositionsSection';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const TABS = [
 	{ label: 'Holdings', value: 'holdings', icon: <BarChart2 /> },
@@ -303,6 +304,8 @@ export default function ProfilePage() {
 					)}
 				</div>
 
+				<DemoDataBanner feature="profile-sample-data" />
+
 				<PortfolioSummaryHeader
 					heldValueStroops={portfolioValue.totalStroops}
 					stakedValueStroops={stakedValueStroops}
@@ -311,7 +314,9 @@ export default function ProfilePage() {
 					pnl={pnlSummary}
 					isPriceLoading={isPriceLoading}
 					isOwnProfile={isOwnProfile}
-					onShareProfile={handleShareProfile}
+					onShareProfile={() => {
+						void handleShareProfile();
+					}}
 					isShareCopied={isShareCopied}
 				/>
 

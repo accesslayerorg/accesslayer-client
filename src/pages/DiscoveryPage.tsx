@@ -29,7 +29,7 @@ import MarketplaceSection from '@/components/common/MarketplaceSection';
 import SectionDivider from '@/components/common/SectionDivider';
 import SpotlightBanner from '@/components/marketplace/SpotlightBanner';
 import CampaignsSection from '@/components/marketplace/CampaignsSection';
-import BundleDiscoverySection from '@/components/common/BundleDiscoverySection';
+import BundleDiscoverySection from '@/components/bundle/BundleDiscoverySection';
 import { Button } from '@/components/ui/button';
 import { useBatchTradeStore, selectBatchItemCount } from '@/hooks/useBatchTradeStore';
 

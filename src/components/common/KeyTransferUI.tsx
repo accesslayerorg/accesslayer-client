@@ -242,7 +242,9 @@ export default function KeyTransferUI({
 
 						{canAcceptTransfer && (
 							<Button
-								onClick={handleAcceptTransfer}
+								onClick={() => {
+						void handleAcceptTransfer();
+					}}
 								disabled={isLoading}
 								className="w-full"
 							>
@@ -256,7 +258,9 @@ export default function KeyTransferUI({
 						{!canAcceptTransfer && (
 							<Button
 								variant="outline"
-								onClick={handleCancelTransfer}
+								onClick={() => {
+						void handleCancelTransfer();
+					}}
 								disabled={isLoading}
 								className="w-full"
 							>
@@ -321,7 +325,9 @@ export default function KeyTransferUI({
 							</Button>
 						) : (
 							<form
-								onSubmit={handleSubmit(handleInitiateTransfer)}
+								onSubmit={event => {
+						void handleSubmit(handleInitiateTransfer)(event);
+					}}
 								className="space-y-4"
 							>
 								<Alert>

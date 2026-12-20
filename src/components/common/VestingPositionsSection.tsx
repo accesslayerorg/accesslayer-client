@@ -13,6 +13,8 @@ import showToast from '@/utils/toast.util';
 import { courseService } from '@/services/course.service';
 import { queryKeys } from '@/lib/queryKeys';
 import { useWalletVestingPositions } from '@/hooks/useWalletVestingPositions';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface VestingPositionsSectionProps {
 	/** Wallet whose vesting positions are listed (profile wallet). */
@@ -45,6 +47,7 @@ export const VestingPositionsSection: React.FC<
 	const queryClient = useQueryClient();
 	const [isArchiveOpen, setIsArchiveOpen] = useState(false);
 
+	const simulatedClaim = getSimulatedActionState('vesting-claims');
 	const claimMutation = useMutation({
 		mutationKey: ['contract', 'claim_vested_tokens', 'portfolio'],
 		mutationFn: async (variables: { keyId: string; amountXlm: number }) => {
@@ -106,6 +109,7 @@ export const VestingPositionsSection: React.FC<
 
 	return (
 		<div className={className} data-testid="vesting-positions-section">
+			<DemoDataBanner feature="vesting-claims" className="mb-4" />
 			{isError && (
 				<div
 					role="alert"
@@ -171,6 +175,7 @@ export const VestingPositionsSection: React.FC<
 										amountXlm: position.schedule.claimableAmount,
 									})
 								}
+								claimUnavailableReason={simulatedClaim.blockedReason}
 							/>
 						))}
 					</div>

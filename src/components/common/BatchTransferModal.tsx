@@ -21,6 +21,8 @@ import {
 import { useBatchTransferMutation } from '@/hooks/useWallet';
 import { useRoyaltyEnforcement } from '@/hooks/useKeyConfig';
 import AddressInput from '@/components/common/AddressInput';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface BatchTransferModalProps {
 	open: boolean;
@@ -205,8 +207,12 @@ export default function BatchTransferModal({
 	};
 
 	const hasRestrictedRecipients = restrictedRowIds.size > 0;
+	const simulatedTransfer = getSimulatedActionState('key-transfers');
 	const canSubmit =
-		validation.isValid && !isSubmitting && !hasRestrictedRecipients;
+		validation.isValid &&
+		!isSubmitting &&
+		!hasRestrictedRecipients &&
+		!simulatedTransfer.isBlocked;
 	const isAtMaxRows = rows.length >= MAX_BATCH_TRANSFER_RECIPIENTS;
 
 	return (
@@ -242,6 +248,8 @@ export default function BatchTransferModal({
 				</DialogHeader>
 
 				<div className="space-y-4 py-2">
+					<DemoDataBanner feature="key-transfers" />
+
 					{/* Enforcement notice */}
 					{enforcementActive && (
 						<div
@@ -449,8 +457,11 @@ export default function BatchTransferModal({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleSubmit}
+						onClick={() => {
+							void handleSubmit();
+						}}
 						disabled={!canSubmit}
+						title={simulatedTransfer.blockedReason ?? undefined}
 						className="rounded-xl bg-amber-500 text-slate-900 hover:bg-amber-400 disabled:opacity-40"
 						data-testid="batch-transfer-submit"
 					>

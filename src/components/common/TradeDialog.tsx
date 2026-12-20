@@ -84,6 +84,10 @@ import { useAllowanceStore, selectNeedsApproval } from '@/hooks/useAllowanceStor
 import { useShallow } from 'zustand/react/shallow';
 import { useHoldingCapStore, isAtHoldingCap, remainingCapacity } from '@/hooks/useHoldingCapStore';
 import type { PermitAllowanceConfig } from '@/types/permit';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export type TradeSide = 'buy' | 'sell' | 'stake' | 'transfer';
 
@@ -103,6 +107,17 @@ function mergeFeeRates(
 		creatorRoyaltyBps: incoming.creatorRoyaltyBps ?? base.creatorRoyaltyBps,
 	};
 }
+
+/**
+ * Registry entry (#1559) for the contract flow behind each trade side. While
+ * it is simulated, confirming stays disabled outside demo mode.
+ */
+const TRADE_SIDE_DEMO_FEATURE: Record<TradeSide, string> = {
+	buy: 'key-trading',
+	sell: 'key-trading',
+	stake: 'key-staking',
+	transfer: 'key-transfers',
+};
 
 export interface TradeDialogProps {
 	open: boolean;
@@ -302,10 +317,11 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			pricePreviewFailureLogged.current = false;
 		}
 		if (open && side === 'stake' && activeAddress) {
-			checkAllowance(activeAddress);
+			// Store actions catch their own failures and expose status/error.
+			void checkAllowance(activeAddress);
 		}
 		if (open && side === 'buy' && creatorId && activeAddress) {
-			fetchCap(creatorId, activeAddress);
+			void fetchCap(creatorId, activeAddress);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [open, side, activeAddress, creatorId, initialAmount]);
@@ -516,7 +532,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	const isAllowanceChecking =
 		side === 'stake' && allowanceStatus === 'checking';
 	const requiresAllowanceApproval = side === 'stake' && needsApproval;
+	const simulatedTrade = getSimulatedActionState(TRADE_SIDE_DEMO_FEATURE[side]);
+	// Stub-backed reads shown in this dialog, listed alongside the action.
+	const demoFeatures = [
+		TRADE_SIDE_DEMO_FEATURE[side],
+		'contract-pause-status',
+		...(side === 'buy' ? ['holding-caps'] : []),
+	];
+
 	const confirmDisabled =
+		simulatedTrade.isBlocked ||
 		!amountValid ||
 		isSubmitting ||
 		isApproving ||
@@ -695,31 +720,33 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			setPreviewError(null);
 			return;
 		}
-		const timeoutId = window.setTimeout(async () => {
-			if (previewAbortControllerRef.current)
-				previewAbortControllerRef.current.abort();
-			setPreviewLoading(true);
-			setPreviewError(null);
-			try {
-				const preview = await fetchPricePreview({
-					quantity: parsedAmount,
-					keyPriceStroops,
-					currentSupply: currentSupply ?? 0,
-					protocolFeeBps,
-					creatorFeeBps,
-				});
-				setPricePreview(preview);
-			} catch (error) {
-				if (error instanceof Error && error.name === 'AbortError') return;
-				setPreviewError(
-					error instanceof Error
-						? error.message
-						: 'Failed to fetch price preview'
-				);
-				setPricePreview(null);
-			} finally {
-				setPreviewLoading(false);
-			}
+		const timeoutId = window.setTimeout(() => {
+			void (async () => {
+				if (previewAbortControllerRef.current)
+					previewAbortControllerRef.current.abort();
+				setPreviewLoading(true);
+				setPreviewError(null);
+				try {
+					const preview = await fetchPricePreview({
+						quantity: parsedAmount,
+						keyPriceStroops,
+						currentSupply: currentSupply ?? 0,
+						protocolFeeBps,
+						creatorFeeBps,
+					});
+					setPricePreview(preview);
+				} catch (error) {
+					if (error instanceof Error && error.name === 'AbortError') return;
+					setPreviewError(
+						error instanceof Error
+							? error.message
+							: 'Failed to fetch price preview'
+					);
+					setPricePreview(null);
+				} finally {
+					setPreviewLoading(false);
+				}
+			})();
 		}, 200);
 		return () => clearTimeout(timeoutId);
 	}, [
@@ -775,9 +802,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			setConfirmationOpen(true);
 			return;
 		}
-		await onConfirm(parsedAmount, pricePreview, slippageBounds);
-		if (side === 'buy' && creatorId)
-			incrementHolding(creatorId, parsedAmount);
+		try {
+			await onConfirm(parsedAmount, pricePreview, slippageBounds);
+			if (side === 'buy' && creatorId)
+				incrementHolding(creatorId, parsedAmount);
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
 	};
 
 	const isMobile = useIsMobile();
@@ -923,6 +954,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const bodyContent = (
 		<>
+			<DemoDataBanner feature={demoFeatures} className="mb-1" />
+
 			{/* Key frozen alert (#1121) */}
 			{keyFreeze && (
 				<div
@@ -1233,7 +1266,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					permitConfig={permitConfig}
 					isApproving={isApproving}
 					errorMessage={approvalError}
-					onApprove={() => activeAddress && submitApproval(activeAddress)}
+					onApprove={() => {
+						if (activeAddress) void submitApproval(activeAddress);
+					}}
 					onPermitTransferComplete={result => {
 						permitConfig?.onTransferComplete?.(result);
 						onOpenChange(false);
@@ -1256,20 +1291,28 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				Cancel
 			</Button>
 			<UnavailableAction
-				disabled={frozen || paused || (side === 'sell' && isFloorActive)}
+				disabled={
+					simulatedTrade.isBlocked ||
+					frozen ||
+					paused ||
+					(side === 'sell' && isFloorActive)
+				}
 				reason={
-					keyFreeze
+					simulatedTrade.blockedReason ??
+					(keyFreeze
 						? keyFreeze.reason
 						: globalPaused
 							? 'Platform Paused'
 							: side === 'sell' && isFloorActive
 								? 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.'
-								: 'Trading is currently paused'
+								: 'Trading is currently paused')
 				}
 			>
 				<Button
 					type="button"
-					onClick={handleConfirm}
+					onClick={() => {
+						void handleConfirm();
+					}}
 					disabled={
 						confirmDisabled ||
 						(side === 'buy' &&

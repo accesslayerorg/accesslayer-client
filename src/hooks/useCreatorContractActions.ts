@@ -4,6 +4,7 @@ import { cacheManager } from '@/utils/cache.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { decodeContractError } from '@/lib/contractErrors';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
 import { curveMigrationCacheKey } from '@/services/curveMigration.service';
 import { buildCurveMigrationExecuteCall } from '@/utils/curveMigration.utils';
 import type { CreatorMetadataChange } from '@/utils/creatorMetadata.utils';
@@ -35,7 +36,8 @@ const SIGN_LATENCY_MS = 1200;
  */
 export async function submitCreatorContractCall(fn: string, args: unknown) {
 	// In production this signs and submits `fn` with `args` via the wallet.
-	void fn;
+	// Simulated calls that move funds only run in demo mode (#1559).
+	assertSimulatedCallAllowed(fn);
 	void args;
 	await new Promise<void>(resolve =>
 		window.setTimeout(resolve, SIGN_LATENCY_MS)
@@ -72,10 +74,10 @@ export function useUpdateMetadataMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.onChainMetadata(creatorId),
 			});
 			showToast.success('Profile metadata updated');
@@ -94,7 +96,7 @@ export function useConfigureAuctionMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Auction configured');
@@ -112,7 +114,7 @@ export function useCancelAuctionMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Auction cancelled');
@@ -137,10 +139,10 @@ export function usePlaceAuctionBidMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.auctionBids(creatorId),
 			});
 			showToast.success('Bid placed');
@@ -170,7 +172,7 @@ export function useCommitLaunchOrderMutation(keyId: string) {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(keyId),
 			});
 			showToast.success('Launch order committed');
@@ -189,7 +191,7 @@ export function useRevealLaunchOrderMutation(keyId: string) {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(keyId),
 			});
 			showToast.success('Launch order revealed');
@@ -217,12 +219,46 @@ export function usePlaceSpotlightBidMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.spotlightAuction(creatorId),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.spotlightBids(creatorId),
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBidHistory(creatorId),
+			});
+		},
+	});
+}
+
+export interface CancelSpotlightBidInput {
+	bidId: string;
+	slotId: string;
+}
+
+/** Cancels the wallet's active spotlight bid (#1584). */
+export function useCancelSpotlightBidMutation(creatorId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'cancel_spotlight_bid', creatorId],
+		mutationFn: ({ bidId, slotId }: CancelSpotlightBidInput) =>
+			submitContractCall('cancel_spotlight_bid', { creatorId, bidId, slotId }),
+		onError: error => {
+			handleContractError(error);
+		},
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightAuction(creatorId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBids(creatorId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBidHistory(creatorId),
+			});
+			showToast.success('Spotlight bid cancelled');
 		},
 	});
 }
@@ -256,7 +292,7 @@ export function usePostAnnouncementMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.announcements(creatorId),
 			});
 			showToast.success('Announcement published');
@@ -275,7 +311,7 @@ export function useSetLaunchPenaltyMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Launch penalty updated');
@@ -297,7 +333,7 @@ export function useSetMaxBuyQuantityMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Max buy quantity updated');
@@ -319,7 +355,7 @@ export function useSetBuyCooldownMutation(creatorId: string) {
 			// Drop the 30s course cache entry so the refetch below returns the
 			// freshly committed cooldown and the panel reflects it immediately.
 			cacheManager.invalidate(`course_${creatorId}`);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Buy cooldown updated');
@@ -341,7 +377,7 @@ export function useSetQuorumBpsMutation(creatorId: string) {
 			// Drop the 30s course cache entry so the refetch below returns the
 			// freshly committed quorum and the slider reflects it immediately.
 			cacheManager.invalidate(`course_${creatorId}`);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Quorum threshold updated');
@@ -363,7 +399,7 @@ export function useConfigureGraduatedCurveMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Graduated curve configured');
@@ -393,7 +429,7 @@ export function useDeprecateKeyMutation(creatorId: string) {
 				(old: Record<string, unknown> | undefined) =>
 					old ? { ...old, deprecated: true } : old
 			);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Key deprecated successfully');
@@ -426,7 +462,7 @@ export function useExecuteCurveMigrationMutation(creatorId: string) {
 			// Drop both cache layers so the refetch returns the migration in
 			// its executed state with the params it actually applied.
 			cacheManager.invalidate(curveMigrationCacheKey(creatorId));
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.curveMigrations(creatorId),
 			});
 			showToast.success('Curve migration executed');
@@ -459,7 +495,7 @@ export function useClaimVestedTokensMutation(
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({
+			void void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.vesting(creatorId),
 			});
 			showToast.success('Vested tokens claimed');
@@ -485,10 +521,10 @@ export function useTopUpPerformanceBondMutation(creatorId: string) {
 			handleContractError(error);
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({
+			void void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.performanceBond(creatorId),
 			});
-			void queryClient.invalidateQueries({
+			void void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(creatorId),
 			});
 			showToast.success('Performance bond topped up');

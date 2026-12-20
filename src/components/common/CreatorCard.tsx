@@ -132,6 +132,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	const { isMismatch: isNetworkMismatch, expectedChainName } =
 		useNetworkMismatch();
 	const isPaused = useContractPausedStore(selectIsPaused);
+	// Quick buy is simulated until trading is connected (#1559).
+	const quickBuy = getSimulatedActionState('key-trading');
 	const [transactionState, setTransactionState] = useState<
 		'idle' | 'submitting' | 'failed' | 'success'
 	>('idle');
@@ -243,6 +245,11 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	};
 
 	const handleBuy = useCallback(() => {
+		if (quickBuy.isBlocked) {
+			toast.error(quickBuy.blockedReason ?? 'Trading is not available yet');
+			return;
+		}
+
 		if (isPaused) {
 			toast.error('Trading is suspended: contract is paused');
 			return;
@@ -275,6 +282,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 		// Implementation for contract interaction would go here
 		runPurchaseAttempt();
 	}, [
+		quickBuy.isBlocked,
+		quickBuy.blockedReason,
 		isPaused,
 		creator,
 		isConnected,
@@ -372,14 +381,18 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator className="bg-white/10" />
 						<DropdownMenuItem
-							onSelect={handleCopyLink}
+															onSelect={() => {
+									void handleCopyLink();
+								}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Copy className="size-3.5" aria-hidden="true" />
 							Copy profile link
 						</DropdownMenuItem>
 						<DropdownMenuItem
-							onSelect={handleShare}
+							onSelect={() => {
+								void handleShare();
+							}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Share2 className="size-3.5" aria-hidden="true" />
@@ -726,7 +739,12 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						size="sm"
 						isPending={transactionState === 'submitting'}
 						pendingText="Processing..."
-						disabled={isNetworkMismatch || isKeyDeprecated(creator)}
+						disabled={
+							isNetworkMismatch ||
+							isKeyDeprecated(creator) ||
+							quickBuy.isBlocked
+						}
+						title={quickBuy.blockedReason ?? undefined}
 						className={cn(
 							'rounded-xl font-bold',
 							!isConnected && 'border-white/10  hover:bg-white/5'
@@ -761,10 +779,14 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 					isPending={transactionState === 'submitting'}
 					pendingText="Processing..."
 					disabled={
-						isNetworkMismatch || isPaused || isKeyDeprecated(creator)
+						isNetworkMismatch ||
+						isPaused ||
+						isKeyDeprecated(creator) ||
+						quickBuy.isBlocked
 					}
 					title={
-						isPaused ? 'Trading suspended: contract is paused' : undefined
+						quickBuy.blockedReason ??
+						(isPaused ? 'Trading suspended: contract is paused' : undefined)
 					}
 					className={cn(
 						'rounded-xl font-bold',

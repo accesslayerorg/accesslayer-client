@@ -14,22 +14,34 @@ jobs:
          - name: Checkout
            uses: actions/checkout@v4
 
+         - name: Setup Node.js
+           uses: actions/setup-node@v4
+           with:
+              node-version-file: .nvmrc
+
          - name: Setup pnpm
            run: |
               corepack enable
               corepack prepare pnpm@10.6.5 --activate
-
-         - name: Setup Node.js
-           uses: actions/setup-node@v4
-           with:
-              node-version: 20
-              cache: pnpm
 
          - name: Install dependencies
            run: pnpm install --frozen-lockfile
 
          - name: Enforce pnpm lockfile only
            run: sh ./scripts/check-no-package-lock.sh
+
+         - name: Test
+           run: |
+              pnpm test \
+                src/hooks/__tests__/useStakingVault.test.tsx \
+                src/hooks/__tests__/useAtomicSwap.test.tsx \
+                src/hooks/__tests__/useTips.test.tsx \
+                src/hooks/__tests__/useVaultPosition.test.tsx \
+                src/hooks/__tests__/useKeyRentals.test.tsx \
+                src/hooks/__tests__/useRebalance.test.tsx \
+                src/hooks/__tests__/useDcaPlans.test.tsx \
+                src/hooks/__tests__/useAutoInvest.test.tsx \
+                src/test/__tests__/renderWithProviders.test.tsx
 
          - name: Lint
            run: pnpm lint

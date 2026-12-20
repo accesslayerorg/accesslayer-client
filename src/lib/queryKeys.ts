@@ -56,6 +56,8 @@ export const queryKeys = {
 			['creators', creatorId, 'spotlight-auction'] as const,
 		spotlightBids: (creatorId: string) =>
 			['creators', creatorId, 'spotlight-bids'] as const,
+		spotlightBidHistory: (creatorId: string) =>
+			['creators', creatorId, 'spotlight-bid-history'] as const,
 		announcements: (creatorId: string) =>
 			['creators', creatorId, 'announcements'] as const,
 		scheduledAnnouncements: (keyId: string) =>

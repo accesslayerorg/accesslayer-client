@@ -40,7 +40,7 @@ function DebouncedSearchHarness({ delay = 300 }: { delay?: number }) {
 		const params = debouncedQuery.trim()
 			? { search: debouncedQuery.trim() }
 			: undefined;
-		courseService.getCourses(params);
+		void courseService.getCourses(params);
 	}, [debouncedQuery]);
 
 	return (

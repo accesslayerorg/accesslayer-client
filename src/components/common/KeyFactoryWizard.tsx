@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2, Loader2, Rocket } from 'lucide-react';
-import WhitelistUploadInput from '@/components/common/WhitelistUploadInput';
+import WhitelistUploadInput from '@/components/admin/WhitelistUploadInput';
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import { truncateTxHash } from '@/constants/stellar';
 import { Button } from '@/components/ui/button';
@@ -132,7 +132,9 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 				<Button
 					type="button"
 					className="mt-4 rounded-xl"
-					onClick={() => navigate(`/creators/${deployedKeyId}`)}
+					onClick={() => {
+						void navigate(`/creators/${deployedKeyId}`);
+					}}
 					data-testid="key-factory-view-key"
 				>
 					View key
@@ -554,4 +556,3 @@ export const KeyFactoryWizard: React.FC<KeyFactoryWizardProps> = ({
 };
 
 export default KeyFactoryWizard;
-	

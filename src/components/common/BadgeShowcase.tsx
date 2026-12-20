@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { SoulboundBadge } from '@/types/badge.types';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 interface BadgeShowcaseProps {
 	wallet: string;
@@ -121,6 +122,7 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 								Non-transferable
 							</span>
 						</Tooltip>
+						<DemoDataBadge feature="wallet-badges" />
 					</div>
 					<p className="mt-1 text-xs text-white/60">
 						Non-transferable credentials and verifiable achievements issued to this wallet.
@@ -323,7 +325,12 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 							</DialogDescription>
 						</DialogHeader>
 
-						<form onSubmit={handleRevokeSubmit} className="space-y-4 pt-2">
+						<form
+							onSubmit={e => {
+								void handleRevokeSubmit(e);
+							}}
+							className="space-y-4 pt-2"
+						>
 							{revokeError && (
 								<div
 									data-testid="revoke-badge-error"
@@ -405,7 +412,9 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 								type="button"
 								data-testid="confirm-renounce-btn"
 								disabled={isRenouncing}
-								onClick={handleRenounceConfirm}
+								onClick={() => {
+									void handleRenounceConfirm();
+								}}
 								className="bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
 							>
 								{isRenouncing ? 'Renouncing...' : 'Yes, Renounce Badge'}

@@ -21,4 +21,23 @@ export const logger = {
 		if (isTestEnv) return;
 		console.debug('[debug]', message, fields ?? {});
 	},
+
+	/**
+	 * Emit a structured warning-level log. No-op in the test environment.
+	 * Use for recoverable failures such as a failed background poll.
+	 */
+	warn(message: string, fields?: LogFields): void {
+		if (isTestEnv) return;
+		console.warn('[warn]', message, fields ?? {});
+	},
+
+	/**
+	 * Emit a structured error-level log. No-op in the test environment.
+	 * Use when a rejected promise was caught and the user already has feedback,
+	 * or when no user-facing surface exists for the failure.
+	 */
+	error(message: string, fields?: LogFields): void {
+		if (isTestEnv) return;
+		console.error('[error]', message, fields ?? {});
+	},
 };

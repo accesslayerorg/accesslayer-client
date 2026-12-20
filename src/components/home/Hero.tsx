@@ -26,7 +26,7 @@ export default function Hero() {
 		e.preventDefault();
 		const trimmed = query.trim();
 		if (!trimmed) return;
-		navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+		void navigate(`/search?q=${encodeURIComponent(trimmed)}`);
 	}
 
 	return (

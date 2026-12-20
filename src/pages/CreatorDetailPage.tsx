@@ -20,8 +20,8 @@ import CreatorProfileInfoGrid from '@/components/common/CreatorProfileInfoGrid';
 import CreatorActivityFeed from '@/components/common/CreatorActivityFeed';
 import RelatedKeysCarousel from '@/components/common/RelatedKeysCarousel';
 import AnnouncementFeed from '@/components/common/AnnouncementFeed';
-import SecondaryMarketSellPanel from '@/components/common/SecondaryMarketSellPanel';
-import ActiveAuctionCard from '@/components/common/ActiveAuctionCard';
+import SecondaryMarketSellPanel from '@/components/auction/SecondaryMarketSellPanel';
+import ActiveAuctionCard from '@/components/auction/ActiveAuctionCard';
 import RoyaltyEarningsCard from '@/components/creator/RoyaltyEarningsCard';
 import TipCreatorPanel from '@/components/common/TipCreatorPanel';
 import RecentTipsFeed from '@/components/common/RecentTipsFeed';
@@ -40,6 +40,7 @@ import HolderConcentrationChart from '@/components/common/HolderConcentrationCha
 import HolderConcentrationHeatmap from '@/components/common/HolderConcentrationHeatmap';
 import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
 import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryChart';
+import { KeyPriceChart } from '@/components/common/KeyPriceChart';
 import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
@@ -71,12 +72,16 @@ import {
 import KeyDetailPageErrorBoundary from '@/components/common/KeyDetailPageErrorBoundary';
 import { ApiError } from '@/services/api.service';
 import WatchlistButton from '@/components/common/WatchlistButton';
-import AuctionPhaseSection from '@/components/common/AuctionPhaseSection';
+import AuctionPhaseSection from '@/components/auction/AuctionPhaseSection';
+import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
 import CommitRevealPanel from '@/components/common/CommitRevealPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useKeyHolders } from '@/hooks/useKeyHolders';
-import { useKeyRatings, useSubmitKeyRatingMutation } from '@/hooks/useKeyRatings';
+import {
+	useKeyRatings,
+	useSubmitKeyRatingMutation,
+} from '@/hooks/useKeyRatings';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import { useWalletHoldings, useTradeMutation } from '@/hooks/useWallet';
 import KeyMintProgressSection from '@/components/common/KeyMintProgressSection';
@@ -121,14 +126,14 @@ import SocialShareButton from '@/components/common/SocialShareButton';
 import KeyTradingPausedBanner from '@/components/common/KeyTradingPausedBanner';
 import KeyFreezeStatusBanner from '@/components/common/KeyFreezeStatusBanner';
 import KeySplitBanner from '@/components/common/KeySplitBanner';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import MergeProposalBanner from '@/components/common/MergeProposalBanner';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
-import WhitelistStatusBadge from '@/components/common/WhitelistStatusBadge';
+import WhitelistStatusBadge from '@/components/admin/WhitelistStatusBadge';
 import FlagKeyModal from '@/components/common/FlagKeyModal';
 import FlagProgress from '@/components/common/FlagProgress';
 import FrozenForReviewBanner from '@/components/common/FrozenForReviewBanner';
@@ -952,11 +957,11 @@ function CreatorDetailPageContent() {
 									window.history.length > 1 &&
 									location.key !== 'default'
 								) {
-									navigate(-1);
+									void navigate(-1);
 									return;
 								}
 
-								navigate('/creators');
+								void navigate('/creators');
 							}}
 							onReport={() => setReportKeyModalOpen(true)}
 						/>
@@ -983,7 +988,9 @@ function CreatorDetailPageContent() {
 						<PriceAlertForm
 							creatorId={creator.id}
 							creatorTitle={creator.title}
-							currentPriceStroops={resolveCreatorKeyPriceStroops(creator) ?? 0}
+							currentPriceStroops={
+								resolveCreatorKeyPriceStroops(creator) ?? 0
+							}
 							onClose={() => setShowAlertForm(false)}
 						/>
 					</div>
@@ -1473,6 +1480,11 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
+				<KeySpotlightSection
+					creatorId={creator.id}
+					userAddress={userAddress}
+				/>
+
 				<CommitRevealPanel
 					keyId={creator.id}
 					userAddress={userAddress}
@@ -1633,6 +1645,7 @@ function CreatorDetailPageContent() {
 					</h2>
 
 					<SectionErrorBoundary sectionName="key analytics history">
+						<KeyPriceChart keyId={creator.id} />
 						<KeyAnalyticsHistoryChart keyId={creator.id} />
 					</SectionErrorBoundary>
 
@@ -1679,24 +1692,41 @@ function CreatorDetailPageContent() {
 									await submitRatingMutation.mutateAsync(input);
 								}}
 							/>
-							<div className="rounded-xl border border-white/10 bg-white/[0.03] p-4" data-testid="key-ratings-list">
-								<h3 className="mb-3 text-sm font-bold text-white">Recent reviews</h3>
+							<div
+								className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
+								data-testid="key-ratings-list"
+							>
+								<h3 className="mb-3 text-sm font-bold text-white">
+									Recent reviews
+								</h3>
 								{ratings.length === 0 ? (
-									<p className="text-sm text-white/50">No reviews yet.</p>
+									<p className="text-sm text-white/50">
+										No reviews yet.
+									</p>
 								) : (
 									<ul className="space-y-3">
-										{ratings.slice(0, 5).map((rating) => (
-											<li key={rating.id} className="border-b border-white/5 pb-3 last:border-b-0 last:pb-0">
+										{ratings.slice(0, 5).map(rating => (
+											<li
+												key={rating.id}
+												className="border-b border-white/5 pb-3 last:border-b-0 last:pb-0"
+											>
 												<div className="flex items-center justify-between gap-3">
 													<span className="font-mono text-xs text-white/60">
-														{rating.walletAddress.slice(0, 4)}...{rating.walletAddress.slice(-4)}
+														{rating.walletAddress.slice(0, 4)}...
+														{rating.walletAddress.slice(-4)}
 													</span>
-													<span className="text-xs font-semibold text-amber-300">{rating.rating}/5</span>
+													<span className="text-xs font-semibold text-amber-300">
+														{rating.rating}/5
+													</span>
 												</div>
 												{rating.review ? (
-													<p className="mt-1 text-sm text-white/75 break-words">{rating.review}</p>
+													<p className="mt-1 text-sm text-white/75 break-words">
+														{rating.review}
+													</p>
 												) : (
-													<p className="mt-1 text-sm text-white/40">No written review.</p>
+													<p className="mt-1 text-sm text-white/40">
+														No written review.
+													</p>
 												)}
 											</li>
 										))}

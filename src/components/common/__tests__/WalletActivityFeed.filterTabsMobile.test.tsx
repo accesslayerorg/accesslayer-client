@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
+import { cleanup, screen } from '@testing-library/react';
 
 import WalletActivityFeed from '@/components/common/WalletActivityFeed';
+import { installIntersectionObserverStub, renderWithProviders } from '@/test';
 
 /**
  * Mobile layout tests for the activity filter tab rail (#1055).
@@ -20,7 +19,9 @@ const WALLET_ADDRESS =
 
 vi.mock('@/services/walletActivity.service', async importOriginal => {
 	const actual =
-		await importOriginal<typeof import('@/services/walletActivity.service')>();
+		await importOriginal<
+			typeof import('@/services/walletActivity.service')
+		>();
 	return {
 		...actual,
 		fetchWalletActivityPage: vi
@@ -29,26 +30,13 @@ vi.mock('@/services/walletActivity.service', async importOriginal => {
 	};
 });
 
-const renderFeed = () => {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false, gcTime: 0 } },
-	});
-	return render(
-		<QueryClientProvider client={queryClient}>
-			<WalletActivityFeed address={WALLET_ADDRESS} />
-		</QueryClientProvider>
-	);
-};
+const renderFeed = () =>
+	renderWithProviders(<WalletActivityFeed address={WALLET_ADDRESS} />);
 
 describe('WalletActivityFeed filter tabs mobile layout (#1055)', () => {
 	beforeEach(() => {
 		// jsdom lacks IntersectionObserver; the feed uses it for infinite scroll.
-		class NoopIntersectionObserver {
-			observe = vi.fn();
-			disconnect = vi.fn();
-			unobserve = vi.fn();
-		}
-		vi.stubGlobal('IntersectionObserver', NoopIntersectionObserver);
+		installIntersectionObserverStub();
 	});
 
 	afterEach(() => {
@@ -109,10 +97,9 @@ describe('WalletActivityFeed filter tabs mobile layout (#1055)', () => {
 		renderFeed();
 
 		for (const value of ['all', 'buy', 'sell']) {
-			expect(screen.getByTestId(`activity-filter-${value}`)).not.toHaveAttribute(
-				'tabindex',
-				'-1'
-			);
+			expect(
+				screen.getByTestId(`activity-filter-${value}`)
+			).not.toHaveAttribute('tabindex', '-1');
 		}
 	});
 });

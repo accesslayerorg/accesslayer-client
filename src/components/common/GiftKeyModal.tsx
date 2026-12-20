@@ -345,7 +345,9 @@ export default function GiftKeyModal({
 							</Button>
 							<Button
 								type="button"
-								onClick={handleConfirm}
+								onClick={() => {
+									void handleConfirm();
+								}}
 								disabled={isSubmitting}
 								aria-busy={isSubmitting || undefined}
 								className="rounded-xl bg-amber-500 font-semibold text-slate-950 hover:bg-amber-400"

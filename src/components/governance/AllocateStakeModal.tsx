@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getMaxStakeForProposal } from '@/utils/conviction.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface AllocateStakeModalProps {
 	isOpen: boolean;
@@ -77,7 +78,14 @@ export const AllocateStakeModal: React.FC<AllocateStakeModalProps> = ({
 				className="sm:max-w-md bg-[#0a1526] text-white border-white/10"
 				data-testid="allocate-stake-modal"
 			>
-				<form onSubmit={handleSubmit}>
+				<form
+					onSubmit={event => {
+						runAsyncTask(
+							() => handleSubmit(event),
+							'Failed to allocate stake'
+						);
+					}}
+				>
 					<DialogHeader>
 						<DialogTitle className="text-xl font-bold font-jakarta text-white">
 							Allocate Stake

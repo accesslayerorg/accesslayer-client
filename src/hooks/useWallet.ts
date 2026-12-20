@@ -27,6 +27,10 @@ import type {
 import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
 import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
+import {
+	assertSimulatedActionAllowed,
+	assertSimulatedCallAllowed,
+} from '@/utils/demoMode.utils';
 
 export function useWallet() {
 	return useStellarWallet();
@@ -283,6 +287,9 @@ export function useTradeMutation(address: string) {
 			// chain reverts the trade if the executed price moves against the
 			// user beyond their selected tolerance (#872). The `ref` field is
 			// accepted and can be used by instrumentation or contract calls.
+			// Until then the trade is simulated, so it only runs in demo mode
+			// (#1559).
+			assertSimulatedActionAllowed('key-trading');
 			void variables;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 			return { success: true as const, txHash: createSubmittedTradeHash() };
@@ -458,10 +465,10 @@ export function useTradeMutation(address: string) {
 				queryKeys.wallet.holdings(address),
 				queryKeys.creators.all,
 			];
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
 			});
 
@@ -498,7 +505,7 @@ async function submitWalletContractCall(
 		  }
 		| unknown
 ) {
-	void functionName;
+	assertSimulatedCallAllowed(functionName);
 	void args;
 	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 	return { success: true as const };
@@ -565,7 +572,7 @@ export function useSelfFreezeMutation(address: string) {
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -663,7 +670,7 @@ export function useReinvestDividendMutation(address: string) {
 		onSettled: (_data, _error, variables) => {
 			// Reinvesting converts dividends back into keys, which changes the
 			// held quantity and ultimately supply/price on the marketplace.
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 
@@ -702,6 +709,7 @@ export function useClaimStakeMutation(address: string) {
 	return useMutation({
 		mutationKey: ['claim-stake', address],
 		mutationFn: async (variables: ClaimStakeVariables) => {
+			assertSimulatedActionAllowed('key-staking');
 			void variables;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 			return { success: true as const };
@@ -710,10 +718,10 @@ export function useClaimStakeMutation(address: string) {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
 			showToast.success('Stake claimed');
@@ -784,7 +792,7 @@ export function useRedeemDeprecatedKeyMutation(address: string) {
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -800,6 +808,7 @@ export function useBatchBuyMutation(address?: string) {
 		mutationKey: ['batch-buy', address],
 		mutationFn: async ({ orders }: { orders: BatchOrder[] }) => {
 			// Existing recipient batch buy flow (separate from key trading).
+			assertSimulatedActionAllowed('batch-trading');
 			void orders;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
 			return { success: true as const };
@@ -816,8 +825,8 @@ export function useBatchBuyMutation(address?: string) {
 		},
 		onSuccess: () => {
 			// Invalidate caches that depend on market data.
-			queryClient.invalidateQueries({ queryKey: ['creators'] });
-			queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
 		},
 	});
 
@@ -829,6 +838,7 @@ export function useBatchTradeMutation(address?: string) {
 	return useMutation({
 		mutationKey: ['batch-trade', address],
 		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
+			assertSimulatedActionAllowed('batch-trading');
 			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
 			const transactionHash = `batch-${Date.now().toString(16)}`;
 			return {
@@ -845,8 +855,8 @@ export function useBatchTradeMutation(address?: string) {
 			};
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void queryClient.invalidateQueries({
+			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void void queryClient.invalidateQueries({
 				queryKey: ['wallet', 'holdings'],
 			});
 		},
@@ -930,11 +940,11 @@ export function useBatchTransferMutation(address?: string) {
 		},
 		onSettled: () => {
 			if (address) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
 				});
 			}
-			queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
 		},
 	});
 }
@@ -1012,7 +1022,7 @@ export function useGiftKeyMutation(address?: string) {
 		},
 		onSettled: () => {
 			if (address) {
-				queryClient.invalidateQueries({
+				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
 				});
 			}

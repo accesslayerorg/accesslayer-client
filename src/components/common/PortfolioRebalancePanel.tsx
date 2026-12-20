@@ -20,6 +20,8 @@ import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { calculatePortfolioValue } from '@/utils/portfolioValue.utils';
 import showToast from '@/utils/toast.util';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface PortfolioRebalancePanelProps {
 	wallet: string;
@@ -60,6 +62,7 @@ export const PortfolioRebalancePanel: React.FC<
 
 	const previewMutation = useRebalancePreviewMutation(wallet);
 	const executeMutation = useExecuteRebalanceMutation(wallet);
+	const simulatedRebalance = getSimulatedActionState('portfolio-rebalance');
 
 	const totalPercent = sumTargetAllocations(allocations);
 	const isValidTotal = isAllocationTotalValid(allocations);
@@ -128,6 +131,7 @@ export const PortfolioRebalancePanel: React.FC<
 			className={cn('space-y-6', className)}
 			data-testid="portfolio-rebalance-panel-content"
 		>
+			<DemoDataBanner feature="portfolio-rebalance" />
 			<div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
 				{allocations.map(row => {
 					const creator = creators.find(c => c.id === row.keyId);
@@ -192,15 +196,25 @@ export const PortfolioRebalancePanel: React.FC<
 				<Button
 					variant="outline"
 					disabled={!isValidTotal || previewMutation.isPending}
-					onClick={handlePreview}
+					onClick={() => {
+						void handlePreview();
+					}}
 					data-testid="rebalance-preview-button"
 					className="border-white/10 bg-white/5 text-white hover:bg-white/10"
 				>
 					{previewMutation.isPending ? 'Previewing…' : 'Preview Rebalance'}
 				</Button>
 				<Button
-					disabled={!isValidTotal || !preview || executeMutation.isPending}
-					onClick={handleExecute}
+					disabled={
+						!isValidTotal ||
+						!preview ||
+						executeMutation.isPending ||
+						simulatedRebalance.isBlocked
+					}
+					title={simulatedRebalance.blockedReason ?? undefined}
+					onClick={() => {
+						void handleExecute();
+					}}
 					data-testid="rebalance-execute-button"
 				>
 					<Scale className="mr-1.5 size-4" />

@@ -16,6 +16,7 @@ import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
 import { useCreateAtomicSwapProposal } from '@/hooks/useAtomicSwap';
 import type { Course } from '@/services/course.service';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface AtomicSwapProposalFormProps {
   open: boolean;
@@ -114,19 +115,25 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
 
     if (!isFormValid) return;
 
-    const proposal = await createProposalMutation.mutateAsync({
-      proposerAddress: walletAddress,
-      offeredKeyId,
-      offeredKeyName: offeredKey?.title ?? 'Unknown',
-      offeredAmount: parsedOfferedAmount,
-      desiredKeyId,
-      desiredKeyName: desiredKey?.title ?? 'Unknown',
-      desiredAmount: parsedDesiredAmount,
-      ...(counterpartyAddress.trim()
-        ? { counterpartyAddress: counterpartyAddress.trim() }
-        : {}),
-      expiryHours,
-    });
+    let proposal;
+    try {
+      proposal = await createProposalMutation.mutateAsync({
+        proposerAddress: walletAddress,
+        offeredKeyId,
+        offeredKeyName: offeredKey?.title ?? 'Unknown',
+        offeredAmount: parsedOfferedAmount,
+        desiredKeyId,
+        desiredKeyName: desiredKey?.title ?? 'Unknown',
+        desiredAmount: parsedDesiredAmount,
+        ...(counterpartyAddress.trim()
+          ? { counterpartyAddress: counterpartyAddress.trim() }
+          : {}),
+        expiryHours,
+      });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+      return;
+    }
 
     if (proposal) {
       const proposalUrl = `${window.location.origin}/swap/${proposal.id}`;
@@ -433,7 +440,9 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
             </Button>
             <Button
               type="button"
-              onClick={handleSubmit}
+              onClick={() => {
+                void handleSubmit();
+              }}
               disabled={!isFormValid || isSubmitting || createProposalMutation.isPending}
               aria-busy={createProposalMutation.isPending || undefined}
             >
@@ -471,7 +480,9 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handleCopyLink}
+                  onClick={() => {
+                    void handleCopyLink();
+                  }}
                   className="shrink-0 rounded-xl"
                   aria-label="Copy link to clipboard"
                 >
@@ -488,8 +499,7 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
               type="button"
               variant="ghost"
               onClick={() => {
-                navigator.clipboard.writeText(generatedLink).catch(() => {});
-                handleCopyLink();
+                void handleCopyLink();
               }}
             >
               Copy Again
