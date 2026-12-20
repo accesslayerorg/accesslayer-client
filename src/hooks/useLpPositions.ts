@@ -223,7 +223,7 @@ export function useClaimLpRewards(context: LpActionContext) {
 		LpPositionActionVariables
 	>({
 		mutationKey: ['lp', 'claim', context.wallet],
-		mutationFn: ({ lpId }) => {
+		mutationFn: async ({ lpId }) => {
 			const { wallet, signer } = requireSigner(context);
 			return requireTransactionHash(
 				await lpContractService.claimRewards({

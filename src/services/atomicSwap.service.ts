@@ -376,7 +376,7 @@ export async function acceptAtomicSwapProposal(params: AcceptProposalParams): Pr
   return atomicSwapService.accept_swap(params);
 }
 
-export async function cancelAtomicSwapProposal(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+export async function cancelAtomicSwapProposal(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
   return atomicSwapService.cancel_swap(params);
 }
 

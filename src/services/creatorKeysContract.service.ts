@@ -482,7 +482,7 @@ export class CreatorKeysContractService implements PermitService {
 		keyId: string;
 		rating: number;
 		review?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.submit_rating(args);
 	}
 
