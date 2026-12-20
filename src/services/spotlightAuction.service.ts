@@ -15,6 +15,20 @@ export interface SpotlightAuctionState {
 	minIncrement: number | null;
 	/** ISO timestamp when the current round closes. */
 	endsAt: string | null;
+	/** Current spotlight epoch, when the backend reports one (#1584). */
+	epoch?: number | null;
+	/** Protocol fee in basis points, when reported; UI falls back to the default (#1584). */
+	feeBps?: number | null;
+}
+
+/** One bid in the current spotlight epoch, for the bid history list (#1584). */
+export interface SpotlightEpochBid {
+	id: string;
+	wallet: string;
+	amount: number;
+	/** ISO timestamp the bid was placed. */
+	placedAt: string;
+	slotId?: string;
 }
 
 export type SpotlightBidStatus = 'leading' | 'outbid' | 'won';
@@ -187,6 +201,26 @@ class SpotlightAuctionService extends BaseApiService {
 			return response.data.data;
 		} catch (error) {
 			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * All bids in the current spotlight epoch for a creator (#1584).
+	 * GET /creators/:creatorId/spotlight/bid-history — a backend without the
+	 * endpoint yet (404) reads as an empty history rather than an error.
+	 */
+	async getSpotlightBidHistory(
+		creatorId: string
+	): Promise<SpotlightEpochBid[]> {
+		try {
+			const response = await this.api.get<
+				APIResponse<SpotlightEpochBid[]>
+			>(`/creators/${creatorId}/spotlight/bid-history`);
+			return response.data.data ?? [];
+		} catch (error) {
+			const apiError = this.handleError(error);
+			if (apiError.status === 404) return [];
+			throw apiError;
 		}
 	}
 

@@ -1,6 +1,6 @@
 import SkipToContent from '@/components/common/SkipToContent';
 import SectionHeading from '@/components/common/SectionHeading';
-import BundleCard from '@/components/common/BundleCard';
+import BundleCard from '@/components/bundle/BundleCard';
 import EmptyState from '@/components/common/EmptyState';
 import { CreatorCardGridSkeleton } from '@/components/common/CreatorCardSkeleton';
 import { useMarketplaceBundles } from '@/hooks/useBundles';

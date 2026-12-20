@@ -9,7 +9,7 @@ import { useTopUpPerformanceBondMutation } from '@/hooks/useCreatorContractActio
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
 import { ProfileTabPillGroup } from '@/components/common/ProfileTabPill';
 import CreatorMetadataForm from '@/components/common/CreatorMetadataForm';
-import AuctionSetupPanel from '@/components/common/AuctionSetupPanel';
+import AuctionSetupPanel from '@/components/auction/AuctionSetupPanel';
 import LaunchPenaltyPanel from '@/components/common/LaunchPenaltyPanel';
 import MaxBuyQuantityPanel from '@/components/common/MaxBuyQuantityPanel';
 import QuorumSettingsPanel from '@/components/common/QuorumSettingsPanel';
@@ -19,7 +19,7 @@ import BuyCooldownPanel from '@/components/common/BuyCooldownPanel';
 import DeprecateKeyPanel from '@/components/common/DeprecateKeyPanel';
 import VestingSchedulePanel from '@/components/common/VestingSchedulePanel';
 import CurveMigrationPanel from '@/components/common/CurveMigrationPanel';
-import WhitelistManagementPanel from '@/components/common/WhitelistManagementPanel';
+import WhitelistManagementPanel from '@/components/admin/WhitelistManagementPanel';
 import { AlertTriangle } from 'lucide-react';
 import {
 	useCancelAuctionMutation,

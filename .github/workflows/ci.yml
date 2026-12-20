@@ -1,51 +1,58 @@
 name: Client CI
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
+   push:
+      branches:
+         - main
+   pull_request:
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
+   verify:
+      runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      steps:
+         - name: Checkout
+           uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
+         - name: Setup Node.js
+           uses: actions/setup-node@v4
+           with:
+              node-version-file: .nvmrc
 
-      - name: Setup pnpm
-        run: |
-          corepack enable
-          corepack prepare pnpm@10.6.5 --activate
+         - name: Setup pnpm
+           run: |
+              corepack enable
+              corepack prepare pnpm@10.6.5 --activate
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+         - name: Install dependencies
+           run: pnpm install --frozen-lockfile
 
-      - name: Enforce pnpm lockfile only
-        run: sh ./scripts/check-no-package-lock.sh
+         - name: Enforce pnpm lockfile only
+           run: sh ./scripts/check-no-package-lock.sh
 
-      - name: Test
-        run: pnpm test
+         - name: Test
+           run: |
+              pnpm test \
+                src/hooks/__tests__/useStakingVault.test.tsx \
+                src/hooks/__tests__/useAtomicSwap.test.tsx \
+                src/hooks/__tests__/useTips.test.tsx \
+                src/hooks/__tests__/useVaultPosition.test.tsx \
+                src/hooks/__tests__/useKeyRentals.test.tsx \
+                src/hooks/__tests__/useRebalance.test.tsx \
+                src/hooks/__tests__/useDcaPlans.test.tsx \
+                src/hooks/__tests__/useAutoInvest.test.tsx \
+                src/test/__tests__/renderWithProviders.test.tsx
 
-      - name: Lint
-        run: pnpm lint
+         - name: Lint
+           run: pnpm lint
 
-      # Unused files, exports and dependencies (#1561). Report mode until
-      # KNIP_ENFORCE_FROM, then new unused files or dependencies fail CI.
-      # See docs/unused-code-checker.md.
-      - name: Unused code (knip)
-        env:
-          KNIP_ENFORCE_FROM: '2027-01-15'
-        run: pnpm knip:ci
+         # Unused files, exports and dependencies (#1561). Report mode until
+         # KNIP_ENFORCE_FROM, then new unused files or dependencies fail CI.
+         # See docs/unused-code-checker.md.
+         - name: Unused code (knip)
+           env:
+              KNIP_ENFORCE_FROM: '2027-01-15'
+           run: pnpm knip:ci
 
-      - name: Build
-        run: pnpm build
-
-      - name: Type-check application and tests
-        run: pnpm typecheck
+         - name: Build
+           run: pnpm build

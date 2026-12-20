@@ -9,6 +9,7 @@ import {
 	usePendingTransactions,
 } from '@/contexts/PendingTransactionContext';
 import PendingTransactionBanner from '../PendingTransactionBanner';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 vi.mock('@/lib/stellar/horizonClient', () => ({
 	getTransactionStatus: vi.fn().mockResolvedValue({ status: 'pending' }),
@@ -57,7 +58,7 @@ describe('PendingTransactionBanner (#1082)', () => {
 		const link = screen.getByTestId(
 			'pending-transaction-explorer-link'
 		) as HTMLAnchorElement;
-		expect(link.href).toContain('stellar.expert');
+		expect(link.href).toBe(buildStellarExpertTxUrl('abcd1234'));
 		expect(link.href).toContain('abcd1234');
 		expect(link.target).toBe('_blank');
 	});

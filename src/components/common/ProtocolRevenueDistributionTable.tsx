@@ -7,6 +7,7 @@ import type { ProtocolRevenueDistribution } from '@/services/stakerRevenue.servi
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 export interface ProtocolRevenueDistributionTableProps {
 	walletAddress: string;
@@ -98,8 +99,6 @@ const ProtocolRevenueDistributionTable: React.FC<
 			amount: distribution.amountReceived,
 		});
 	};
-
-	const STELLAR_EXPLORER_URL = 'https://stellar.expert/explorer/testnet/tx';
 
 	if (isLoading) {
 		return (
@@ -269,7 +268,11 @@ const ProtocolRevenueDistributionTable: React.FC<
 								</span>
 								{dist.claimed ? (
 									<a
-										href={`${STELLAR_EXPLORER_URL}/${dist.transactionHash}`}
+										href={
+											dist.transactionHash
+												? buildStellarExpertTxUrl(dist.transactionHash)
+												: undefined
+										}
 										target="_blank"
 										rel="noopener noreferrer"
 										className="font-mono text-xs text-emerald-400 hover:text-emerald-300 hover:underline"
