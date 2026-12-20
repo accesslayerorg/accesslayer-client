@@ -99,6 +99,12 @@ The repository also uses Husky plus `lint-staged` to run lightweight checks on s
 - Avoid unrelated refactors in issue-scoped PRs.
 - Update docs when setup, commands, or workflows change.
 
+### GitHub Actions
+
+- Pin third-party actions to a full commit SHA and keep the release version in a trailing comment, for example `uses: actions/checkout@<sha> # v4.4.0`. Dependabot keeps these pins current.
+- Every workflow must declare least-privilege `permissions`. Start from `contents: read` and add only the scopes a job needs.
+- Never check out or execute pull request code under `pull_request_target`, and never expose repository secrets to fork builds. Workflows triggered by `pull_request` from a fork receive a read-only token by default.
+
 ## Frontend conventions
 
 - Preserve the product direction: Stellar-native creator keys marketplace.
