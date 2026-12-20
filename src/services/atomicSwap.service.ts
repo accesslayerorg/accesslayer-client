@@ -14,6 +14,9 @@ import {
   canAcceptProposal,
   canCancelProposal,
 } from '@/types/atomicSwap';
+import {
+	createSimulatedTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 const PROPOSAL_CACHE_PREFIX = 'atomic_swap_proposal_';
 const PROPOSALS_LIST_CACHE_PREFIX = 'atomic_swap_proposals_';
@@ -156,15 +159,16 @@ class AtomicSwapService extends BaseApiService {
     return this.acceptProposal(params);
   }
 
-  async cancelProposal(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+  async cancelProposal(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
     try {
-      const response = await this.api.post<APIResponse<{ proposal: AtomicSwapProposal }>>(
+      const response = await this.api.post<APIResponse<{ transactionHash: string; proposal: AtomicSwapProposal }>>(
         `/atomic-swaps/proposals/${params.proposalId}/cancel`,
         { proposerAddress: params.proposerAddress }
       );
       this.cacheProposal(response.data.data.proposal);
       return response.data.data;
     } catch {
+      assertSimulatedActionAllowed('atomic-swaps');
       const proposal = await this.getProposal({ proposalId: params.proposalId });
       if (!proposal) throw new Error('Proposal not found');
       if (!canCancelProposal(proposal, params.proposerAddress)) {
@@ -174,13 +178,17 @@ class AtomicSwapService extends BaseApiService {
       const updatedProposal: AtomicSwapProposal = {
         ...proposal,
         status: 'cancelled',
+        transactionHash: createSimulatedTransactionHash(),
       };
       this.cacheProposal(updatedProposal);
-      return { proposal: updatedProposal };
+      return {
+        transactionHash: updatedProposal.transactionHash!,
+        proposal: updatedProposal,
+      };
     }
   }
 
-  async cancel_swap(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+  async cancel_swap(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
     return this.cancelProposal(params);
   }
 

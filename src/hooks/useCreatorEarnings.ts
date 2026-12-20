@@ -15,6 +15,7 @@ import type {
 	CreatorEarningsSummary,
 	EarningsStream,
 } from '@/types/creatorEarnings';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export const EARNINGS_REFETCH_INTERVAL_MS = 60_000;
 
@@ -54,9 +55,11 @@ export function useClaimEarningsStreamMutation(
 
 	return useMutation({
 		mutationKey: ['creatorEarnings', 'claim', creatorId, wallet ?? ''],
-		mutationFn: ({ stream, amountXlm }: ClaimEarningsInput) =>
-			submitEarningsClaim(creatorId, stream, amountXlm, wallet),
-		onSuccess: (result: ClaimEarningsResult) => {
+		mutationFn: async ({ stream, amountXlm }: ClaimEarningsInput) =>
+			requireTransactionHash(
+				await submitEarningsClaim(creatorId, stream, amountXlm, wallet)
+			),
+		onSuccess: result => {
 			const detailKey = queryKeys.creatorEarnings.detail(
 				creatorId,
 				wallet ?? ''
@@ -75,8 +78,11 @@ export function useClaimEarningsStreamMutation(
 
 			void queryClient.invalidateQueries({ queryKey: detailKey });
 
-			showToast.success(
-				`${EARNINGS_STREAM_LABELS[result.stream]} earnings claimed`
+			showToast.transactionSuccess(
+				`${EARNINGS_STREAM_LABELS[result.stream]} earnings claimed`,
+				undefined,
+				result.hash,
+				result.explorerUrl
 			);
 		},
 		onError: (error: unknown) => {

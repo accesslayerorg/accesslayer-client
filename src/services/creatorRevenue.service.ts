@@ -2,6 +2,7 @@ import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
 import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 import type {
 	CreatorRevenueSummary,
 	CreatorWithdrawalRecord,
@@ -204,7 +205,7 @@ class CreatorRevenueService extends BaseApiService {
 		holderCount: number,
 		wallet?: string
 	): Promise<RevenueDistributionResult> {
-		await submitCreatorContractCall('distribute_revenue', {
+		const transaction = await submitCreatorContractCall('distribute_revenue', {
 			creatorId,
 			amount,
 			holderCount,
@@ -227,7 +228,12 @@ class CreatorRevenueService extends BaseApiService {
 
 		this.invalidateCreatorRevenue(creatorId);
 
-		return { success: true, record };
+		return requireTransactionHash({
+			success: true as const,
+			transactionHash: transaction.hash,
+			hash: transaction.hash,
+			record,
+		});
 	}
 
 	/**

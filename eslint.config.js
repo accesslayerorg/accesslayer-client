@@ -76,6 +76,12 @@ export default tseslint.config([
 					message:
 						'Subscribe through socketClient (src/services/socketClient.ts) instead of opening a WebSocket.',
 				},
+				{
+					selector:
+						"Property[key.name='mutationFn'] CallExpression:matches([callee.name='setTimeout'], [callee.object.name='window'][callee.property.name='setTimeout'])",
+					message:
+						'Mutation functions must submit an action instead of using a timer.',
+				},
 			],
 		},
 	},
