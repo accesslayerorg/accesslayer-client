@@ -7,6 +7,7 @@ import type { ProtocolRevenueDistribution } from '@/services/stakerRevenue.servi
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 export interface ProtocolRevenueDistributionTableProps {
 	walletAddress: string;

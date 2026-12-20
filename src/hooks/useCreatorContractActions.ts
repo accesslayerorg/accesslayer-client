@@ -225,6 +225,40 @@ export function usePlaceSpotlightBidMutation(creatorId: string) {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.spotlightBids(creatorId),
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBidHistory(creatorId),
+			});
+		},
+	});
+}
+
+export interface CancelSpotlightBidInput {
+	bidId: string;
+	slotId: string;
+}
+
+/** Cancels the wallet's active spotlight bid (#1584). */
+export function useCancelSpotlightBidMutation(creatorId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'cancel_spotlight_bid', creatorId],
+		mutationFn: ({ bidId, slotId }: CancelSpotlightBidInput) =>
+			submitContractCall('cancel_spotlight_bid', { creatorId, bidId, slotId }),
+		onError: error => {
+			handleContractError(error);
+		},
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightAuction(creatorId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBids(creatorId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.spotlightBidHistory(creatorId),
+			});
+			showToast.success('Spotlight bid cancelled');
 		},
 	});
 }

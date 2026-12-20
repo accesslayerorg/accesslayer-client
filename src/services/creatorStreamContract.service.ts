@@ -2,6 +2,7 @@ import { BaseApiService } from './api.service';
 import type { EarningsStream, StreamWithdrawal } from '@/types/stream';
 import { calculateClaimableBalance, calculateWithdrawalFee } from '@/utils/stream.utils';
 import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 const NOW = Date.now();
 const ONE_DAY_MS = 24 * 3600 * 1000;

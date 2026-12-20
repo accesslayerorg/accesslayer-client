@@ -72,6 +72,7 @@ import KeyDetailPageErrorBoundary from '@/components/common/KeyDetailPageErrorBo
 import { ApiError } from '@/services/api.service';
 import WatchlistButton from '@/components/common/WatchlistButton';
 import AuctionPhaseSection from '@/components/common/AuctionPhaseSection';
+import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
 import CommitRevealPanel from '@/components/common/CommitRevealPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
@@ -1477,6 +1478,11 @@ function CreatorDetailPageContent() {
 						/>
 					</div>
 				)}
+
+				<KeySpotlightSection
+					creatorId={creator.id}
+					userAddress={userAddress}
+				/>
 
 				<CommitRevealPanel
 					keyId={creator.id}
