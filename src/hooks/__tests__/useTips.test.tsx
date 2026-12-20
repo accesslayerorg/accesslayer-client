@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 	uploadTipMessage: vi.fn(),
 	recordTip: vi.fn(),
 	sendTip: vi.fn(),
-	submitCreatorContractCall: vi.fn(),
 	showTipSentToast: vi.fn(),
 	toastError: vi.fn(),
 }));
@@ -28,10 +27,6 @@ vi.mock('@/services/creatorKeysContract.service', () => ({
 	creatorKeysContractService: {
 		send_tip: mocks.sendTip,
 	},
-}));
-
-vi.mock('@/hooks/useCreatorContractActions', () => ({
-	submitCreatorContractCall: mocks.submitCreatorContractCall,
 }));
 
 vi.mock('@/utils/tipToast', () => ({
@@ -71,7 +66,6 @@ describe('tips hooks (#1568)', () => {
 		mocks.uploadTipMessage.mockReset();
 		mocks.recordTip.mockReset();
 		mocks.sendTip.mockReset();
-		mocks.submitCreatorContractCall.mockReset();
 		mocks.showTipSentToast.mockReset();
 		mocks.toastError.mockReset();
 	});
@@ -112,7 +106,6 @@ describe('tips hooks (#1568)', () => {
 		it('pins the message, submits the tip, updates the cache and fires the toast', async () => {
 			mocks.uploadTipMessage.mockResolvedValue('bafy-message');
 			mocks.sendTip.mockResolvedValue({ hash: 'tx-hash-1' });
-			mocks.submitCreatorContractCall.mockResolvedValue({ success: true });
 			mocks.recordTip.mockImplementation((tip: Tip) => [tip]);
 
 			const { result, queryClient } = renderHookWithProviders(() =>
@@ -137,14 +130,6 @@ describe('tips hooks (#1568)', () => {
 				amount: 50,
 				messageHash: 'bafy-message',
 			});
-			expect(mocks.submitCreatorContractCall).toHaveBeenCalledWith(
-				'send_tip',
-				{
-					creatorId: CREATOR_ID,
-					amount: 50,
-					messageHash: 'bafy-message',
-				}
-			);
 			expect(mocks.recordTip).toHaveBeenCalledWith(
 				expect.objectContaining({
 					creatorId: CREATOR_ID,
@@ -167,6 +152,10 @@ describe('tips hooks (#1568)', () => {
 				messageHash: 'bafy-message',
 				txHash: 'tx-hash-1',
 			});
+			expect(result.current.data).toMatchObject({
+				hash: 'tx-hash-1',
+				explorerUrl: expect.stringContaining('/tx/tx-hash-1'),
+			});
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.creators.tips(CREATOR_ID),
 			});
@@ -182,8 +171,7 @@ describe('tips hooks (#1568)', () => {
 		});
 
 		it('skips IPFS upload and uses fallbacks when no message or metadata is supplied', async () => {
-			mocks.sendTip.mockResolvedValue({});
-			mocks.submitCreatorContractCall.mockResolvedValue({ success: true });
+			mocks.sendTip.mockResolvedValue({ hash: 'tx-hash-fallback' });
 			mocks.recordTip.mockImplementation((tip: Tip) => [tip]);
 
 			const { result } = renderHookWithProviders(() =>
@@ -203,7 +191,10 @@ describe('tips hooks (#1568)', () => {
 			});
 			expect(newTip?.tipper).toBe('Anonymous');
 			expect(newTip?.message).toBeUndefined();
-			expect(newTip?.txHash).toMatch(/^tx_/);
+			expect(newTip?.txHash).toBe('tx-hash-fallback');
+			expect(result.current.data?.explorerUrl).toContain(
+				'/tx/tx-hash-fallback'
+			);
 			expect(mocks.showTipSentToast).toHaveBeenCalledWith(
 				expect.objectContaining({
 					tipper: 'Anonymous',
@@ -235,10 +226,9 @@ describe('tips hooks (#1568)', () => {
 		});
 
 		it('blocks duplicate submissions while a tip is pending', async () => {
-			const deferred = createDeferred<{ hash?: string }>();
+			const deferred = createDeferred<{ hash: string }>();
 			mocks.sendTip.mockReturnValue(deferred.promise);
 			mocks.uploadTipMessage.mockResolvedValue('');
-			mocks.submitCreatorContractCall.mockResolvedValue({ success: true });
 			mocks.recordTip.mockImplementation((tip: Tip) => [tip]);
 
 			const { result } = renderHookWithProviders(() =>
