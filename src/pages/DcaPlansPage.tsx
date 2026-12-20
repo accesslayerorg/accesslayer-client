@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useAccount } from 'wagmi';
 import { Plus, Pause, Play, XCircle, AlertTriangle, Clock } from 'lucide-react';
 import { useDcaPlans } from '@/hooks/useDcaPlans';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { DcaPlanModal } from '@/components/common/DcaPlanModal';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { Link } from 'react-router';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import type { DcaPlan } from '@/types/dca.types';
 
 export default function DcaPlansPage() {
 	useDocumentTitle('DCA Recurring Plans — AccessLayer');
@@ -26,6 +28,7 @@ export default function DcaPlansPage() {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const simulatedPlans = getSimulatedActionState('dca-plans');
 	const [selectedPlanForHistory, setSelectedPlanForHistory] = useState<string | null>(null);
+	const { confirm, confirmDialog } = useConfirmDialog();
 
 	const activeSelectedPlan = plans.find((p) => p.id === selectedPlanForHistory) || plans[0] || null;
 
@@ -37,9 +40,17 @@ export default function DcaPlansPage() {
 		resumePlan(planId);
 	};
 
-	const handleCancel = (planId: string) => {
-		if (window.confirm('Are you sure you want to cancel this recurring purchase plan?')) {
-			cancelPlan(planId);
+	const handleCancel = async (plan: DcaPlan) => {
+		const confirmed = await confirm({
+			title: 'Cancel this DCA plan?',
+			description: `Recurring ${plan.frequency} purchases of ${plan.amountPerPurchaseXlm} XLM for ${plan.creatorName} will stop immediately. A cancelled plan can't be reactivated.`,
+			confirmLabel: 'Cancel plan',
+			cancelLabel: 'Keep plan',
+			destructive: true,
+		});
+
+		if (confirmed) {
+			cancelPlan(plan.id);
 		}
 	};
 
@@ -237,7 +248,9 @@ export default function DcaPlansPage() {
 												{plan.status !== 'cancelled' && (
 													<button
 														type="button"
-														onClick={() => handleCancel(plan.id)}
+														onClick={() => {
+															void handleCancel(plan);
+														}}
 														className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/40 hover:text-rose-400 hover:border-rose-500/30"
 														title="Cancel plan"
 														data-testid={`cancel-plan-btn-${plan.id}`}
@@ -351,6 +364,8 @@ export default function DcaPlansPage() {
 				userWallet={wallet}
 				onCreatePlan={createPlan}
 			/>
+
+			{confirmDialog}
 		</div>
 	);
 }

@@ -9,12 +9,14 @@ import {
 	useUpdateAutoInvestSettings,
 } from '@/hooks/useAutoInvest';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import SectionErrorBoundary from '@/components/common/SectionErrorBoundary';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import AutoInvestRuleForm from '@/components/autoInvest/AutoInvestRuleForm';
 import AutoInvestHistoryTable from '@/components/autoInvest/AutoInvestHistoryTable';
 import BalanceThresholdSettings from '@/components/autoInvest/BalanceThresholdSettings';
+import type { AutoInvestRule } from '@/types/autoInvest';
 
 export default function AutoInvestDashboardPage() {
 	useNavigationTiming('auto-invest-dashboard');
@@ -30,6 +32,7 @@ export default function AutoInvestDashboardPage() {
 	const toggleRule = useToggleAutoInvestRule();
 	const deleteRule = useDeleteAutoInvestRule();
 	const updateSettings = useUpdateAutoInvestSettings();
+	const { confirm, confirmDialog } = useConfirmDialog();
 
 	const editingRule = editingRuleId
 		? rules.find(r => r.id === editingRuleId) || undefined
@@ -39,9 +42,17 @@ export default function AutoInvestDashboardPage() {
 		toggleRule.mutate({ ruleId, enabled: !currentEnabled });
 	};
 
-	const handleDeleteRule = (ruleId: string) => {
-		if (confirm('Are you sure you want to delete this rule?')) {
-			deleteRule.mutate(ruleId);
+	const handleDeleteRule = async (rule: AutoInvestRule) => {
+		const confirmed = await confirm({
+			title: 'Delete this auto-invest rule?',
+			description: `"${rule.name}" will be permanently deleted and will stop triggering automatic purchases. This can't be undone.`,
+			confirmLabel: 'Delete rule',
+			cancelLabel: 'Keep rule',
+			destructive: true,
+		});
+
+		if (confirmed) {
+			deleteRule.mutate(rule.id);
 		}
 	};
 
@@ -196,7 +207,9 @@ export default function AutoInvestDashboardPage() {
 												<Edit2 className="size-4 text-amber-400" />
 											</button>
 											<button
-												onClick={() => handleDeleteRule(rule.id)}
+												onClick={() => {
+													void handleDeleteRule(rule);
+												}}
 												disabled={deleteRule.isPending}
 												className="p-2 rounded-lg hover:bg-white/10 transition-colors"
 												aria-label="Delete rule"
@@ -238,6 +251,8 @@ export default function AutoInvestDashboardPage() {
 					</section>
 				</SectionErrorBoundary>
 			</div>
+
+			{confirmDialog}
 		</div>
 	);
 }

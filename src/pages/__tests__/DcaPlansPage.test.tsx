@@ -85,4 +85,42 @@ describe('DcaPlansPage (#1470)', () => {
 			expect(screen.queryByTestId('dca-plan-modal')).not.toBeInTheDocument();
 		});
 	});
+
+	it('asks for confirmation before cancelling a plan and keeps it when dismissed', async () => {
+		const confirmSpy = vi.spyOn(window, 'confirm');
+		renderPage();
+
+		fireEvent.click(await screen.findByTestId('cancel-plan-btn-dca-plan-1'));
+
+		expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				/Recurring daily purchases of 25 XLM for Alice Stellar will stop immediately/
+			)
+		).toBeInTheDocument();
+		expect(confirmSpy).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByTestId('confirm-dialog-cancel'));
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+		});
+		expect(
+			screen.getByTestId('dca-status-badge-dca-plan-1')
+		).toHaveTextContent('active');
+		confirmSpy.mockRestore();
+	});
+
+	it('cancels the plan after the confirmation dialog is accepted', async () => {
+		renderPage();
+
+		fireEvent.click(await screen.findByTestId('cancel-plan-btn-dca-plan-1'));
+		fireEvent.click(screen.getByTestId('confirm-dialog-confirm'));
+
+		await waitFor(() => {
+			expect(
+				screen.getByTestId('dca-status-badge-dca-plan-1')
+			).toHaveTextContent('cancelled');
+		});
+	});
 });
