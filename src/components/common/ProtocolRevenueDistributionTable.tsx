@@ -99,8 +99,6 @@ const ProtocolRevenueDistributionTable: React.FC<
 		});
 	};
 
-	const STELLAR_EXPLORER_URL = 'https://stellar.expert/explorer/testnet/tx';
-
 	if (isLoading) {
 		return (
 			<section
@@ -269,7 +267,11 @@ const ProtocolRevenueDistributionTable: React.FC<
 								</span>
 								{dist.claimed ? (
 									<a
-										href={`${STELLAR_EXPLORER_URL}/${dist.transactionHash}`}
+										href={
+											dist.transactionHash
+												? buildStellarExpertTxUrl(dist.transactionHash)
+												: undefined
+										}
 										target="_blank"
 										rel="noopener noreferrer"
 										className="font-mono text-xs text-emerald-400 hover:text-emerald-300 hover:underline"

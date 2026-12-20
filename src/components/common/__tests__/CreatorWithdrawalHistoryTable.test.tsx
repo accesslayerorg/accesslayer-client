@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import CreatorWithdrawalHistoryTable from '../CreatorWithdrawalHistoryTable';
 import type { CreatorWithdrawalRecord } from '@/types/creatorRevenue';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 describe('CreatorWithdrawalHistoryTable', () => {
 	it('renders empty state when no withdrawals exist', () => {
@@ -50,12 +51,11 @@ describe('CreatorWithdrawalHistoryTable', () => {
 
 		// Transaction links
 		const links = screen.getAllByTestId('withdrawal-history-tx-link');
-		expect(links[0]).toHaveAttribute('href');
-		expect(links[0].getAttribute('href')).toContain(
-			'stellar.expert/explorer/'
-		);
-		expect(links[0].getAttribute('href')).toContain(
-			'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'
+		expect(links[0]).toHaveAttribute(
+			'href',
+			buildStellarExpertTxUrl(
+				'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'
+			)
 		);
 
 		// Status
