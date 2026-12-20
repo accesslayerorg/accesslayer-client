@@ -4,6 +4,7 @@ import BundleCard from '@/components/common/BundleCard';
 import EmptyState from '@/components/common/EmptyState';
 import { CreatorCardGridSkeleton } from '@/components/common/CreatorCardSkeleton';
 import { useMarketplaceBundles } from '@/hooks/useBundles';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 /**
  * Bundle listing page (issue #981). Renders every bundle returned by
@@ -20,6 +21,8 @@ const BundlesPage: React.FC = () => {
                 title="Creator bundles"
                 supportingText="Buy a discounted set of keys in one transaction."
             />
+
+            <DemoDataBanner feature="key-bundles" />
 
             {isLoading && <CreatorCardGridSkeleton count={6} />}
 

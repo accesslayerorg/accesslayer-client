@@ -9,6 +9,7 @@ import BundleDetailDrawer from '@/components/common/BundleDetailDrawer';
 import BundleSuccessState from '@/components/common/BundleSuccessState';
 import { useBuyMarketplaceBundle, useMarketplaceBundles } from '@/hooks/useBundles';
 import { filterDiscoverableBundles } from '@/utils/bundlePurchase.utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 export interface BundleDiscoverySectionProps {
 	bundles?: MarketplaceBundle[] | null;
@@ -75,13 +76,16 @@ const DiscoveryContent: React.FC<
 			data-testid="bundle-discovery-section"
 		>
 			<div className="flex flex-col gap-1">
-				<h2
-					id="bundle-discovery-heading"
-					className="text-xl font-semibold text-foreground"
-					data-testid="bundle-discovery-title"
-				>
-					{heading}
-				</h2>
+				<div className="flex flex-wrap items-center gap-2">
+					<h2
+						id="bundle-discovery-heading"
+						className="text-xl font-semibold text-foreground"
+						data-testid="bundle-discovery-title"
+					>
+						{heading}
+					</h2>
+					<DemoDataBadge feature="key-bundles" />
+				</div>
 				<p className="text-sm text-muted-foreground">
 					Buy a discounted set of keys in one transaction.
 				</p>

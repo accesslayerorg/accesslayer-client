@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { CurveParametersPanel } from '../CurveParametersPanel';
 import { curveContractService } from '@/services/curveContract.service';
 import showToast from '@/utils/toast.util';

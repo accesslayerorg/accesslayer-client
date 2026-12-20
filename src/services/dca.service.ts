@@ -7,6 +7,7 @@ import {
 	checkConsecutiveFailureAutoPause,
 } from '@/utils/dca.utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 const STORAGE_KEY = 'accesslayer_dca_plans';
 
@@ -112,6 +113,9 @@ export class DcaService extends BaseApiService {
 	}
 
 	async createPlan(input: CreateDcaPlanInput): Promise<DcaPlan> {
+		// Plans never reach the network yet, so new ones only start in demo
+		// mode (#1559).
+		assertSimulatedActionAllowed('dca-plans');
 		const { approvedBudgetXlm } = calculateApprovedBudget({
 			amountPerPurchaseXlm: input.amountPerPurchaseXlm,
 			frequency: input.frequency,
@@ -165,6 +169,7 @@ export class DcaService extends BaseApiService {
 	}
 
 	async resumePlan(planId: string): Promise<DcaPlan> {
+		assertSimulatedActionAllowed('dca-plans');
 		const plans = this.loadStoredPlans();
 		const index = plans.findIndex(p => p.id === planId);
 		if (index === -1) throw new Error(`Plan ${planId} not found`);

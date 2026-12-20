@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BondingCurvePriceChart } from '../BondingCurvePriceChart';
 import { courseService } from '@/services/course.service';
-import type { WebSocketLike } from '@/services/realtime.service';
+import type { MockSocketServer } from '@/test/mockSocketServer';
 
 vi.mock('@/services/course.service', () => ({
 	courseService: {
@@ -15,39 +15,21 @@ vi.mock('@/services/course.service', () => ({
 }));
 
 /**
- * Swaps the app-wide socket singleton for one wired to a controllable fake,
- * so the test can drive connect/tick events deterministically.
+ * Points the app-wide socket singleton at a mock server, so the test can drive
+ * connect/tick events deterministically.
  */
-const { socketInstances } = vi.hoisted(() => ({
-	socketInstances: [] as Array<{
-		readyState: number;
-		send: (data: string) => void;
-		close: () => void;
-		onopen: ((event: unknown) => void) | null;
-		onmessage: ((event: { data: unknown }) => void) | null;
-		onclose: ((event: unknown) => void) | null;
-		onerror: ((event: unknown) => void) | null;
-	}>,
-}));
+const mock = vi.hoisted(() => ({ server: null as unknown as MockSocketServer }));
 
 vi.mock('@/services/realtime.service', async importOriginal => {
 	const actual =
 		await importOriginal<typeof import('@/services/realtime.service')>();
-	const socket = new actual.KeyPriceSocket('wss://test.example/keys', url => {
-		const instance: WebSocketLike = {
-			readyState: 0,
-			send: vi.fn(),
-			close: vi.fn(),
-			onopen: null,
-			onmessage: null,
-			onclose: null,
-			onerror: null,
-		};
-		socketInstances.push(instance);
-		void url;
-		return instance;
-	});
-	return { ...actual, keyPriceSocket: socket };
+	const { MockSocketServer } = await import('@/test/mockSocketServer');
+	mock.server = new MockSocketServer();
+	const keyPriceSocket = new actual.KeyPriceSocket(
+		'wss://test.example/keys',
+		mock.server.createClient()
+	);
+	return { ...actual, keyPriceSocket };
 });
 
 function makeWrapper() {
@@ -72,7 +54,7 @@ const HISTORY_POINTS = [
 describe('BondingCurvePriceChart (#1115)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		socketInstances.length = 0;
+		mock.server.sockets.length = 0;
 
 		vi.mocked(courseService.getPriceHistory).mockResolvedValue(
 			HISTORY_POINTS
@@ -179,23 +161,18 @@ describe('BondingCurvePriceChart (#1115)', () => {
 			screen.getByTestId('bonding-curve-chart-current-price')
 		).toHaveTextContent('1 XLM');
 
-		// Connect the (faked) socket.
-		const socket = socketInstances[0];
-		await act(async () => {
-			socket.readyState = 1;
-			socket.onopen?.(null);
-		});
+		// Connect the (mocked) socket.
+		const socket = mock.server.latest;
+		await act(async () => socket.open());
 		expect(screen.getByTestId('bonding-curve-chart-live-badge')).toBeInTheDocument();
 
 		// A post-trade tick updates the current-price chip in place.
 		await act(async () => {
-			socket.onmessage?.({
-				data: JSON.stringify({
-					type: 'price_update',
-					keyId: 'key-1',
-					priceStroops: 25_000_000,
-					timestamp: '2026-10-01T12:00:00Z',
-				}),
+			socket.emit({
+				type: 'price_update',
+				keyId: 'key-1',
+				priceStroops: 25_000_000,
+				timestamp: '2026-10-01T12:00:00Z',
 			});
 		});
 

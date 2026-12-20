@@ -9,6 +9,8 @@ import {
     formatBundleCountdown,
     isBundleExpired,
 } from '@/utils/bundleCountdown.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface BundleDetailPanelProps {
     bundle: MarketplaceBundle;
@@ -45,11 +47,14 @@ const BundleDetailPanel: React.FC<BundleDetailPanelProps> = ({
         [bundle.keys]
     );
 
+    const simulatedBuy = getSimulatedActionState('key-bundles');
+
     return (
         <section
             className={cn('flex flex-col gap-6', className)}
             aria-labelledby="bundle-detail-heading"
         >
+            <DemoDataBanner feature="key-bundles" />
             <Link
                 to="/bundles"
                 className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -155,7 +160,13 @@ const BundleDetailPanel: React.FC<BundleDetailPanelProps> = ({
                     Buy bundle
                 </AsyncButton>
             ) : (
-                <Button onClick={onBuy}>Buy bundle for {toXlm(bundle.bundlePriceStroops)} XLM</Button>
+                <Button
+                    onClick={onBuy}
+                    disabled={simulatedBuy.isBlocked}
+                    title={simulatedBuy.blockedReason ?? undefined}
+                >
+                    Buy bundle for {toXlm(bundle.bundlePriceStroops)} XLM
+                </Button>
             )}
         </section>
     );
