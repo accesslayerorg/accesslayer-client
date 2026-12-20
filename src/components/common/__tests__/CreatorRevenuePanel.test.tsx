@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import CreatorRevenuePanel from '../CreatorRevenuePanel';
 import type {
 	CreatorRevenueSummary,
