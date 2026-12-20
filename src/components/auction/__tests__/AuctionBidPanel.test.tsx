@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import AuctionBidPanel from '../AuctionBidPanel';
+import AuctionBidPanel from '@/components/auction/AuctionBidPanel';
 import { useAccount } from 'wagmi';
 import * as creatorContractActions from '@/hooks/useCreatorContractActions';
 

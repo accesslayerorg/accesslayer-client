@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import KeyAnalyticsPanel from '../KeyAnalyticsPanel';
-import TimelockAdminPanel from '../TimelockAdminPanel';
-import MultiKeyStakingVault from '../MultiKeyStakingVault';
+import KeyAnalyticsPanel from '@/components/common/KeyAnalyticsPanel';
+import TimelockAdminPanel from '@/components/admin/TimelockAdminPanel';
+import MultiKeyStakingVault from '@/components/common/MultiKeyStakingVault';
 import { useKeyAnalyticsStore } from '@/hooks/useKeyAnalyticsStore';
 import { useTimelockStore, ADMIN_WALLETS } from '@/hooks/useTimelockStore';
 import { useStakingVaultStore } from '@/hooks/useStakingVaultStore';
@@ -105,7 +105,7 @@ describe('Key Management & Analytics Integration (#964, #966, #968)', () => {
 	});
 
 	it('renders and exercises CreatorKeyDashboard (#965)', async () => {
-		const { CreatorKeyDashboard } = await import('../CreatorKeyDashboard');
+		const { CreatorKeyDashboard } = await import('@/components/common/CreatorKeyDashboard');
 		render(<CreatorKeyDashboard creatorAddress={adminWallet} />);
 
 		await waitFor(() => {

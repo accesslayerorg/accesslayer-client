@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import ExpiredBundlesArchive from '@/components/common/ExpiredBundlesArchive';
+import ExpiredBundlesArchive from '@/components/bundle/ExpiredBundlesArchive';
 import type { KeyBundle } from '@/services/bundle.service';
 
 const NOW_MS = Date.parse('2026-01-01T00:00:00.000Z');

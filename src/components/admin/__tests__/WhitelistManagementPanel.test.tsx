@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import WhitelistManagementPanel from '../WhitelistManagementPanel';
+import WhitelistManagementPanel from '@/components/admin/WhitelistManagementPanel';
 import type { WhitelistEntry } from '@/services/creatorWhitelist.service';
 
 const ADDR_1 = 'GBZXN7PIRZGNMHGA72W2DISDGFICRHDEG644GQNDYAWXCVFD3FYMVWAC';

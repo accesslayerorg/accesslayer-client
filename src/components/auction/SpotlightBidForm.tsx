@@ -2,7 +2,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAccount } from 'wagmi';
 import { Button } from '@/components/ui/button';
-import SpotlightBidPlacedToast from '@/components/common/SpotlightBidPlacedToast';
+import SpotlightBidPlacedToast from '@/components/auction/SpotlightBidPlacedToast';
 import { usePlaceSpotlightBidMutation } from '@/hooks/useCreatorContractActions';
 import type { SpotlightSlot } from '@/services/spotlightAuction.service';
 import {

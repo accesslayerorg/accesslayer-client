@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import BundleDetailPanel from '@/components/common/BundleDetailPanel';
+import BundleDetailPanel from '@/components/bundle/BundleDetailPanel';
 import type { MarketplaceBundle } from '@/types/bundles';
 
 const future = new Date(Date.now() + 5 * 86_400_000).toISOString();

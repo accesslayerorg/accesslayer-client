@@ -4,9 +4,9 @@ import type {
 	MarketplaceBundle,
 } from '@/types/bundles';
 import { cn } from '@/lib/utils';
-import BundleCard from '@/components/common/BundleCard';
-import BundleDetailDrawer from '@/components/common/BundleDetailDrawer';
-import BundleSuccessState from '@/components/common/BundleSuccessState';
+import BundleCard from '@/components/bundle/BundleCard';
+import BundleDetailDrawer from '@/components/bundle/BundleDetailDrawer';
+import BundleSuccessState from '@/components/bundle/BundleSuccessState';
 import { useBuyMarketplaceBundle, useMarketplaceBundles } from '@/hooks/useBundles';
 import { filterDiscoverableBundles } from '@/utils/bundlePurchase.utils';
 import DemoDataBadge from '@/components/common/DemoDataBadge';

@@ -46,13 +46,13 @@ import type { SlippageBounds } from '@/utils/slippageTolerance.utils';
 import TradePanelErrorBoundary from '@/components/common/TradePanelErrorBoundary';
 import NetworkMismatchBanner from '@/components/common/NetworkMismatchBanner';
 import StellarConnectionQualityBadge from '@/components/common/StellarConnectionQualityBadge';
-import AdminPauseControl from '@/components/common/AdminPauseControl';
+import AdminPauseControl from '@/components/admin/AdminPauseControl';
 import {
 	useContractPausedStore,
 	selectIsPaused,
 } from '@/hooks/useContractPausedStore';
 import KeyAnalyticsPanel from '@/components/common/KeyAnalyticsPanel';
-import TimelockAdminPanel from '@/components/common/TimelockAdminPanel';
+import TimelockAdminPanel from '@/components/admin/TimelockAdminPanel';
 import MultiKeyStakingVault from '@/components/common/MultiKeyStakingVault';
 import { CreatorKeyDashboard } from '@/components/common/CreatorKeyDashboard';
 import { useAccount } from 'wagmi';

@@ -7,7 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
-import SpotlightBidForm from '@/components/common/SpotlightBidForm';
+import SpotlightBidForm from '@/components/auction/SpotlightBidForm';
 import {
 	useSpotlightAuction,
 	useSpotlightBidHistory,
