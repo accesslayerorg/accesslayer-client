@@ -1,6 +1,7 @@
 import { CheckCircle2, ExternalLink } from 'lucide-react';
 import type { BuyMarketplaceBundleResult } from '@/types/bundles';
 import { cn } from '@/lib/utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 export interface BundleSuccessStateProps {
     result: BuyMarketplaceBundleResult;
@@ -45,7 +46,7 @@ const BundleSuccessState: React.FC<BundleSuccessStateProps> = ({ result, classNa
                 <span className="font-medium">Transaction</span>
                 <code className="truncate font-mono">{result.txHash}</code>
                 <a
-                    href={`https://stellar.expert/explorer/public/tx/${result.txHash}`}
+                    href={buildStellarExpertTxUrl(result.txHash)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-emerald-800 underline-offset-4 hover:underline"

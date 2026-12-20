@@ -21,6 +21,8 @@ import {
 import { useBuyMarketplaceBundle, useMarketplaceBundle } from '@/hooks/useBundles';
 import BundlePurchaseConfirmModal from '@/components/bundle/BundlePurchaseConfirmModal';
 import BundleSuccessState from '@/components/bundle/BundleSuccessState';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface BundleDetailDrawerProps {
 	bundle?: MarketplaceBundle | null;
@@ -66,6 +68,7 @@ const DrawerContent: React.FC<BundleDetailDrawerProps & { bundle: MarketplaceBun
 	className,
 }) => {
 	const [confirmOpen, setConfirmOpen] = useState(false);
+	const simulatedBuy = getSimulatedActionState('key-bundles');
 	const [internalPurchase, setInternalPurchase] = useState(false);
 	const [purchase, setPurchase] = useState<BuyMarketplaceBundleResult | null>(null);
 	const [internalError, setInternalError] = useState<string | null>(null);
@@ -108,6 +111,8 @@ const DrawerContent: React.FC<BundleDetailDrawerProps & { bundle: MarketplaceBun
 						<DialogTitle>Bundle details</DialogTitle>
 						<DialogDescription>{bundle.description}</DialogDescription>
 					</DialogHeader>
+
+					<DemoDataBanner feature="key-bundles" />
 
 					{purchase ? (
 						<div data-testid="bundle-drawer-success">
@@ -204,7 +209,8 @@ const DrawerContent: React.FC<BundleDetailDrawerProps & { bundle: MarketplaceBun
 								<Button
 									type="button"
 									onClick={() => setConfirmOpen(true)}
-									disabled={isBuying}
+									disabled={isBuying || simulatedBuy.isBlocked}
+									title={simulatedBuy.blockedReason ?? undefined}
 									data-testid="bundle-drawer-buy"
 								>
 									Buy Bundle

@@ -57,6 +57,8 @@ import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
@@ -236,6 +238,11 @@ export default function CreatorDashboardPage() {
 						Manage your key profile and auction configuration.
 					</p>
 
+					<DemoDataBanner
+						feature={['creator-key-settings', 'performance-bonds']}
+						className="mt-4"
+					/>
+
 					<div className="mt-4 flex flex-wrap items-center gap-4">
 						<Link
 							to={`/creator/${id}/bundles`}
@@ -366,6 +373,10 @@ export default function CreatorDashboardPage() {
 								onTopUp={async amountXlm => {
 									await topUpPerformanceBond.mutateAsync(amountXlm);
 								}}
+								topUpUnavailableReason={
+									getSimulatedActionState('performance-bonds')
+										.blockedReason
+								}
 							/>
 						)}
 

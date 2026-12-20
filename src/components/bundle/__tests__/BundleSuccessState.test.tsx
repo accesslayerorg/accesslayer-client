@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import BundleSuccessState from '@/components/bundle/BundleSuccessState';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 describe('BundleSuccessState (issue #981)', () => {
     it('lists every received key', () => {
@@ -37,7 +38,7 @@ describe('BundleSuccessState (issue #981)', () => {
         const link = screen.getByRole('link', { name: /view/i });
         expect(link).toHaveAttribute(
             'href',
-            'https://stellar.expert/explorer/public/tx/0xabc123'
+            buildStellarExpertTxUrl('0xabc123')
         );
     });
 });

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import EarningsStreamPage from '../EarningsStreamPage';
 import { creatorStreamContractService } from '@/services/creatorStreamContract.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 function renderWithProviders(ui: React.ReactElement) {
 	const queryClient = new QueryClient({
@@ -56,7 +57,9 @@ describe('EarningsStreamPage', () => {
 		const txLink = screen.getByTestId('tx-link-w-1');
 		expect(txLink).toHaveAttribute(
 			'href',
-			'https://stellar.expert/explorer/public/tx/a1b2c3d4e5f6789012345678abcdef0123456789abcdef0123456789abcdef01'
+			buildStellarExpertTxUrl(
+				'a1b2c3d4e5f6789012345678abcdef0123456789abcdef0123456789abcdef01'
+			)
 		);
 	});
 
