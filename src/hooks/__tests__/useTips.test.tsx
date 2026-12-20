@@ -116,7 +116,9 @@ describe('tips hooks (#1568)', () => {
 			);
 			const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-			let newTip: Tip | undefined;
+			let newTip:
+				| Awaited<ReturnType<typeof result.current.mutateAsync>>
+				| undefined;
 			await act(async () => {
 				newTip = await result.current.mutateAsync({
 					amount: 50,
@@ -152,7 +154,7 @@ describe('tips hooks (#1568)', () => {
 				messageHash: 'bafy-message',
 				txHash: 'tx-hash-1',
 			});
-			expect(result.current.data).toMatchObject({
+			expect(newTip).toMatchObject({
 				hash: 'tx-hash-1',
 				explorerUrl: expect.stringContaining('/tx/tx-hash-1'),
 			});
@@ -178,7 +180,9 @@ describe('tips hooks (#1568)', () => {
 				useSendTipMutation(CREATOR_ID)
 			);
 
-			let newTip: Tip | undefined;
+			let newTip:
+				| Awaited<ReturnType<typeof result.current.mutateAsync>>
+				| undefined;
 			await act(async () => {
 				newTip = await result.current.mutateAsync({ amount: 10 });
 			});
@@ -192,9 +196,7 @@ describe('tips hooks (#1568)', () => {
 			expect(newTip?.tipper).toBe('Anonymous');
 			expect(newTip?.message).toBeUndefined();
 			expect(newTip?.txHash).toBe('tx-hash-fallback');
-			expect(result.current.data?.explorerUrl).toContain(
-				'/tx/tx-hash-fallback'
-			);
+			expect(newTip?.explorerUrl).toContain('/tx/tx-hash-fallback');
 			expect(mocks.showTipSentToast).toHaveBeenCalledWith(
 				expect.objectContaining({
 					tipper: 'Anonymous',
