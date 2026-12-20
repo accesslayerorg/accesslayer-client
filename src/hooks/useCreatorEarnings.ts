@@ -11,7 +11,6 @@ import {
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import type {
-	ClaimEarningsResult,
 	CreatorEarningsSummary,
 	EarningsStream,
 } from '@/types/creatorEarnings';
