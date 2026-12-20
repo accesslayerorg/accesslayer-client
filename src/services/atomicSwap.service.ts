@@ -1,5 +1,6 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import type {
   AtomicSwapProposal,
   CreateProposalInput,
@@ -128,7 +129,8 @@ class AtomicSwapService extends BaseApiService {
       this.cacheProposal(response.data.data.proposal);
       return response.data.data;
     } catch {
-      // Mock implementation
+      // Mock implementation, which only runs in demo mode (#1559).
+      assertSimulatedActionAllowed('atomic-swaps');
       const proposal = await this.getProposal({ proposalId: params.proposalId });
       if (!proposal) throw new Error('Proposal not found');
       if (isProposalExpired(proposal)) throw new Error('Proposal has expired');

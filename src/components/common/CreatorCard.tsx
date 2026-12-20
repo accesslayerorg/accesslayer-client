@@ -87,6 +87,7 @@ import WatchlistButton from '@/components/common/WatchlistButton';
 import { CREATOR_CARD_MEDIA_RADIUS_CLASS } from '@/utils/creatorCardTokens';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 interface CreatorCardProps {
 	creator: Course;
@@ -133,6 +134,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	const { isMismatch: isNetworkMismatch, expectedChainName } =
 		useNetworkMismatch();
 	const isPaused = useContractPausedStore(selectIsPaused);
+	// Quick buy is simulated until trading is connected (#1559).
+	const quickBuy = getSimulatedActionState('key-trading');
 	const [transactionState, setTransactionState] = useState<
 		'idle' | 'submitting' | 'failed' | 'success'
 	>('idle');
@@ -244,6 +247,11 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	};
 
 	const handleBuy = useCallback(() => {
+		if (quickBuy.isBlocked) {
+			toast.error(quickBuy.blockedReason ?? 'Trading is not available yet');
+			return;
+		}
+
 		if (isPaused) {
 			toast.error('Trading is suspended: contract is paused');
 			return;
@@ -276,6 +284,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 		// Implementation for contract interaction would go here
 		runPurchaseAttempt();
 	}, [
+		quickBuy.isBlocked,
+		quickBuy.blockedReason,
 		isPaused,
 		creator,
 		isConnected,
@@ -731,7 +741,12 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						size="sm"
 						isPending={transactionState === 'submitting'}
 						pendingText="Processing..."
-						disabled={isNetworkMismatch || isKeyDeprecated(creator)}
+						disabled={
+							isNetworkMismatch ||
+							isKeyDeprecated(creator) ||
+							quickBuy.isBlocked
+						}
+						title={quickBuy.blockedReason ?? undefined}
 						className={cn(
 							'rounded-xl font-bold',
 							!isConnected && 'border-white/10  hover:bg-white/5'
@@ -766,10 +781,14 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 					isPending={transactionState === 'submitting'}
 					pendingText="Processing..."
 					disabled={
-						isNetworkMismatch || isPaused || isKeyDeprecated(creator)
+						isNetworkMismatch ||
+						isPaused ||
+						isKeyDeprecated(creator) ||
+						quickBuy.isBlocked
 					}
 					title={
-						isPaused ? 'Trading suspended: contract is paused' : undefined
+						quickBuy.blockedReason ??
+						(isPaused ? 'Trading suspended: contract is paused' : undefined)
 					}
 					className={cn(
 						'rounded-xl font-bold',

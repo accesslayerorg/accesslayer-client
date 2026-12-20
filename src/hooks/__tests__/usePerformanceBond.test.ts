@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { usePerformanceBond } from '../usePerformanceBond';
 import { courseService, type PerformanceBond } from '@/services/course.service';
 

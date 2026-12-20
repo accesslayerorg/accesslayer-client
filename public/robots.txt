@@ -1,0 +1,56 @@
+# Access Layer crawler rules (#1532).
+# Admin, account, wallet-specific and transactional routes are excluded.
+# Keep in sync with the private routes in src/routes.tsx.
+
+User-agent: *
+Allow: /
+
+# Admin
+Disallow: /admin
+
+# Account, settings and personal data
+Disallow: /settings
+Disallow: /account
+Disallow: /notifications
+Disallow: /profile
+Disallow: /portfolio
+Disallow: /transactions
+Disallow: /following
+Disallow: /referrals
+Disallow: /ambassador
+Disallow: /auto-invest
+Disallow: /airdrop-claims
+Disallow: /distributions
+Disallow: /revenue-distribution
+Disallow: /rentals/mine
+Disallow: /lp-positions
+Disallow: /keys/*/lp/
+Disallow: /unsubscribe/
+
+# Creator tools
+Disallow: /creator/revenue
+Disallow: /creator/stream
+Disallow: /creator/embed
+Disallow: /creator/verification
+Disallow: /creator/media-kit
+Disallow: /creator/*/dashboard
+Disallow: /creators/*/dashboard
+Disallow: /creator/*/revenue
+Disallow: /creators/*/revenue
+Disallow: /creator/*/bundles
+Disallow: /creators/*/bundles
+Disallow: /create-key
+
+# Transactional flows
+Disallow: /otc/
+Disallow: /swap
+Disallow: /escape
+Disallow: /bounties/manage
+Disallow: /governance/create
+Disallow: /governance/new
+
+# Embeds and internal search
+Disallow: /embed/
+Disallow: /search
+
+Sitemap: https://accesslayer.xyz/sitemap.xml

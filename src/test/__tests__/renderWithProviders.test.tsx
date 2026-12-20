@@ -1,4 +1,5 @@
 import { cleanup, screen } from '@testing-library/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 import { useAccount, useChainId } from 'wagmi';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import { THEME_STORAGE_KEY, useTheme } from '@/providers/themeContext';
 import {
 	createTestQueryClient,
 	installMatchMedia,
+	renderHookWithProviders,
 	renderWithProviders,
 	TEST_WALLET_ADDRESS,
 } from '@/test';
@@ -127,5 +129,25 @@ describe('renderWithProviders (#1539)', () => {
 			'dark'
 		);
 		expect(document.documentElement).toHaveClass('dark');
+	});
+
+	it('renders hooks inside the shared provider stack', () => {
+		const { result, queryClient } = renderHookWithProviders(
+			() => {
+				const location = useLocation();
+				const { address, isConnected } = useAccount();
+				const client = useQueryClient();
+				return { path: location.pathname, address, isConnected, client };
+			},
+			{
+				route: '/hooks',
+				wallet: { address: TEST_WALLET_ADDRESS, chainId: 84532 },
+			}
+		);
+
+		expect(result.current.path).toBe('/hooks');
+		expect(result.current.address).toBe(TEST_WALLET_ADDRESS);
+		expect(result.current.isConnected).toBe(true);
+		expect(result.current.client).toBe(queryClient);
 	});
 });

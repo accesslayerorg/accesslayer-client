@@ -20,8 +20,8 @@ import CreatorProfileInfoGrid from '@/components/common/CreatorProfileInfoGrid';
 import CreatorActivityFeed from '@/components/common/CreatorActivityFeed';
 import RelatedKeysCarousel from '@/components/common/RelatedKeysCarousel';
 import AnnouncementFeed from '@/components/common/AnnouncementFeed';
-import SecondaryMarketSellPanel from '@/components/common/SecondaryMarketSellPanel';
-import ActiveAuctionCard from '@/components/common/ActiveAuctionCard';
+import SecondaryMarketSellPanel from '@/components/auction/SecondaryMarketSellPanel';
+import ActiveAuctionCard from '@/components/auction/ActiveAuctionCard';
 import RoyaltyEarningsCard from '@/components/creator/RoyaltyEarningsCard';
 import TipCreatorPanel from '@/components/common/TipCreatorPanel';
 import RecentTipsFeed from '@/components/common/RecentTipsFeed';
@@ -40,6 +40,7 @@ import HolderConcentrationChart from '@/components/common/HolderConcentrationCha
 import HolderConcentrationHeatmap from '@/components/common/HolderConcentrationHeatmap';
 import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
 import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryChart';
+import { KeyPriceChart } from '@/components/common/KeyPriceChart';
 import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
@@ -71,7 +72,8 @@ import {
 import KeyDetailPageErrorBoundary from '@/components/common/KeyDetailPageErrorBoundary';
 import { ApiError } from '@/services/api.service';
 import WatchlistButton from '@/components/common/WatchlistButton';
-import AuctionPhaseSection from '@/components/common/AuctionPhaseSection';
+import AuctionPhaseSection from '@/components/auction/AuctionPhaseSection';
+import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
 import CommitRevealPanel from '@/components/common/CommitRevealPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
@@ -124,14 +126,14 @@ import SocialShareButton from '@/components/common/SocialShareButton';
 import KeyTradingPausedBanner from '@/components/common/KeyTradingPausedBanner';
 import KeyFreezeStatusBanner from '@/components/common/KeyFreezeStatusBanner';
 import KeySplitBanner from '@/components/common/KeySplitBanner';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import MergeProposalBanner from '@/components/common/MergeProposalBanner';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
-import WhitelistStatusBadge from '@/components/common/WhitelistStatusBadge';
+import WhitelistStatusBadge from '@/components/admin/WhitelistStatusBadge';
 import FlagKeyModal from '@/components/common/FlagKeyModal';
 import FlagProgress from '@/components/common/FlagProgress';
 import FrozenForReviewBanner from '@/components/common/FrozenForReviewBanner';
@@ -1478,6 +1480,11 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
+				<KeySpotlightSection
+					creatorId={creator.id}
+					userAddress={userAddress}
+				/>
+
 				<CommitRevealPanel
 					keyId={creator.id}
 					userAddress={userAddress}
@@ -1638,6 +1645,7 @@ function CreatorDetailPageContent() {
 					</h2>
 
 					<SectionErrorBoundary sectionName="key analytics history">
+						<KeyPriceChart keyId={creator.id} />
 						<KeyAnalyticsHistoryChart keyId={creator.id} />
 					</SectionErrorBoundary>
 

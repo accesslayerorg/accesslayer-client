@@ -27,6 +27,16 @@ export function useSpotlightBids(creatorId: string, wallet: string | undefined) 
 	});
 }
 
+/** Every bid in the current spotlight epoch, for the history list (#1584). */
+export function useSpotlightBidHistory(creatorId: string) {
+	return useQuery({
+		queryKey: queryKeys.creators.spotlightBidHistory(creatorId),
+		queryFn: () => spotlightAuctionService.getSpotlightBidHistory(creatorId),
+		enabled: Boolean(creatorId),
+		refetchInterval: SPOTLIGHT_POLL_INTERVAL_MS,
+	});
+}
+
 /** The marketplace-wide spotlighted key, or null when no placement is live (#1219). */
 export function useActiveSpotlight() {
 	return useQuery({
