@@ -16,6 +16,7 @@
 		"prepare": "husky",
 		"lint-staged": "lint-staged",
 		"test": "vitest run",
+		"typecheck": "tsc -b tsconfig.app.json tsconfig.test.json",
 		"test:watch": "vitest",
 		"preview": "vite preview",
 		"typechain": "typechain --target ethers-v6 --out-dir src/types/contracts \"src/contracts/abis/*.json\""
