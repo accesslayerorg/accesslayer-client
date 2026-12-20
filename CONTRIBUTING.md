@@ -82,6 +82,12 @@ pnpm build
 or logging as described in
 [docs/async-promise-conventions.md](./docs/async-promise-conventions.md).
 
+`pnpm build` first runs `pnpm check:assets`, which fails when `index.html`
+references a file that is missing from `public/` (for example the social
+preview image) or when `public/robots.txt` or `public/sitemap.xml` is missing.
+When you add a public static route, add it to `public/sitemap.xml`; when you
+add a private or admin route, add it to `public/robots.txt`.
+
 The repository also uses Husky plus `lint-staged` to run lightweight checks on staged files before commit.
 
 ## Issue and PR rules
