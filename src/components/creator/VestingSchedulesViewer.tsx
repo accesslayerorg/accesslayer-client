@@ -14,6 +14,8 @@ import {
 	describeVestingMilestone,
 	getNextVestingMilestone,
 } from '@/utils/vestingViewer.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface VestingSchedulesViewerProps {
 	/** Wallet whose vesting schedules are shown (the dashboard owner). */
@@ -76,6 +78,7 @@ export const VestingSchedulesViewer: React.FC<VestingSchedulesViewerProps> = ({
 		[activeSchedules, now]
 	);
 
+	const simulatedClaim = getSimulatedActionState('vesting-claims');
 	const claimMutation = useMutation({
 		mutationKey: ['contract', 'claim_vested_tokens', 'vesting-viewer'],
 		mutationFn: async (variables: {
@@ -107,6 +110,7 @@ export const VestingSchedulesViewer: React.FC<VestingSchedulesViewerProps> = ({
 			data-testid="vesting-schedules-viewer"
 			aria-label="Vesting schedules viewer"
 		>
+			<DemoDataBanner feature="vesting-claims" className="mb-4" />
 			{isError && (
 				<div
 					role="alert"
@@ -199,6 +203,7 @@ export const VestingSchedulesViewer: React.FC<VestingSchedulesViewerProps> = ({
 										amountXlm: position.schedule.claimableAmount,
 									})
 								}
+								claimUnavailableReason={simulatedClaim.blockedReason}
 							/>
 						))}
 					</div>

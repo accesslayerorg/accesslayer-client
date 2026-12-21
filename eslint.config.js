@@ -7,6 +7,29 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { globalIgnores } from 'eslint/config';
 
+const featureDirectories = ['auction', 'bundle', 'airdrop', 'admin'];
+
+const featureImportRestriction = feature => {
+	const otherFeatures = featureDirectories.filter(name => name !== feature);
+	const featurePattern = otherFeatures.join('|');
+
+	return {
+		files: [`src/components/${feature}/**/*.{ts,tsx}`],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: `^(?:@/components/|(?:\\.{2}/)+)(?:${featurePattern})/`,
+							message: `Feature components must not import from another feature folder. Use common or ui primitives instead.`,
+						},
+					],
+				},
+			],
+		},
+	};
+};
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default tseslint.config([
@@ -38,6 +61,22 @@ export default tseslint.config([
 			],
 			'@typescript-eslint/no-floating-promises': 'error',
 			'@typescript-eslint/no-misused-promises': 'error',
+		},
+	},
+	...featureDirectories.map(featureImportRestriction),
+	{
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['src/services/socketClient.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"NewExpression:matches([callee.name='WebSocket'], [callee.property.name='WebSocket'])",
+					message:
+						'Subscribe through socketClient (src/services/socketClient.ts) instead of opening a WebSocket.',
+				},
+			],
 		},
 	},
 ]);

@@ -38,18 +38,6 @@ vi.mock('@/components/common/CreatorCard', () => {
 	};
 });
 
-vi.mock('framer-motion', () => {
-	return {
-		AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
-		LayoutGroup: ({ children }: { children: React.ReactNode }) => children,
-		motion: {
-			div: ({ children }: { children: React.ReactNode }) => children,
-			h1: ({ children }: { children: React.ReactNode }) => children,
-			button: ({ children }: { children: React.ReactNode }) => children,
-		},
-	};
-});
-
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

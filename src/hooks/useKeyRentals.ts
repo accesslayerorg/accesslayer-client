@@ -12,6 +12,7 @@ import {
 import type { ListRentalInput, RentKeyInput } from '@/types/keyRental';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { useGuardedMutation } from '@/hooks/useGuardedMutation';
 
 /**
  * Whether rentals are live: a rental contract is configured (#1360). While
@@ -75,41 +76,47 @@ function useInvalidateRentals() {
 /** Lists keys for rent via `list_rental`, escrowing them in the contract. */
 export function useListRentalMutation(wallet: string, signer: Signer | null) {
 	const invalidate = useInvalidateRentals();
-	return useMutation({
-		mutationKey: ['contract', 'list_rental', wallet],
-		mutationFn: (input: ListRentalInput) =>
-			keyRentalContractService.listRental(input, wallet, signer),
-		onSuccess: () => showToast.success('Keys listed for rent'),
-		onError: error => showToast.error(getSignatureErrorMessage(error)),
-		onSettled: invalidate,
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['contract', 'list_rental', wallet],
+			mutationFn: (input: ListRentalInput) =>
+				keyRentalContractService.listRental(input, wallet, signer),
+			onSuccess: () => showToast.success('Keys listed for rent'),
+			onError: error => showToast.error(getSignatureErrorMessage(error)),
+			onSettled: invalidate,
+		})
+	);
 }
 
 /** Rents a listing via `rent`, paying the fee and locking the collateral. */
 export function useRentKeyMutation(wallet: string, signer: Signer | null) {
 	const invalidate = useInvalidateRentals();
-	return useMutation({
-		mutationKey: ['contract', 'rent', wallet],
-		mutationFn: (input: RentKeyInput) =>
-			keyRentalContractService.rent(input, wallet, signer),
-		onSuccess: () => showToast.success('Rental started'),
-		onError: error => showToast.error(getSignatureErrorMessage(error)),
-		onSettled: invalidate,
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['contract', 'rent', wallet],
+			mutationFn: (input: RentKeyInput) =>
+				keyRentalContractService.rent(input, wallet, signer),
+			onSuccess: () => showToast.success('Rental started'),
+			onError: error => showToast.error(getSignatureErrorMessage(error)),
+			onSettled: invalidate,
+		})
+	);
 }
 
 /** Ends an expired rental via `end_rental`. */
 export function useEndRentalMutation(wallet: string, signer: Signer | null) {
 	const invalidate = useInvalidateRentals();
-	return useMutation({
-		mutationKey: ['contract', 'end_rental', wallet],
-		mutationFn: (listingId: string) =>
-			keyRentalContractService.endRental(listingId, wallet, signer),
-		onSuccess: () =>
-			showToast.success('Rental ended: keys and collateral returned'),
-		onError: error => showToast.error(getSignatureErrorMessage(error)),
-		onSettled: invalidate,
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['contract', 'end_rental', wallet],
+			mutationFn: (listingId: string) =>
+				keyRentalContractService.endRental(listingId, wallet, signer),
+			onSuccess: () =>
+				showToast.success('Rental ended: keys and collateral returned'),
+			onError: error => showToast.error(getSignatureErrorMessage(error)),
+			onSettled: invalidate,
+		})
+	);
 }
 
 /** Claims the collateral of an overdue rental via `claim_collateral`. */
@@ -118,12 +125,14 @@ export function useClaimCollateralMutation(
 	signer: Signer | null
 ) {
 	const invalidate = useInvalidateRentals();
-	return useMutation({
-		mutationKey: ['contract', 'claim_collateral', wallet],
-		mutationFn: (listingId: string) =>
-			keyRentalContractService.claimCollateral(listingId, wallet, signer),
-		onSuccess: () => showToast.success('Collateral claimed'),
-		onError: error => showToast.error(getSignatureErrorMessage(error)),
-		onSettled: invalidate,
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['contract', 'claim_collateral', wallet],
+			mutationFn: (listingId: string) =>
+				keyRentalContractService.claimCollateral(listingId, wallet, signer),
+			onSuccess: () => showToast.success('Collateral claimed'),
+			onError: error => showToast.error(getSignatureErrorMessage(error)),
+			onSettled: invalidate,
+		})
+	);
 }

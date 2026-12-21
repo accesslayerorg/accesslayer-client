@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import toast, { type Toast } from 'react-hot-toast';
 import showToast from '@/utils/toast.util';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 // Mock react-hot-toast
 vi.mock('react-hot-toast', () => ({
@@ -23,7 +24,7 @@ describe('showToast.transactionSuccess', () => {
 	it('shows transaction confirmed toast with truncated tx hash', () => {
 		const txHash =
 			'0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890';
-		const explorerUrl = 'https://stellar.expert/explorer/testnet/tx/' + txHash;
+		const explorerUrl = buildStellarExpertTxUrl(txHash, 'testnet');
 
 		showToast.transactionSuccess(
 			'Transaction confirmed',
@@ -43,7 +44,7 @@ describe('showToast.transactionSuccess', () => {
 	it('renders transaction toast with View on Stellar Expert link', () => {
 		const txHash =
 			'0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890';
-		const explorerUrl = 'https://stellar.expert/explorer/testnet/tx/' + txHash;
+		const explorerUrl = buildStellarExpertTxUrl(txHash, 'testnet');
 
 		// Capture the JSX component passed to toast.custom
 		showToast.transactionSuccess(
@@ -81,7 +82,7 @@ describe('showToast.transactionSuccess', () => {
 	it('shows transaction hash in TransactionHashRow when txHash is provided', () => {
 		const txHash =
 			'0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890';
-		const explorerUrl = 'https://stellar.expert/explorer/mainnet/tx/' + txHash;
+		const explorerUrl = buildStellarExpertTxUrl(txHash, 'mainnet');
 
 		showToast.transactionSuccess(
 			'Transaction confirmed',
@@ -103,7 +104,7 @@ describe('showToast.transactionSuccess', () => {
 
 	it('auto-dismisses after 6 seconds', () => {
 		const txHash = '0xabc123';
-		const explorerUrl = 'https://stellar.expert/explorer/testnet/tx/0xabc123';
+		const explorerUrl = buildStellarExpertTxUrl('0xabc123', 'testnet');
 
 		showToast.transactionSuccess(
 			'Transaction confirmed',
@@ -157,7 +158,7 @@ describe('showToast.transactionSuccess', () => {
 
 	it('handles mainnet network correctly', () => {
 		const txHash = '0x123abc';
-		const explorerUrl = 'https://stellar.expert/explorer/mainnet/tx/0x123abc';
+		const explorerUrl = buildStellarExpertTxUrl('0x123abc', 'mainnet');
 
 		showToast.transactionSuccess(
 			'Transaction confirmed',

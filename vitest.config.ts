@@ -14,6 +14,9 @@ export default defineConfig({
 		globals: true,
 		environment: 'jsdom',
 		setupFiles: ['./src/test/setup.ts'],
+		// Suites exercise simulated flows end to end, so they run in demo mode
+		// (#1559). Tests for the production default turn it off explicitly.
+		env: { VITE_DEMO_MODE: 'true' },
 		pool: 'threads',
 		maxWorkers: 1,
 		minWorkers: 1,

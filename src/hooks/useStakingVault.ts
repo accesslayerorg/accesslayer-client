@@ -9,6 +9,7 @@ import {
 } from '@/services/stakingVault.service';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { useGuardedMutation } from '@/hooks/useGuardedMutation';
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -38,26 +39,28 @@ export function useVaultStakes(wallet: string, keyId: string) {
 export function useStakeVaultMutation(wallet: string) {
 	const queryClient = useQueryClient();
 
-	return useMutation({
-		mutationKey: ['staking-vault', 'stake', wallet],
-		mutationFn: (variables: StakeVaultVariables) =>
-			submitStakeKeys(variables),
-		onSuccess: (_data, variables) => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.wallet.holdings(wallet),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.wallet.stakingPositions(wallet),
-			});
-			showToast.success('Keys staked successfully');
-		},
-		onError: (error: unknown) => {
-			showToast.error(getSignatureErrorMessage(error));
-		},
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['staking-vault', 'stake', wallet],
+			mutationFn: (variables: StakeVaultVariables) =>
+				submitStakeKeys(variables),
+			onSuccess: (_data, variables) => {
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
+				});
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.holdings(wallet),
+				});
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.stakingPositions(wallet),
+				});
+				showToast.success('Keys staked successfully');
+			},
+			onError: (error: unknown) => {
+				showToast.error(getSignatureErrorMessage(error));
+			},
+		})
+	);
 }
 
 /**
@@ -67,24 +70,26 @@ export function useStakeVaultMutation(wallet: string) {
 export function useUnstakeVaultMutation(wallet: string) {
 	const queryClient = useQueryClient();
 
-	return useMutation({
-		mutationKey: ['staking-vault', 'unstake', wallet],
-		mutationFn: (variables: UnstakeVaultVariables) =>
-			submitUnstakeKeys(variables),
-		onSuccess: (_data, variables) => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.wallet.holdings(wallet),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.wallet.stakingPositions(wallet),
-			});
-			showToast.success('Stake withdrawn successfully');
-		},
-		onError: (error: unknown) => {
-			showToast.error(getSignatureErrorMessage(error));
-		},
-	});
+	return useGuardedMutation(
+		useMutation({
+			mutationKey: ['staking-vault', 'unstake', wallet],
+			mutationFn: (variables: UnstakeVaultVariables) =>
+				submitUnstakeKeys(variables),
+			onSuccess: (_data, variables) => {
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
+				});
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.holdings(wallet),
+				});
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.stakingPositions(wallet),
+				});
+				showToast.success('Stake withdrawn successfully');
+			},
+			onError: (error: unknown) => {
+				showToast.error(getSignatureErrorMessage(error));
+			},
+		})
+	);
 }

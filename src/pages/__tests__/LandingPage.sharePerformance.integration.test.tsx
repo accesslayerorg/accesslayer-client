@@ -1,4 +1,3 @@
-import type { ComponentProps, ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -58,33 +57,6 @@ vi.mock('@/components/common/CreatorCard', async () => {
 	return {
 		default: ({ creator }: { creator: { title: string } }) =>
 			React.createElement('article', { 'aria-label': `Creator ${creator.title}` }, creator.title),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionDivProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionDivProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
 	};
 });
 
