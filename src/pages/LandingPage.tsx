@@ -41,6 +41,10 @@ import CreatorProfileErrorState from '@/components/common/CreatorProfileErrorSta
 import TransactionRetryNotice from '@/components/common/TransactionRetryNotice';
 import EmptyTransactionTimelineState from '@/components/common/EmptyTransactionTimelineState';
 import TradeDialog, { type TradeSide } from '@/components/common/TradeDialog';
+import {
+	isStaleNonceError,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
 import type { FeeBreakdown } from '@/utils/pricePreview.utils';
 import type { SlippageBounds } from '@/utils/slippageTolerance.utils';
 import TradePanelErrorBoundary from '@/components/common/TradePanelErrorBoundary';
@@ -119,10 +123,7 @@ import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
 import SharePortfolioModal from '@/components/common/SharePortfolioModal';
 import FiatValue from '@/components/common/FiatValue';
-import {
-	buildStellarExpertTxUrl,
-	STROOPS_PER_XLM,
-} from '@/constants/stellar';
+import { buildStellarExpertTxUrl, STROOPS_PER_XLM } from '@/constants/stellar';
 
 const FEATURED_CREATOR_FACTS = [
 	{ label: 'Membership', value: 'Collectors Circle' },
@@ -1014,10 +1015,19 @@ function LandingPage() {
 	const handleConfirmTrade = async (
 		amount: number,
 		_pricePreview?: FeeBreakdown | null,
-		slippage?: SlippageBounds | null
+		slippage?: SlippageBounds | null,
+		signedTrade?: SignedTradePayload | null
 	) => {
 		setTradeSubmitting(true);
 		try {
+			const nonceFields = signedTrade
+				? {
+						nonce: signedTrade.nonce,
+						signature: signedTrade.signature,
+						signedMessage: signedTrade.message,
+						signedPayload: signedTrade,
+					}
+				: {};
 			if (tradeSide === 'buy') {
 				showToast.loading(
 					`Submitting buy for ${amount} key${amount === 1 ? '' : 's'}...`
@@ -1032,6 +1042,7 @@ function LandingPage() {
 					price: featuredCreator?.price,
 					ref: urlRef,
 					maxPriceStroops: slippage?.maxPriceStroops ?? null,
+					...nonceFields,
 				});
 				setFeaturedHoldings(current => current + amount);
 				showToast.transactionSuccess(
@@ -1048,6 +1059,7 @@ function LandingPage() {
 					priceStroops: resolveCreatorKeyPriceStroops(featuredCreator),
 					price: featuredCreator?.price,
 					minPriceStroops: slippage?.minPriceStroops ?? null,
+					...nonceFields,
 				});
 				setFeaturedHoldings(current => Math.max(0, current - amount));
 				showToast.transactionSuccess(
@@ -1068,6 +1080,9 @@ function LandingPage() {
 							: String(error),
 					timestamp: new Date().toISOString(),
 				});
+			}
+			if (isStaleNonceError(error)) {
+				throw error;
 			}
 			if (tradeSide === 'sell') {
 				showToast.error(getSignatureErrorMessage(error));
@@ -2275,6 +2290,7 @@ function LandingPage() {
 					launchPenaltyBps={featuredCreator?.launchPenaltyBps}
 					maxBuyQuantity={featuredCreator?.maxBuyQuantity ?? null}
 					isSubmitting={tradeSubmitting}
+					walletAddress={activeWalletAddress}
 					onOpenChange={setTradeDialogOpen}
 					onConfirm={handleConfirmTrade}
 				/>

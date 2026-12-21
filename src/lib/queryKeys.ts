@@ -154,6 +154,7 @@ export const queryKeys = {
 	},
 	wallet: {
 		holdings: (address: string) => ['wallet', address, 'holdings'] as const,
+		nonce: (address: string) => ['wallet', address, 'nonce'] as const,
 		badges: (address: string) => ['wallet', address, 'badges'] as const,
 		soulboundBadges: (address: string) =>
 			['wallet', address, 'soulboundBadges'] as const,

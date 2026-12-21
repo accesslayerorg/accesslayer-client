@@ -81,15 +81,32 @@ import {
 } from '@/utils/liquidityDepth.utils';
 import { useGlobalPause } from '@/hooks/useGlobalPause';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
-import { useContractPausedStore, selectIsPaused } from '@/hooks/useContractPausedStore';
-import { useAllowanceStore, selectNeedsApproval } from '@/hooks/useAllowanceStore';
+import {
+	useContractPausedStore,
+	selectIsPaused,
+} from '@/hooks/useContractPausedStore';
+import {
+	useAllowanceStore,
+	selectNeedsApproval,
+} from '@/hooks/useAllowanceStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useHoldingCapStore, isAtHoldingCap, remainingCapacity } from '@/hooks/useHoldingCapStore';
+import {
+	useHoldingCapStore,
+	isAtHoldingCap,
+	remainingCapacity,
+} from '@/hooks/useHoldingCapStore';
 import type { PermitAllowanceConfig } from '@/types/permit';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+import {
+	signTradePayload,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
+import type { Signer } from '@/lib/signing/types';
 
 export type TradeSide = 'buy' | 'sell' | 'stake' | 'transfer';
 
@@ -180,12 +197,15 @@ export interface TradeDialogProps {
 	onConfirm: (
 		amount: number,
 		pricePreview?: FeeBreakdown | null,
-		slippage?: SlippageBounds | null
+		slippage?: SlippageBounds | null,
+		signedTrade?: SignedTradePayload | null
 	) => Promise<void> | void;
 	isSubmitting?: boolean;
 	networkFeeEstimateProvider?: NetworkFeeDataProvider;
 	/** Optional wallet address override (otherwise uses wagmi account). */
 	walletAddress?: string;
+	/** Optional signer used to sign the nonce-bound trade payload. */
+	signer?: Signer | null;
 	/**
 	 * Optional signed-permit capability. When omitted or unsupported, staking
 	 * keeps the standard approve-then-transfer flow.
@@ -230,10 +250,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	isSubmitting = false,
 	networkFeeEstimateProvider,
 	walletAddress,
+	signer = null,
 	permitConfig,
 }) => {
 	const { address } = useAccount();
 	const activeAddress = walletAddress ?? address;
+	const isNonceTradeSide =
+		side === 'buy' || side === 'sell' || side === 'transfer';
+	const tradeNonce = useTradeNonce({
+		walletAddress: activeAddress,
+		enabled: open && isNonceTradeSide,
+	});
+	const nonceBusy =
+		isNonceTradeSide &&
+		Boolean(activeAddress) &&
+		(tradeNonce.isLoading || tradeNonce.isRefreshing);
 
 	// ── Contract pause state (#953) ───────────────────────────────────────
 	const isPaused = useContractPausedStore(selectIsPaused);
@@ -426,7 +457,10 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const validationError = useMemo((): string | null => {
 		const normalized = amountText.trim();
-		if (side === 'buy' && (!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)) {
+		if (
+			side === 'buy' &&
+			(!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)
+		) {
 			return 'Minimum quantity is 1';
 		}
 		if (!normalized) return 'Please enter an amount.';
@@ -540,7 +574,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	const isAllowanceChecking =
 		side === 'stake' && allowanceStatus === 'checking';
 	const requiresAllowanceApproval = side === 'stake' && needsApproval;
-	const simulatedTrade = getSimulatedActionState(TRADE_SIDE_DEMO_FEATURE[side]);
+	const simulatedTrade = getSimulatedActionState(
+		TRADE_SIDE_DEMO_FEATURE[side]
+	);
 	// Stub-backed reads shown in this dialog, listed alongside the action.
 	const demoFeatures = [
 		TRADE_SIDE_DEMO_FEATURE[side],
@@ -560,7 +596,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		isPaused ||
 		frozen ||
 		(side === 'sell' && isFloorActive) ||
-		requiresAllowanceApproval;
+		requiresAllowanceApproval ||
+		nonceBusy;
 
 	const displayCreatorName =
 		normalizeCreatorDisplayName(creatorName) || 'Unnamed creator';
@@ -593,9 +630,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						? 'Price Floor Active'
 						: side === 'sell'
 							? 'Confirm sell'
-						: side === 'stake'
-							? 'Confirm stake'
-							: 'Confirm transfer';
+							: side === 'stake'
+								? 'Confirm stake'
+								: 'Confirm transfer';
 
 	const estimatedNetworkFee = formatTransactionFeeDisplay(
 		networkFeeEstimate.status === 'success'
@@ -744,7 +781,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					});
 					setPricePreview(preview);
 				} catch (error) {
-					if (error instanceof Error && error.name === 'AbortError') return;
+					if (error instanceof Error && error.name === 'AbortError')
+						return;
 					setPreviewError(
 						error instanceof Error
 							? error.message
@@ -804,6 +842,40 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		}
 	}, [open, side, estimatedProceedsStroops, creatorName, parsedAmount]);
 
+	const executeConfirmedTrade = async () => {
+		if (isNonceTradeSide && activeAddress) {
+			tradeNonce.clearResignPrompt();
+			const freshNonce = await tradeNonce.ensureFreshNonce();
+			const signedTrade = freshNonce
+				? await signTradePayload({
+						action: side,
+						wallet: activeAddress,
+						creatorId: creatorId ?? creatorName,
+						amount: parsedAmount,
+						nonce: freshNonce,
+						maxPriceStroops: slippageBounds?.maxPriceStroops ?? null,
+						minPriceStroops: slippageBounds?.minPriceStroops ?? null,
+						signer,
+					})
+				: null;
+			if (signedTrade) {
+				await onConfirm(
+					parsedAmount,
+					pricePreview,
+					slippageBounds,
+					signedTrade
+				);
+			} else {
+				await onConfirm(parsedAmount, pricePreview, slippageBounds);
+			}
+		} else {
+			await onConfirm(parsedAmount, pricePreview, slippageBounds);
+		}
+		if (side === 'buy' && creatorId) {
+			incrementHolding(creatorId, parsedAmount);
+		}
+	};
+
 	const handleConfirm = async () => {
 		if (confirmDisabled) return;
 		if (requireConfirmation) {
@@ -811,10 +883,15 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			return;
 		}
 		try {
-			await onConfirm(parsedAmount, pricePreview, slippageBounds);
-			if (side === 'buy' && creatorId)
-				incrementHolding(creatorId, parsedAmount);
+			await executeConfirmedTrade();
 		} catch (error) {
+			const handledStale = await tradeNonce.handleNonceError(error);
+			if (handledStale) {
+				showToast.error(
+					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
+				);
+				return;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
@@ -1013,7 +1090,12 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							className="mt-0.5 text-rose-200/80"
 							data-testid="trade-dialog-price-floor-reason"
 						>
-							PriceFloorActive: Selling is disabled because current price is at or below the configured floor price{priceFloorStroops != null ? ` (${formatDisplayKeyPrice(priceFloorStroops)})` : ''}.
+							PriceFloorActive: Selling is disabled because current price
+							is at or below the configured floor price
+							{priceFloorStroops != null
+								? ` (${formatDisplayKeyPrice(priceFloorStroops)})`
+								: ''}
+							.
 						</p>
 					</div>
 				</div>
@@ -1088,12 +1170,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							setAdjustmentNote(null);
 						}}
 						onBlur={handleBlur}
-						disabled={isSubmitting || atCap || isPaused || frozen || (side === 'sell' && isFloorActive)}
+						disabled={
+							isSubmitting ||
+							atCap ||
+							isPaused ||
+							frozen ||
+							(side === 'sell' && isFloorActive)
+						}
 						className={cn(
 							'w-full rounded-xl border bg-white/[0.04] px-3 py-2 pr-16 text-white outline-none transition-colors',
 							'border-white/10 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/15',
 							showError ? 'border-red-500/60' : '',
-							atCap || isPaused || frozen || (side === 'sell' && isFloorActive)
+							atCap ||
+								isPaused ||
+								frozen ||
+								(side === 'sell' && isFloorActive)
 								? 'opacity-40 cursor-not-allowed'
 								: ''
 						)}
@@ -1112,7 +1203,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						disabled={
 							isSubmitting ||
 							frozen ||
-							(side === 'sell' && (availableHoldings <= 0 || isFloorActive))
+							(side === 'sell' &&
+								(availableHoldings <= 0 || isFloorActive))
 						}
 						className="absolute right-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
 					>
@@ -1270,6 +1362,22 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				)}
 			</div>
 
+			{/* Nonce expiry indicator for signed trade flows (buy, sell, transfer) */}
+			{isNonceTradeSide && Boolean(activeAddress) && (
+				<NonceExpiryIndicator
+					nonce={tradeNonce.nonce}
+					formattedCountdown={tradeNonce.formattedCountdown}
+					remainingSeconds={tradeNonce.remainingSeconds}
+					isLoading={tradeNonce.isLoading}
+					isRefreshing={tradeNonce.isRefreshing}
+					error={tradeNonce.error}
+					needsResignPrompt={tradeNonce.needsResignPrompt}
+					onRetry={() => {
+						void tradeNonce.refreshNonce();
+					}}
+				/>
+			)}
+
 			{/* Allowance approval step (#955) — shown when approval is needed for staking */}
 			{requiresAllowanceApproval && (
 				<PermitAllowanceStep
@@ -1368,11 +1476,26 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				priceImpactPercent={priceImpactPercent}
 				onConfirm={async () => {
 					if (isCircuitBreakerBreached) return;
-					await onConfirm(parsedAmount, pricePreview, slippageBounds);
-					if (side === 'buy' && creatorId)
-						incrementHolding(creatorId, parsedAmount);
+					await executeConfirmedTrade();
 					setConfirmationOpen(false);
 				}}
+				nonceState={
+					isNonceTradeSide && Boolean(activeAddress)
+						? {
+								nonce: tradeNonce.nonce,
+								formattedCountdown: tradeNonce.formattedCountdown,
+								remainingSeconds: tradeNonce.remainingSeconds,
+								isLoading: tradeNonce.isLoading,
+								isRefreshing: tradeNonce.isRefreshing,
+								error: tradeNonce.error,
+								needsResignPrompt: tradeNonce.needsResignPrompt,
+								onRetry: () => {
+									void tradeNonce.refreshNonce();
+								},
+							}
+						: null
+				}
+				onStaleNonceError={tradeNonce.handleNonceError}
 				onCancel={() => setConfirmationOpen(false)}
 				isSubmitting={isSubmitting}
 			/>

@@ -34,6 +34,19 @@ import LargeTradeGuard from '@/components/common/LargeTradeGuard';
 import { evaluateLargeTradeRules } from '@/utils/largeTradeGuard.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+
+export interface TradeConfirmationNonceState {
+	nonce: string | null;
+	formattedCountdown: string;
+	remainingSeconds: number;
+	isLoading: boolean;
+	isRefreshing: boolean;
+	error?: string | null;
+	needsResignPrompt?: boolean;
+	onRetry?: () => void;
+}
 
 export interface TradeConfirmationModalProps {
 	open: boolean;
@@ -64,6 +77,12 @@ export interface TradeConfirmationModalProps {
 	onConfirm: () => Promise<void> | void;
 	onCancel?: () => void;
 	isSubmitting?: boolean;
+	/** Optional wallet address for standalone nonce-based signing. */
+	walletAddress?: string | null;
+	/** Shared nonce state when controlled by a parent dialog (e.g. TradeDialog). */
+	nonceState?: TradeConfirmationNonceState | null;
+	/** Optional callback to handle stale-nonce errors from the backend. */
+	onStaleNonceError?: (error: unknown) => Promise<boolean>;
 }
 
 /**
@@ -95,7 +114,34 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	onConfirm,
 	onCancel,
 	isSubmitting = false,
+	walletAddress = null,
+	nonceState = null,
+	onStaleNonceError,
 }) => {
+	const internalNonce = useTradeNonce({
+		walletAddress,
+		enabled: open && !nonceState && Boolean(walletAddress),
+	});
+	const activeNonceState: TradeConfirmationNonceState | null =
+		nonceState ??
+		(walletAddress
+			? {
+					nonce: internalNonce.nonce,
+					formattedCountdown: internalNonce.formattedCountdown,
+					remainingSeconds: internalNonce.remainingSeconds,
+					isLoading: internalNonce.isLoading,
+					isRefreshing: internalNonce.isRefreshing,
+					error: internalNonce.error,
+					needsResignPrompt: internalNonce.needsResignPrompt,
+					onRetry: () => {
+						void internalNonce.refreshNonce();
+					},
+				}
+			: null);
+	const nonceBusy = Boolean(
+		activeNonceState &&
+		(activeNonceState.isLoading || activeNonceState.isRefreshing)
+	);
 	const [currentSlippage, setCurrentSlippage] = useState(
 		slippageTolerancePercent
 	);
@@ -171,13 +217,29 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	const handleConfirm = async () => {
 		if (
 			isSubmitting ||
+			nonceBusy ||
 			slippageError != null ||
 			(hasLargeTradeGuard && !largeTradeAcknowledged)
 		)
 			return;
 		try {
+			if (!nonceState && walletAddress) {
+				internalNonce.clearResignPrompt();
+				await internalNonce.ensureFreshNonce();
+			}
 			await onConfirm();
 		} catch (error) {
+			const handledStale = onStaleNonceError
+				? await onStaleNonceError(error)
+				: !nonceState && walletAddress
+					? await internalNonce.handleNonceError(error)
+					: false;
+			if (handledStale) {
+				showToast.error(
+					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
+				);
+				return;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
@@ -482,6 +544,19 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							onAcknowledgementChange={setLargeTradeAcknowledged}
 						/>
 					)}
+
+					{activeNonceState && (
+						<NonceExpiryIndicator
+							nonce={activeNonceState.nonce}
+							formattedCountdown={activeNonceState.formattedCountdown}
+							remainingSeconds={activeNonceState.remainingSeconds}
+							isLoading={activeNonceState.isLoading}
+							isRefreshing={activeNonceState.isRefreshing}
+							error={activeNonceState.error}
+							needsResignPrompt={activeNonceState.needsResignPrompt}
+							onRetry={activeNonceState.onRetry}
+						/>
+					)}
 				</div>
 
 				<DialogFooter className="mt-6 flex flex-row items-center justify-between gap-3 sm:justify-between">
@@ -502,6 +577,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						}}
 						disabled={
 							isSubmitting ||
+							nonceBusy ||
 							slippageError != null ||
 							(hasLargeTradeGuard && !largeTradeAcknowledged)
 						}
