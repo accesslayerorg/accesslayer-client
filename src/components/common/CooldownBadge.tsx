@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip } from '@/components/ui/tooltip';
 
 export interface CooldownBadgeProps {
 	/** Remaining cooldown in seconds. */
@@ -28,19 +28,14 @@ const CooldownBadge: React.FC<CooldownBadgeProps> = ({
 	const display = `${minutes}:${String(seconds).padStart(2, '0')}`;
 
 	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				<div
-					className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-2 py-1 text-xs font-medium text-amber-300 border border-amber-500/30"
-					data-testid="cooldown-badge"
-				>
-					<Clock className="size-3.5 shrink-0" />
-					<span data-testid="cooldown-timer">{display}</span>
-				</div>
-			</TooltipTrigger>
-			<TooltipContent side="top" className="max-w-xs text-xs">
-				{tooltipText}
-			</TooltipContent>
+		<Tooltip content={tooltipText}>
+			<div
+				className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-2 py-1 text-xs font-medium text-amber-300 border border-amber-500/30"
+				data-testid="cooldown-badge"
+			>
+				<Clock className="size-3.5 shrink-0" />
+				<span data-testid="cooldown-timer">{display}</span>
+			</div>
 		</Tooltip>
 	);
 };
