@@ -300,13 +300,18 @@ export const courseConfigMethods = {
 		}
 	},
 
-
-	// Circuit breaker status for a key (#1645) - GET /keys/:keyId/circuit-breaker/status
-	async getKeyCircuitBreakerStatus(this: CourseServiceHost, keyId: string): Promise<KeyCircuitBreakerStatus> {
+	/**
+	 * Circuit breaker status for a key (#1645).
+	 * GET /keys/:keyId/circuit-breaker/status
+	 */
+	async getKeyCircuitBreakerStatus(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
 		try {
-			const response = await this.api.get<APIResponse<KeyCircuitBreakerStatus>>(
-				`/keys/${keyId}/circuit-breaker/status`
-			);
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
 
 			return response.data.data ?? { status: 'active' };
 		} catch (error) {
@@ -314,9 +319,12 @@ export const courseConfigMethods = {
 		}
 	},
 
-
-	// Submit a wallet-signed reset for a tripped circuit breaker (#1645)
-	async resetKeyCircuitBreaker(this: CourseServiceHost,
+	/**
+	 * Submit a wallet-signed reset for a tripped circuit breaker (#1645).
+	 * POST /keys/:keyId/circuit-breaker/reset
+	 */
+	async resetKeyCircuitBreaker(
+		this: CourseServiceHost,
 		keyId: string,
 		input: ResetKeyCircuitBreakerInput
 	): Promise<void> {

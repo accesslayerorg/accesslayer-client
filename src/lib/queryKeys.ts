@@ -75,6 +75,8 @@ export const queryKeys = {
 			['creators', creatorId, 'curve-config'] as const,
 		curveMigrations: (creatorId: string) =>
 			['creators', creatorId, 'curve-migrations'] as const,
+		upgradeProxy: (creatorId: string) =>
+			['creators', creatorId, 'upgrade-proxy'] as const,
 		curveProposal: (creatorId: string) =>
 			['creators', creatorId, 'curve-proposal'] as const,
 		buyback: (creatorId: string) =>
