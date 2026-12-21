@@ -3,6 +3,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useTradeCooldown } from '@/hooks/useTradeCooldown';
 import * as useTradeCooldownStatusModule from '@/hooks/useTradeCooldownStatus';
 import * as tradeCooldownUtils from '@/utils/tradeCooldown.utils';
+import type { UseQueryResult } from '@tanstack/react-query';
+import type {
+	TradeCooldownStatus,
+	ActiveTradeCooldown,
+} from '@/utils/tradeCooldown.utils';
 
 // Mock the dependencies
 vi.mock('@/hooks/useTradeCooldownStatus');
@@ -20,15 +25,19 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('returns inactive cooldown when no data is available', () => {
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: null,
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			null
-		);
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(null);
 
 		const { result } = renderHook(() =>
 			useTradeCooldown('key-1', 'wallet-1')
@@ -40,23 +49,29 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('starts with the initial remaining seconds', () => {
-		const mockCooldown = {
+		const mockCooldown: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 120,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			mockCooldown
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(mockCooldown);
+
+		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(
+			120
 		);
-
-		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(120);
 		vi.mocked(tradeCooldownUtils.formatTradeCooldownTooltip).mockReturnValue(
 			'You can trade this key again in 2m 00s.'
 		);
@@ -71,21 +86,25 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('updates remaining seconds every second', async () => {
-		const mockCooldown = {
+		const mockCooldown: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 120,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			mockCooldown
-		);
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(mockCooldown);
 
 		const getRemainingSecondsMock = vi.mocked(
 			tradeCooldownUtils.getCooldownRemainingSeconds
@@ -118,21 +137,25 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('stops updating when cooldown reaches zero', async () => {
-		const mockCooldown = {
+		const mockCooldown: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 2,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			mockCooldown
-		);
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(mockCooldown);
 
 		const getRemainingSecondsMock = vi.mocked(
 			tradeCooldownUtils.getCooldownRemainingSeconds
@@ -151,13 +174,11 @@ describe('useTradeCooldown (#998)', () => {
 
 		expect(result.current.isActive).toBe(true);
 
-		// First tick
 		vi.advanceTimersByTime(1000);
 		await waitFor(() => {
 			expect(result.current.remainingSeconds).toBe(1);
 		});
 
-		// Second tick (reaches zero, should stop)
 		vi.advanceTimersByTime(1000);
 		await waitFor(() => {
 			expect(result.current.remainingSeconds).toBe(0);
@@ -166,23 +187,29 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('cleans up interval on unmount', () => {
-		const mockCooldown = {
+		const mockCooldown: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 120,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			mockCooldown
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(mockCooldown);
+
+		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(
+			120
 		);
-
-		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(120);
 		vi.mocked(tradeCooldownUtils.formatTradeCooldownTooltip).mockReturnValue(
 			'tooltip'
 		);
@@ -202,23 +229,27 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('recalculates when wallet changes', () => {
-		const mockCooldown1 = {
+		const mockCooldown1: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 120,
 			cooldownDurationSeconds: 300,
 		};
 
-		const mockCooldown2 = {
+		const mockCooldown2: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 60,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
+
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
 
 		const getRemainingSecondsMock = vi.mocked(
 			tradeCooldownUtils.getCooldownRemainingSeconds
@@ -235,8 +266,7 @@ describe('useTradeCooldown (#998)', () => {
 		resolveActiveCooldownMock.mockReturnValueOnce(mockCooldown1);
 
 		const { result, rerender } = renderHook(
-			({ wallet }: { wallet: string }) =>
-				useTradeCooldown('key-1', wallet),
+			({ wallet }: { wallet: string }) => useTradeCooldown('key-1', wallet),
 			{ initialProps: { wallet: 'wallet-1' } }
 		);
 
@@ -250,23 +280,29 @@ describe('useTradeCooldown (#998)', () => {
 	});
 
 	it('formats the tooltip with cooldown duration', () => {
-		const mockCooldown = {
+		const mockCooldown: ActiveTradeCooldown = {
 			creatorId: 'key-1',
 			nextBuyAllowedAt: Math.floor(Date.now() / 1000) + 120,
 			cooldownDurationSeconds: 300,
 		};
 
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: { creatorId: 'key-1' },
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			mockCooldown
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(mockCooldown);
+
+		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(
+			120
 		);
-
-		vi.mocked(tradeCooldownUtils.getCooldownRemainingSeconds).mockReturnValue(120);
 		vi.mocked(tradeCooldownUtils.formatTradeCooldownTooltip).mockReturnValue(
 			'You can trade this key again in 2m 00s. This key enforces a 5m 00s cooldown between trades, set by the creator.'
 		);
@@ -275,39 +311,40 @@ describe('useTradeCooldown (#998)', () => {
 			useTradeCooldown('key-1', 'wallet-1')
 		);
 
-		expect(tradeCooldownUtils.formatTradeCooldownTooltip).toHaveBeenCalledWith(
-			120,
-			300
-		);
+		expect(
+			tradeCooldownUtils.formatTradeCooldownTooltip
+		).toHaveBeenCalledWith(120, 300);
 		expect(result.current.tooltipText).toContain('2m 00s');
 		expect(result.current.tooltipText).toContain('5m 00s');
 	});
 
 	it('requires both keyId and walletAddress to fetch cooldown', () => {
-		vi.mocked(useTradeCooldownStatusModule.useTradeCooldownStatus).mockReturnValue({
+		const mockReturn: UseQueryResult<TradeCooldownStatus | null> = {
 			data: null,
 			isLoading: false,
 			error: null,
-		} as any);
+		} as UseQueryResult<TradeCooldownStatus | null>;
 
-		vi.mocked(useTradeCooldownStatusModule.resolveActiveTradeCooldown).mockReturnValue(
-			null
-		);
+		vi.mocked(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).mockReturnValue(mockReturn);
+
+		vi.mocked(
+			useTradeCooldownStatusModule.resolveActiveTradeCooldown
+		).mockReturnValue(null);
 
 		renderHook(() => useTradeCooldown('', 'wallet-1'));
 
-		expect(useTradeCooldownStatusModule.useTradeCooldownStatus).toHaveBeenCalledWith(
-			'',
-			'wallet-1'
-		);
+		expect(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).toHaveBeenCalledWith('', 'wallet-1');
 
 		vi.clearAllMocks();
 
 		renderHook(() => useTradeCooldown('key-1', null));
 
-		expect(useTradeCooldownStatusModule.useTradeCooldownStatus).toHaveBeenCalledWith(
-			'key-1',
-			null
-		);
+		expect(
+			useTradeCooldownStatusModule.useTradeCooldownStatus
+		).toHaveBeenCalledWith('key-1', null);
 	});
 });
