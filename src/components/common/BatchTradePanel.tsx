@@ -143,7 +143,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 					return <div key={order.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 rounded-xl border border-white/10 p-3 text-sm">
 						<span className="min-w-0 truncate">{index + 1}. {course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys · {formatXlm(Number(course?.priceStroops) || 0)} XLM/key</span></span>
 						<span className="whitespace-nowrap">{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM total` : `${formatXlm(orderSellProceeds(order))} XLM net proceeds est.`}</span>
-						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
+						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.liquidQuantity ?? holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
 						<Button variant="ghost" onClick={() => setOrders(current => current.filter(item => item.id !== order.id))}>Remove</Button>
 					</div>;
 				})}</div>
