@@ -6,7 +6,9 @@ import { useBatchTradeMutation, useWalletHoldings, type BatchTradeOrder } from '
 import { useConnectedWallet } from '@/hooks/useWatchlist';
 import { courseService, type Course } from '@/services/course.service';
 import { calculateFeeBreakdown } from '@/utils/pricePreview.utils';
-import { calculateTradePriceImpact, formatPriceImpact } from '@/utils/priceImpact.utils';
+import { formatPriceImpact } from '@/utils/priceImpact.utils';
+import { computeBatchPriceImpactSummary } from '@/utils/batchTrade.utils';
+import type { BatchTradeItem } from '@/types/batchTrade.types';
 import { formatXlm } from '@/hooks/useFormatXlm';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -53,32 +55,26 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	});
 
 	const weightedSlippage = useMemo(() => {
-		let weightedImpact = 0;
-		let totalWeight = 0;
-		let unestimated = 0;
-		for (const order of orders) {
+		const items: BatchTradeItem[] = orders.map(order => {
 			const course = getCourse(order.creatorId);
-			const supply = course?.creatorShareSupply;
-			if (supply == null || !Number.isFinite(supply) || supply < 0) {
-				unestimated += 1;
-				continue;
-			}
-			const impact = calculateTradePriceImpact({
-				side: order.side,
-				quantity: order.quantity,
-				currentSupply: supply,
-			});
-			const weight = Math.max(1, order.side === 'buy'
-				? orderCost(order)
-				: orderSellProceeds(order));
-			weightedImpact += impact * weight;
-			totalWeight += weight;
-		}
+			return {
+				keyId: order.creatorId,
+				keyName: course?.title ?? order.creatorId,
+				priceStroops: Number(course?.priceStroops) || 0,
+				amount: order.quantity,
+				direction: order.side,
+				slippageTolerance: slippageBps === '' ? 1 : slippageBps / 100,
+				currentSupply: course?.creatorShareSupply ?? null,
+				protocolFeeBps: course?.protocolFeeBps ?? 500,
+				creatorFeeBps: course?.creatorFeeBps ?? 500,
+			};
+		});
+		const summary = computeBatchPriceImpactSummary(items);
 		return {
-			impactPercent: totalWeight > 0 ? weightedImpact / totalWeight : null,
-			unestimated,
+			impactPercent: summary?.totalImpactPercent ?? null,
+			unestimated: summary?.unestimatedItemCount ?? orders.length,
 		};
-	}, [orders, getCourse, orderCost, orderSellProceeds]);
+	}, [orders, getCourse, slippageBps]);
 	const totalFees = useMemo(() => orders.reduce((sum, order) => {
 		const course = getCourse(order.creatorId);
 		const gross = (Number(course?.priceStroops) || 0) * order.quantity;
