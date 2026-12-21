@@ -85,21 +85,23 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		totals.set(order.creatorId, (totals.get(order.creatorId) ?? 0) + order.quantity);
 		return totals;
 	}, new Map<string, number>());
-	const sellExceeded = [...sellTotals].some(([id, quantity]) =>
-		quantity > (holdings.find(item => item.creatorId === id)?.quantity ?? 0)
-	);
+	const sellExceeded = [...sellTotals].some(([id, quantity]) => {
+		const holding = holdings.find(item => item.creatorId === id);
+		return quantity > (holding?.liquidQuantity ?? holding?.quantity ?? 0);
+	});
 	const addOrder = () => {
 		if (!creatorId || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(quantity)) return;
 		const selectedPrice = Number(getCourse(creatorId)?.priceStroops);
 		if (!Number.isFinite(selectedPrice) || selectedPrice <= 0) return;
-		const held = holdings.find(item => item.creatorId === creatorId)?.quantity ?? 0;
+		const heldPosition = holdings.find(item => item.creatorId === creatorId);
+		const held = heldPosition?.liquidQuantity ?? heldPosition?.quantity ?? 0;
 		if (side === 'sell' && quantity > held) return;
 		if (orders.length >= 20) return;
 		setOrders(current => [...current, { id: crypto.randomUUID(), creatorId, side, quantity }]);
 		setResults(null);
 	};
 	const execute = async () => {
-		if (!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending) return;
+		if (!orders.length || slippageBps === '' || !Number.isInteger(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending) return;
 	const payload: BatchTradeOrder[] = orders.map(order => {
 			const course = getCourse(order.creatorId);
 			const priceStroops = Number(course?.priceStroops) || 0;
@@ -132,7 +134,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 					</select>
 					<select aria-label="Trade side" value={side} onChange={event => setSide(event.target.value as 'buy' | 'sell')} className="rounded-xl bg-slate-900 px-3 py-2 text-white"><option value="buy">Buy</option><option value="sell">Sell</option></select>
 					<input aria-label="Order amount" type="number" min={1} step={1} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" />
-					<label className="flex items-center gap-2 text-xs text-white/60">Max batch slippage (bps)<input aria-label="Maximum total slippage in basis points" type="number" min={1} max={5000} value={slippageBps} onChange={event => setSlippageBps(event.target.value === "" ? "" : Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" /></label>
+					<label className="flex items-center gap-2 text-xs text-white/60">Max batch slippage (bps)<input aria-label="Maximum total slippage in basis points" type="number" min={1} max={5000} step={1} value={slippageBps} onChange={event => setSlippageBps(event.target.value === "" ? "" : Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" /></label>
 					<Button onClick={addOrder} disabled={!creatorId || !Number.isInteger(quantity) || quantity < 1 || orders.length >= 20 || !Number.isFinite(Number(getCourse(creatorId)?.priceStroops)) || Number(getCourse(creatorId)?.priceStroops) <= 0}>Add order ({orders.length}/20)</Button>
 				</div>
 				{coursesQuery.isLoading && <p className="text-sm text-white/50">Loading creator keys…</p>}
@@ -156,7 +158,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 				{orders.length > 0 && <FiatValue xlmAmount={Math.max(0, netEstimatedCost) / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
 				<p className="text-xs text-white/50">Estimates use current quotes; final execution prices are determined by the network.</p>
 			</div>}
-			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
+			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || slippageBps === '' || !Number.isInteger(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
 		</DialogContent>
 	</Dialog>;
 }
