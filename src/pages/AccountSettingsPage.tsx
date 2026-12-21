@@ -7,6 +7,7 @@ import SessionSecuritySection from '@/components/settings/SessionSecuritySection
 import MyTicketsSection from '@/components/settings/MyTicketsSection';
 import AddressBookPanel from '@/components/settings/AddressBookPanel';
 import MotionSettingsSection from '@/components/settings/MotionSettingsSection';
+import TickerSettingsSection from '@/components/settings/TickerSettingsSection';
 import EmbeddedWalletSection from '@/components/settings/EmbeddedWalletSection';
 import DisplaySettingsSection from '@/components/settings/DisplaySettingsSection';
 import TimezoneSetting from '@/components/settings/TimezoneSetting';
@@ -106,6 +107,8 @@ export default function AccountSettingsPage() {
 			<AddressBookPanel className="mb-6" />
 
 			<MotionSettingsSection className="mb-6" />
+
+			<TickerSettingsSection className="mb-6" />
 
 			<TimezoneSetting className="mb-6" />
 
