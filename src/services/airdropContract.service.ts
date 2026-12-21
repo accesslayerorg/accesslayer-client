@@ -9,6 +9,8 @@ import { env } from '@/utils/env.utils';
 export interface AirdropContractClient {
 	claim_airdrop(args: {
 		airdrop_id: string;
+		snapshot_id: string;
+		proof: string[];
 		recipient: Address;
 	}): Promise<AssembledTransaction<unknown>>;
 }
@@ -21,6 +23,10 @@ export type AirdropContractClientFactory = (
 export interface ClaimAirdropInput {
 	/** Airdrop id being claimed, forwarded to the contract call. */
 	airdropId: string;
+	/** Snapshot id that determined the wallet's eligibility. */
+	snapshotId: string;
+	/** Merkle proof of the wallet's snapshot balance. */
+	proof: string[];
 	/** Connected Stellar wallet address of the claimant. */
 	wallet: string;
 	/** Signer used to sign and submit the transaction. */
@@ -95,15 +101,28 @@ export class AirdropContractService {
 
 	/**
 	 * Signs and submits the on-chain `claim_airdrop` call for a single
-	 * airdrop allocation.
+	 * airdrop allocation, including the snapshot id and Merkle proof used
+	 * to verify the wallet's snapshot balance.
 	 */
 	async claimAirdrop({
 		airdropId,
+		snapshotId,
+		proof,
 		wallet,
 		signer,
 	}: ClaimAirdropInput): Promise<ClaimAirdropResult> {
 		if (!airdropId) {
 			throw new AirdropContractError('An airdrop ID is required to claim.');
+		}
+		if (!snapshotId) {
+			throw new AirdropContractError(
+				'A snapshot ID is required to claim an airdrop.'
+			);
+		}
+		if (!Array.isArray(proof)) {
+			throw new AirdropContractError(
+				'A Merkle proof is required to claim an airdrop.'
+			);
 		}
 		if (!signer) {
 			throw new AirdropContractError(
@@ -115,6 +134,8 @@ export class AirdropContractService {
 		const client = await this.clientFactory(wallet, signer);
 		const transaction = await client.claim_airdrop({
 			airdrop_id: airdropId,
+			snapshot_id: snapshotId,
+			proof,
 			recipient,
 		});
 		const result = await transaction.signAndSend();
