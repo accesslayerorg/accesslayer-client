@@ -126,6 +126,21 @@ describe('CreatorRevenuePanel', () => {
 		expect(mutateMock).toHaveBeenCalledWith(200.0);
 	});
 
+	it('disables withdraw button while a withdrawal is pending', () => {
+		mocks.useCreatorWithdrawalHistory.mockReturnValue({
+			data: [{ ...defaultWithdrawals[0], status: 'pending' }],
+			isLoading: false,
+			refetch: vi.fn(),
+		});
+
+		render(<CreatorRevenuePanel creatorId={CREATOR_ID} wallet="GWALLET" />);
+
+		expect(screen.getByTestId('withdraw-earnings-button')).toBeDisabled();
+		expect(
+			screen.getByTestId('withdrawal-status-pending')
+		).toBeInTheDocument();
+	});
+
 	it('disables withdraw button when claimable proceeds are zero', () => {
 		mocks.useCreatorRevenueSummary.mockReturnValue({
 			data: { ...defaultSummary, claimableProceeds: 0 },
