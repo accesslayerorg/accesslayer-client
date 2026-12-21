@@ -181,6 +181,7 @@ export const queryKeys = {
 		portfolioHistory: (address: string, range: string) =>
 			['wallet', address, 'portfolioHistory', range] as const,
 		activity: (address: string) => ['wallet', address, 'activity'] as const,
+		referrals: (address: string) => ['wallet', address, 'referrals'] as const,
 		tradeHistory: (address: string) =>
 			['wallet', address, 'tradeHistory'] as const,
 		allTradeHistory: (address: string) =>
