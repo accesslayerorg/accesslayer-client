@@ -50,6 +50,8 @@ export const queryKeys = {
 		stats: (creatorId: string) => ['creators', creatorId, 'stats'] as const,
 		auctionBids: (creatorId: string) =>
 			['creators', creatorId, 'auction-bids'] as const,
+		circuitBreaker: (creatorId: string) =>
+			['creators', creatorId, 'circuit-breaker'] as const,
 		tradeLimits: (creatorId: string) =>
 			['creators', creatorId, 'trade-limits'] as const,
 		spotlightAuction: (creatorId: string) =>
