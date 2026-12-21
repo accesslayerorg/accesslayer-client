@@ -287,8 +287,8 @@ export function useTradeMutation(address: string) {
 				trader: address,
 				creatorId: variables.creatorId,
 				amount: variables.amount,
-				maxPriceStroops: variables.maxPriceStroops,
-				minPriceStroops: variables.minPriceStroops,
+				maxPriceStroops: variables.maxPriceStroops ?? undefined,
+				minPriceStroops: variables.minPriceStroops ?? undefined,
 				ref: variables.ref,
 				signer: activeSigner,
 			});
@@ -716,7 +716,7 @@ export function useClaimStakeMutation(address: string) {
 	return useMutation({
 		mutationKey: ['claim-stake', address],
 		mutationFn: async (variables: ClaimStakeVariables) => {
-			assertSimulatedActionAllowed('key-staking');
+			assertSimulatedCallAllowed('key-staking');
 			void variables;
 			return requireTransactionHash({
 				success: true as const,
@@ -822,7 +822,7 @@ export function useBatchBuyMutation(address?: string) {
 		mutationKey: ['batch-buy', address],
 		mutationFn: async ({ orders }: { orders: BatchOrder[] }) => {
 			// Existing recipient batch buy flow (separate from key trading).
-			assertSimulatedActionAllowed('batch-trading');
+			assertSimulatedCallAllowed('batch-trading');
 			void orders;
 			return requireTransactionHash({
 				success: true as const,
@@ -856,7 +856,7 @@ export function useBatchTradeMutation(address?: string) {
 	return useMutation({
 		mutationKey: ['batch-trade', address],
 		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
-			assertSimulatedActionAllowed('batch-trading');
+			assertSimulatedCallAllowed('batch-trading');
 			const transactionHash = createSimulatedTransactionHash();
 			return requireTransactionHash({
 				success: true as const,
