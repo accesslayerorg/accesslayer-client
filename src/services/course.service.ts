@@ -515,7 +515,10 @@ export interface KeyFlagReceipt {
 }
 
 export type CourseSortOption =
-	'volume_desc' | 'price_asc' | 'price_desc' | 'newest';
+	| 'volume_desc'
+	| 'price_asc'
+	| 'price_desc'
+	| 'newest';
 
 export interface GetCoursesParams {
 	page?: number;
@@ -635,7 +638,7 @@ export interface KeyUniqueTraders {
 	uniqueTraders24hAgo: number | null;
 }
 
-class CourseService extends BaseApiService {
+export class CourseService extends BaseApiService {
 	private readonly PROFILE_CACHE_TTL = 30000; // 30 seconds
 
 	// Get all courses - GET /courses
