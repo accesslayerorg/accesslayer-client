@@ -119,8 +119,8 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 			{results ? <div className="space-y-3" role="status">
 				<h3 className="font-semibold">Batch results</h3>
 				{results.map((result, index) => <div key={`${result.creatorId}-${index}`} className="rounded-xl border border-white/10 p-3">
-					<div className="flex justify-between"><span>{getCourse(result.creatorId)?.title ?? result.creatorId} · {result.side} {result.quantity}</span><span className="text-emerald-400">{result.success ? 'Success' : 'Failed'}</span></div>
-					<div className="mt-1 break-all font-mono text-xs text-white/50">{result.success ? result.transactionHash : result.error}</div>
+					<div className="flex justify-between"><span>{getCourse(result.creatorId)?.title ?? result.creatorId} · {result.side} {result.quantity}</span><span className="text-emerald-400">{result.success ? 'Simulated' : 'Failed'}</span></div>
+					<div className="mt-1 break-all font-mono text-xs text-white/50">{result.success ? `Simulation reference: ${result.transactionHash}` : result.error}</div>
 					{result.success && <div className="mt-2 text-xs text-white/60">Reference price: {formatXlm(result.estimatedPriceStroops)} XLM/key · Actual execution price is unavailable until the batch API returns confirmed fills.</div>}
 				</div>)}
 			</div> : <div className="space-y-4">
