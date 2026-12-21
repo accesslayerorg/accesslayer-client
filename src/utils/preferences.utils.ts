@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 /**
  * Retrieves a parsed value from localStorage.
  * Handles missing keys and malformed JSON safely by returning the defaultValue.
@@ -8,13 +9,13 @@
  */
 export function getPreference<T>(key: string, defaultValue: T): T {
 	try {
-		const item = window.localStorage.getItem(key);
+		const item = safeLocalStorage.getItem(key);
 		if (item === null) {
 			return defaultValue;
 		}
 		return JSON.parse(item) as T;
 	} catch (error) {
-		console.warn(`Error reading localStorage key "${key}":`, error);
+		console.warn(`Error reading safeLocalStorage key "${key}":`, error);
 		return defaultValue;
 	}
 }
@@ -29,8 +30,8 @@ export function getPreference<T>(key: string, defaultValue: T): T {
 export function setPreference<T>(key: string, value: T): void {
 	try {
 		const serialized = JSON.stringify(value);
-		window.localStorage.setItem(key, serialized);
+		safeLocalStorage.setItem(key, serialized);
 	} catch (error) {
-		console.warn(`Error setting localStorage key "${key}":`, error);
+		console.warn(`Error setting safeLocalStorage key "${key}":`, error);
 	}
 }

@@ -6,8 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import QuickAmountButtons from './QuickAmountButtons';
 import OracleHealthBadge from '@/components/common/OracleHealthBadge';
+import CooldownBadge from '@/components/common/CooldownBadge';
 import { useOracleStatus } from '@/hooks/useOracleStatus';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
+import { useTradeCooldown } from '@/hooks/useTradeCooldown';
 import {
 	defaultReservedNetworkFee,
 	type SwapSide,
@@ -28,6 +30,8 @@ export interface SwapPanelProps {
 	creatorId?: string;
 	/** Asset identifier for oracle check. Defaults to 'XLM'. */
 	oracleAsset?: string;
+	/** Connected wallet address for cooldown tracking. */
+	walletAddress?: string | null;
 }
 
 const SwapPanel: React.FC<SwapPanelProps> = ({
@@ -38,10 +42,12 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 	defaultSide = 'buy',
 	creatorId,
 	oracleAsset = 'XLM',
+	walletAddress,
 }) => {
 	const [side, setSide] = useState<SwapSide>(defaultSide);
 	const oracle = useOracleStatus(oracleAsset);
 	const isOffline = useOfflineStatus();
+	const cooldown = useTradeCooldown(creatorId ?? '', walletAddress);
 
 	const handleSideChange = useCallback((value: string) => {
 		setSide(value as SwapSide);
@@ -64,8 +70,18 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 			data-testid="swap-panel"
 		>
 			<div className="flex items-center justify-between">
-				<span className="text-xs font-medium text-white/50">Trade Execution</span>
-				<OracleHealthBadge asset={oracleAsset} />
+				<span className="text-xs font-medium text-white/50">
+					Trade Execution
+				</span>
+				<div className="flex items-center gap-2">
+					{cooldown.isActive && (
+						<CooldownBadge
+							remainingSeconds={cooldown.remainingSeconds}
+							tooltipText={cooldown.tooltipText}
+						/>
+					)}
+					<OracleHealthBadge asset={oracleAsset} />
+				</div>
 			</div>
 
 			{/* Fallback Banner - shows warning but does NOT block actions */}
@@ -80,7 +96,9 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 						<strong className="font-semibold block text-amber-300">
 							Oracle Fallback Active
 						</strong>
-						The price feed is currently running on its fallback source ({oracle.sourceName}). Swaps remain active but may experience price deviation.
+						The price feed is currently running on its fallback source (
+						{oracle.sourceName}). Swaps remain active but may experience
+						price deviation.
 					</div>
 				</div>
 			)}
@@ -97,7 +115,8 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 						<strong className="font-semibold block text-red-300">
 							Oracle Feed Stale
 						</strong>
-						{oracle.staleReason || 'Price feed is stale. Trading is paused until fresh prices are reported.'}
+						{oracle.staleReason ||
+							'Price feed is stale. Trading is paused until fresh prices are reported.'}
 					</div>
 				</div>
 			)}
@@ -185,7 +204,12 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 						type="button"
 						data-testid="swap-submit"
 						disabled={
-							!isConnected || !Number.isFinite(amount) || amount <= 0 || oracle.isStale || isOffline
+							!isConnected ||
+							!Number.isFinite(amount) ||
+							amount <= 0 ||
+							oracle.isStale ||
+							isOffline ||
+							cooldown.isActive
 						}
 						className="w-full"
 					>
@@ -206,7 +230,18 @@ const SwapPanel: React.FC<SwapPanelProps> = ({
 							className="text-xs text-red-400 text-center"
 							role="alert"
 						>
-							Action disabled: Price is stale. Please wait for an oracle update.
+							Action disabled: Price is stale. Please wait for an oracle
+							update.
+						</p>
+					)}
+					{cooldown.isActive && !isOffline && !oracle.isStale && (
+						<p
+							data-testid="swap-cooldown-disabled-reason"
+							className="text-xs text-amber-400 text-center"
+							role="alert"
+						>
+							Action disabled: Trade cooldown active (
+							{cooldown.remainingSeconds}s remaining).
 						</p>
 					)}
 				</div>

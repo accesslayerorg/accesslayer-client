@@ -1,4 +1,5 @@
 // src/services/auth.service.ts
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 
 export interface User {
@@ -132,11 +133,11 @@ class AuthService extends BaseApiService {
 
 	// User management
 	setUser(user: User): void {
-		localStorage.setItem(this.USER_PROFILE_KEY, JSON.stringify(user));
+		safeLocalStorage.setItem(this.USER_PROFILE_KEY, JSON.stringify(user));
 	}
 
 	getUser(): User | null {
-		const userStr = localStorage.getItem(this.USER_PROFILE_KEY);
+		const userStr = safeLocalStorage.getItem(this.USER_PROFILE_KEY);
 		return userStr ? JSON.parse(userStr) : null;
 	}
 
@@ -145,7 +146,7 @@ class AuthService extends BaseApiService {
 	}
 
 	protected clearAuth(): void {
-		localStorage.removeItem(this.USER_PROFILE_KEY);
+		safeLocalStorage.removeItem(this.USER_PROFILE_KEY);
 	}
 }
 

@@ -6,7 +6,6 @@ import {
 	hasClaimableProceeds,
 	loadCreatorWithdrawalHistory,
 	saveCreatorWithdrawalHistory,
-	buildMockWithdrawalTxHash,
 	generateMockRevenueHistory,
 	getCreatorWithdrawalStorageKey,
 	MIN_DISTRIBUTION_AMOUNT_XLM,
@@ -227,14 +226,6 @@ describe('creatorRevenue.utils', () => {
 			expect(loadCreatorWithdrawalHistory('corrupt', mockStorage)).toEqual(
 				[]
 			);
-		});
-	});
-
-	describe('buildMockWithdrawalTxHash', () => {
-		it('returns a 64-character hex string', () => {
-			const hash = buildMockWithdrawalTxHash();
-			expect(hash).toHaveLength(64);
-			expect(/^[0-9a-f]{64}$/.test(hash)).toBe(true);
 		});
 	});
 

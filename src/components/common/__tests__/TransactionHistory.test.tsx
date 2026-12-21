@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import TransactionHistory from '@/components/common/TransactionHistory';
+import { TRANSACTION_FIXTURES } from '@/test/fixtures/transactions.fixtures';
 
 // TransactionHistory reads localStorage during initialisation.
 beforeEach(() => {
@@ -10,7 +11,7 @@ beforeEach(() => {
 
 describe('TransactionHistory – activity feed sign prefix (integration)', () => {
 	it('buy event amount is prefixed with a minus sign', () => {
-		render(<TransactionHistory />);
+		render(<TransactionHistory transactions={TRANSACTION_FIXTURES} />);
 
 		// There is at least one buy activity item in the sample data.
 		const buyItems = screen.getAllByTestId('activity-item-buy');
@@ -25,7 +26,7 @@ describe('TransactionHistory – activity feed sign prefix (integration)', () =>
 	});
 
 	it('sell event amount is prefixed with a plus sign', () => {
-		render(<TransactionHistory />);
+		render(<TransactionHistory transactions={TRANSACTION_FIXTURES} />);
 
 		const sellItems = screen.getAllByTestId('activity-item-sell');
 		expect(sellItems.length).toBeGreaterThan(0);
@@ -38,7 +39,7 @@ describe('TransactionHistory – activity feed sign prefix (integration)', () =>
 	});
 
 	it('XLM suffix is present on both buy and sell amounts', () => {
-		render(<TransactionHistory />);
+		render(<TransactionHistory transactions={TRANSACTION_FIXTURES} />);
 
 		const allItems = [
 			...screen.getAllByTestId('activity-item-buy'),
@@ -53,7 +54,7 @@ describe('TransactionHistory – activity feed sign prefix (integration)', () =>
 	});
 
 	it('renders relative time label correctly for recent versus older events (#487)', () => {
-		render(<TransactionHistory />);
+		render(<TransactionHistory transactions={TRANSACTION_FIXTURES} />);
 
 		// SAMPLE_TRANSACTIONS has one from 30 minutes ago, one from 5 days ago (120 hours).
 		// We expect the first one to say "30 min ago" and the latter to say "5 days ago".

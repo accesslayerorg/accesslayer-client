@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { StrKey } from '@stellar/stellar-sdk';
 
@@ -84,7 +85,7 @@ export function validateAddressBookInput(
 
 function readStoredEntries(): AddressBookEntry[] {
 	try {
-		const raw = window.localStorage.getItem(ADDRESS_BOOK_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(ADDRESS_BOOK_STORAGE_KEY);
 		if (!raw) return [];
 		const parsed: unknown = JSON.parse(raw);
 		if (!Array.isArray(parsed)) return [];
@@ -103,7 +104,7 @@ function readStoredEntries(): AddressBookEntry[] {
 
 function persist(entries: AddressBookEntry[]) {
 	try {
-		window.localStorage.setItem(
+		safeLocalStorage.setItem(
 			ADDRESS_BOOK_STORAGE_KEY,
 			JSON.stringify(entries)
 		);

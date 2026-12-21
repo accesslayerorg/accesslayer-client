@@ -63,7 +63,7 @@ export const FormInput: React.FC<FormInputProps> = ({
 			const formatted = formatNumberForDisplay(value ?? '');
 			if (formatted !== displayValue) setDisplayValue(formatted);
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- displayValue is synchronized from value and would retrigger this effect.
 	}, [value, type]);
 
 	function formatNumberForDisplay(val: string | number): string {

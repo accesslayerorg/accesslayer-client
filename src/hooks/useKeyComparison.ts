@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -52,7 +53,7 @@ export const useKeyComparisonStore = create<KeyComparisonState>()(
 		}),
 		{
 			name: KEY_COMPARISON_STORAGE_KEY,
-			storage: createJSONStorage(() => sessionStorage),
+			storage: createJSONStorage(() => safeSessionStorage),
 			partialize: state => ({ selectedKeys: state.selectedKeys }),
 		}
 	)

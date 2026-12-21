@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { ThemeProvider } from '../ThemeProvider';
 import { THEME_STORAGE_KEY, useTheme } from '../themeContext';
 

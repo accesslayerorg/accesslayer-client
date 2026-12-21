@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { isEndpointUnavailable } from '@/utils/endpointAvailability.utils';
 import {
 	adminService,
 	type UpgradeHistoryEvent,
@@ -13,6 +14,11 @@ function errorMessage(error: unknown): string {
 		: 'The upgrade proxy action could not be completed.';
 }
 
+export const UNAVAILABLE_RECHECK_MS = 60_000;
+
+const retryUnlessUnavailable = (failureCount: number, error: unknown) =>
+	!isEndpointUnavailable(error) && failureCount < 2;
+
 export function useUpgradeProxy(
 	isAdmin: boolean,
 	connected?: boolean
@@ -24,18 +30,28 @@ export function useUpgradeProxy(
 		queryKey: queryKeys.admin.upgradeProxyStatus(),
 		queryFn: () => adminService.getUpgradeProxyStatus(),
 		enabled,
+		retry: retryUnlessUnavailable,
+		// Switch the panel on without a reload once the endpoint starts answering.
+		refetchInterval: query =>
+			isEndpointUnavailable(query.state.error)
+				? UNAVAILABLE_RECHECK_MS
+				: false,
 	});
 
 	const pendingUpgrade = useQuery({
 		queryKey: queryKeys.admin.upgradeProxyPending(),
 		queryFn: () => adminService.getPendingUpgrade(),
-		enabled,
+		// Only ask once the status endpoint has answered.
+		enabled: enabled && status.isSuccess,
+		retry: retryUnlessUnavailable,
 	});
 
 	const history = useQuery({
 		queryKey: queryKeys.admin.upgradeProxyHistory(),
 		queryFn: () => adminService.getUpgradeHistory(),
-		enabled,
+		// Only ask once the status endpoint has answered.
+		enabled: enabled && status.isSuccess,
+		retry: retryUnlessUnavailable,
 	});
 
 	const executeUpgrade = useMutation({
