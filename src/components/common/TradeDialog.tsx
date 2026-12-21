@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from 'wagmi';
+import { useTranslation } from 'react-i18next';
 import { ShieldAlert, Snowflake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
@@ -19,6 +20,7 @@ import {
 	BottomSheetTitle,
 } from '@/components/ui/bottom-sheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { KeyFreezeStatus } from '@/hooks/useKeyFreeze';
 import { cn } from '@/lib/utils';
 import { estimateSellProceeds } from '@/utils/keyPriceDisplay.utils';
@@ -57,6 +59,8 @@ import {
 } from '@/utils/dynamicFeeRate.utils';
 import { courseService, type KeyConfig } from '@/services/course.service';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
+import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
+import type { KeyFeeTier } from '@/utils/keyFeeTier.utils';
 import CircuitBreakerStatusIndicator from '@/components/common/CircuitBreakerStatusIndicator';
 import { evaluateCircuitBreakerStatus } from '@/utils/circuitBreaker.utils';
 import {
@@ -75,15 +79,32 @@ import {
 } from '@/utils/liquidityDepth.utils';
 import { useGlobalPause } from '@/hooks/useGlobalPause';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
-import { useContractPausedStore, selectIsPaused } from '@/hooks/useContractPausedStore';
-import { useAllowanceStore, selectNeedsApproval } from '@/hooks/useAllowanceStore';
+import {
+	useContractPausedStore,
+	selectIsPaused,
+} from '@/hooks/useContractPausedStore';
+import {
+	useAllowanceStore,
+	selectNeedsApproval,
+} from '@/hooks/useAllowanceStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useHoldingCapStore, isAtHoldingCap, remainingCapacity } from '@/hooks/useHoldingCapStore';
+import {
+	useHoldingCapStore,
+	isAtHoldingCap,
+	remainingCapacity,
+} from '@/hooks/useHoldingCapStore';
 import type { PermitAllowanceConfig } from '@/types/permit';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+import {
+	signTradePayload,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
+import type { Signer } from '@/lib/signing/types';
 
 export type TradeSide = 'buy' | 'sell' | 'stake' | 'transfer';
 
@@ -144,6 +165,10 @@ export interface TradeDialogProps {
 	keyConfig?: KeyConfig | null;
 	/** Whether the key config query is still loading. */
 	isKeyConfigLoading?: boolean;
+	/** Active fee tier & 24h volume progress for this key. */
+	feeTier?: KeyFeeTier | null;
+	/** Whether the fee tier query is still loading. */
+	isFeeTierLoading?: boolean;
 	/** Optional sell quantity to prefill when opening the dialog. */
 	initialAmount?: number;
 	/** Key-level circuit breaker threshold in percent (defaults to keyConfig or 15%) (#1034). */
@@ -170,12 +195,15 @@ export interface TradeDialogProps {
 	onConfirm: (
 		amount: number,
 		pricePreview?: FeeBreakdown | null,
-		slippage?: SlippageBounds | null
+		slippage?: SlippageBounds | null,
+		signedTrade?: SignedTradePayload | null
 	) => Promise<void> | void;
 	isSubmitting?: boolean;
 	networkFeeEstimateProvider?: NetworkFeeDataProvider;
 	/** Optional wallet address override (otherwise uses wagmi account). */
 	walletAddress?: string;
+	/** Optional signer used to sign the nonce-bound trade payload. */
+	signer?: Signer | null;
 	/**
 	 * Optional signed-permit capability. When omitted or unsupported, staking
 	 * keeps the standard approve-then-transfer flow.
@@ -204,6 +232,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	availableSupply = null,
 	keyConfig,
 	isKeyConfigLoading = false,
+	feeTier = null,
+	isFeeTierLoading = false,
 	initialAmount,
 	circuitBreakerThresholdPercent,
 	circuitBreakerThresholdBps,
@@ -218,10 +248,23 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	isSubmitting = false,
 	networkFeeEstimateProvider,
 	walletAddress,
+	signer = null,
 	permitConfig,
 }) => {
+	const { t } = useTranslation();
+	const { formatNumber, formatKeyPrice, formatDate } = useLocaleFormat();
 	const { address } = useAccount();
 	const activeAddress = walletAddress ?? address;
+	const isNonceTradeSide =
+		side === 'buy' || side === 'sell' || side === 'transfer';
+	const tradeNonce = useTradeNonce({
+		walletAddress: activeAddress,
+		enabled: open && isNonceTradeSide,
+	});
+	const nonceBusy =
+		isNonceTradeSide &&
+		Boolean(activeAddress) &&
+		(tradeNonce.isLoading || tradeNonce.isRefreshing);
 
 	// ── Contract pause state (#953) ───────────────────────────────────────
 	const isPaused = useContractPausedStore(selectIsPaused);
@@ -319,7 +362,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		if (open && side === 'buy' && creatorId && activeAddress) {
 			void fetchCap(creatorId, activeAddress);
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Refresh allowance and cap when the relevant dialog inputs change.
 	}, [open, side, activeAddress, creatorId, initialAmount]);
 
 	// Keyboard shortcuts for amount adjustment.
@@ -391,20 +434,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		if (res.adjusted) {
 			setAmountText(res.value.toString());
 			if (res.reason === 'below_min') {
-				setAdjustmentNote(
-					`Quantity adjusted to the minimum of ${res.value}.`
-				);
+				setAdjustmentNote(t('swap.adjust.min', { value: res.value }));
 			} else if (res.reason === 'above_max') {
-				setAdjustmentNote(
-					`Quantity adjusted to the maximum of ${res.value}.`
-				);
+				setAdjustmentNote(t('swap.adjust.max', { value: res.value }));
 			} else {
-				setAdjustmentNote(`Quantity rounded to ${res.value}.`);
+				setAdjustmentNote(t('swap.adjust.rounded', { value: res.value }));
 			}
 		} else {
 			setAdjustmentNote(null);
 		}
-	}, [amountText, maxBuyable, side]);
+	}, [amountText, maxBuyable, side, t]);
 
 	const parsedAmount = useMemo(() => {
 		const normalized = amountText.trim();
@@ -414,40 +453,47 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 	const validationError = useMemo((): string | null => {
 		const normalized = amountText.trim();
-		if (side === 'buy' && (!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)) {
-			return 'Minimum quantity is 1';
+		if (
+			side === 'buy' &&
+			(!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)
+		) {
+			return t('swap.validation.minQuantity');
 		}
-		if (!normalized) return 'Please enter an amount.';
+		if (!normalized) return t('swap.validation.enterAmount');
 		if (!Number.isFinite(parsedAmount))
-			return 'Amount must be a valid number.';
-		if (parsedAmount <= 0) return 'Amount must be greater than zero.';
+			return t('swap.validation.invalidNumber');
+		if (parsedAmount <= 0) return t('swap.validation.positive');
 		if (keyFreeze)
-			return `${keyFreeze.reason} Trading resumes when the freeze lifts.`;
+			return t('swap.validation.frozen', { reason: keyFreeze.reason });
 		if (side === 'sell' && isFloorActive)
-			return 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.';
-		if (isPaused)
-			return 'Trading is currently suspended because the contract is paused.';
-		if (side === 'buy' && atCap)
-			return 'You have reached the maximum holding cap for this creator.';
+			return t('swap.validation.priceFloorActive');
+		if (isPaused) return t('swap.validation.paused');
+		if (side === 'buy' && atCap) return t('swap.validation.capReached');
 		if (side === 'buy' && maxBuyable !== null && parsedAmount > maxBuyable)
-			return `You can only buy up to ${formatNumber(maxBuyable)} more key${maxBuyable !== 1 ? 's' : ''} (holding cap).`;
+			return t('swap.validation.maxBuyable', {
+				max: formatNumber(maxBuyable),
+			});
 		if (
 			side === 'buy' &&
 			maxBuyQuantity != null &&
 			parsedAmount > maxBuyQuantity
 		)
-			return `Maximum ${formatNumber(maxBuyQuantity)} keys per transaction for this key`;
+			return t('swap.validation.maxPerTransaction', {
+				max: formatNumber(maxBuyQuantity),
+			});
 		if (
 			side === 'buy' &&
 			availableSupply != null &&
 			parsedAmount > availableSupply
 		)
-			return 'Exceeds available supply';
+			return t('swap.validation.exceedsSupply');
 		if (
 			(side === 'sell' || side === 'stake' || side === 'transfer') &&
 			parsedAmount > availableHoldings
 		)
-			return `You can't ${side} more than your holdings (${formatNumber(availableHoldings)} keys).`;
+			return t(`swap.validation.${side}More`, {
+				holdings: formatNumber(availableHoldings),
+			});
 		return null;
 	}, [
 		amountText,
@@ -461,6 +507,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		isPaused,
 		keyFreeze,
 		isFloorActive,
+		formatNumber,
+		t,
 	]);
 
 	const amountValid = validationError === null;
@@ -528,7 +576,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	const isAllowanceChecking =
 		side === 'stake' && allowanceStatus === 'checking';
 	const requiresAllowanceApproval = side === 'stake' && needsApproval;
-	const simulatedTrade = getSimulatedActionState(TRADE_SIDE_DEMO_FEATURE[side]);
+	const simulatedTrade = getSimulatedActionState(
+		TRADE_SIDE_DEMO_FEATURE[side]
+	);
 	// Stub-backed reads shown in this dialog, listed alongside the action.
 	const demoFeatures = [
 		TRADE_SIDE_DEMO_FEATURE[side],
@@ -548,42 +598,37 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		isPaused ||
 		frozen ||
 		(side === 'sell' && isFloorActive) ||
-		requiresAllowanceApproval;
+		requiresAllowanceApproval ||
+		nonceBusy;
 
 	const displayCreatorName =
-		normalizeCreatorDisplayName(creatorName) || 'Unnamed creator';
+		normalizeCreatorDisplayName(creatorName) ||
+		t('discovery.card.unnamedCreator');
 
-	const title =
-		side === 'buy'
-			? 'Buy keys'
-			: side === 'sell'
-				? 'Sell keys'
-				: side === 'stake'
-					? 'Stake keys'
-					: 'Transfer keys';
+	const title = t(`swap.title.${side}`);
 
 	const confirmLabel =
 		side === 'buy'
 			? isCircuitBreakerBreached
-				? 'Circuit Breaker Tripped'
+				? t('swap.confirm.circuitBreaker')
 				: atCap
-					? 'Cap reached'
+					? t('swap.confirm.capReached')
 					: frozen
-						? 'Key frozen'
+						? t('swap.confirm.frozen')
 						: isPaused
-							? 'Contract paused'
-							: 'Confirm buy'
+							? t('swap.confirm.paused')
+							: t('swap.confirm.buy')
 			: frozen
-				? 'Key frozen'
+				? t('swap.confirm.frozen')
 				: isPaused
-					? 'Contract paused'
+					? t('swap.confirm.paused')
 					: side === 'sell' && isFloorActive
-						? 'Price Floor Active'
+						? t('swap.confirm.priceFloor')
 						: side === 'sell'
-							? 'Confirm sell'
-						: side === 'stake'
-							? 'Confirm stake'
-							: 'Confirm transfer';
+							? t('swap.confirm.sell')
+							: side === 'stake'
+								? t('swap.confirm.stake')
+								: t('swap.confirm.transfer');
 
 	const estimatedNetworkFee = formatTransactionFeeDisplay(
 		networkFeeEstimate.status === 'success'
@@ -593,9 +638,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	);
 	const networkFeeCopy =
 		networkFeeEstimate.status === 'loading'
-			? 'Estimating...'
+			? t('swap.networkFee.estimating')
 			: networkFeeEstimate.status === 'error'
-				? 'Cannot estimate network fee'
+				? t('swap.networkFee.error')
 				: estimatedNetworkFee;
 
 	const isBusy = isSubmitting || isApproving;
@@ -732,11 +777,12 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					});
 					setPricePreview(preview);
 				} catch (error) {
-					if (error instanceof Error && error.name === 'AbortError') return;
+					if (error instanceof Error && error.name === 'AbortError')
+						return;
 					setPreviewError(
 						error instanceof Error
 							? error.message
-							: 'Failed to fetch price preview'
+							: t('swap.error.pricePreview')
 					);
 					setPricePreview(null);
 				} finally {
@@ -793,6 +839,40 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		}
 	}, [open, side, estimatedProceedsStroops, creatorName, parsedAmount]);
 
+	const executeConfirmedTrade = async () => {
+		if (isNonceTradeSide && activeAddress) {
+			tradeNonce.clearResignPrompt();
+			const freshNonce = await tradeNonce.ensureFreshNonce();
+			const signedTrade = freshNonce
+				? await signTradePayload({
+						action: side,
+						wallet: activeAddress,
+						creatorId: creatorId ?? creatorName,
+						amount: parsedAmount,
+						nonce: freshNonce,
+						maxPriceStroops: slippageBounds?.maxPriceStroops ?? null,
+						minPriceStroops: slippageBounds?.minPriceStroops ?? null,
+						signer,
+					})
+				: null;
+			if (signedTrade) {
+				await onConfirm(
+					parsedAmount,
+					pricePreview,
+					slippageBounds,
+					signedTrade
+				);
+			} else {
+				await onConfirm(parsedAmount, pricePreview, slippageBounds);
+			}
+		} else {
+			await onConfirm(parsedAmount, pricePreview, slippageBounds);
+		}
+		if (side === 'buy' && creatorId) {
+			incrementHolding(creatorId, parsedAmount);
+		}
+	};
+
 	const handleConfirm = async () => {
 		if (confirmDisabled) return;
 		if (requireConfirmation) {
@@ -800,10 +880,15 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 			return;
 		}
 		try {
-			await onConfirm(parsedAmount, pricePreview, slippageBounds);
-			if (side === 'buy' && creatorId)
-				incrementHolding(creatorId, parsedAmount);
+			await executeConfirmedTrade();
 		} catch (error) {
+			const handledStale = await tradeNonce.handleNonceError(error);
+			if (handledStale) {
+				showToast.error(
+					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
+				);
+				return;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
@@ -885,7 +970,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		}, 200);
 
 		return () => clearTimeout(timeoutId);
-	}, [open, creatorId, creatorName, protocolFeeBps, creatorFeeBps]);
+	}, [open, creatorId, creatorName, protocolFeeBps, creatorFeeBps, t]);
 
 	const handleFeeRateRetry = useCallback(() => {
 		setFeeRateError(null);
@@ -909,7 +994,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				);
 				setFeeRateLoading(false);
 			});
-	}, [creatorId, creatorName, protocolFeeBps, creatorFeeBps]);
+	}, [creatorId, creatorName, protocolFeeBps, creatorFeeBps, t]);
 
 	const dynamicFeeBreakdown = useMemo<DynamicFeeBreakdownData | null>(() => {
 		if (side === 'buy') {
@@ -966,7 +1051,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					/>
 					<div>
 						<p className="font-semibold text-orange-300">
-							Trading frozen — this key is frozen
+							{t('swap.frozen.title')}
 						</p>
 						<p
 							className="mt-0.5 text-orange-200/80"
@@ -974,10 +1059,15 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						>
 							{keyFreeze.reason}{' '}
 							{keyFreeze.expiresAt
-								? `Freeze lifts on ${new Date(
-										keyFreeze.expiresAtMs ?? keyFreeze.expiresAt
-									).toLocaleString()}.`
-								: 'The freeze is indefinite.'}
+								? t('swap.frozen.liftsOn', {
+										date: formatDate(
+											new Date(
+												keyFreeze.expiresAtMs ?? keyFreeze.expiresAt
+											),
+											{ dateStyle: 'medium', timeStyle: 'short' }
+										),
+									})
+								: t('swap.frozen.indefinite')}
 						</p>
 					</div>
 				</div>
@@ -996,13 +1086,18 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					/>
 					<div>
 						<p className="font-semibold text-rose-300">
-							Price Floor Active
+							{t('swap.priceFloor.title')}
 						</p>
 						<p
 							className="mt-0.5 text-rose-200/80"
 							data-testid="trade-dialog-price-floor-reason"
 						>
-							PriceFloorActive: Selling is disabled because current price is at or below the configured floor price{priceFloorStroops != null ? ` (${formatDisplayKeyPrice(priceFloorStroops)})` : ''}.
+							{t('swap.priceFloor.description', {
+								price:
+									priceFloorStroops != null
+										? ` (${formatKeyPrice(priceFloorStroops)})`
+										: '',
+							})}
 						</p>
 					</div>
 				</div>
@@ -1021,11 +1116,10 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					/>
 					<div>
 						<p className="font-semibold text-red-300">
-							Trading suspended — contract paused
+							{t('swap.paused.title')}
 						</p>
 						<p className="mt-0.5 text-red-200/80">
-							Actions are disabled until the emergency pause is lifted by
-							the admin.
+							{t('swap.paused.description')}
 						</p>
 					</div>
 				</div>
@@ -1048,6 +1142,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				spreadBps={keyConfig?.spreadBps}
 				isLoading={isKeyConfigLoading}
 			/>
+
+			<KeyFeeTierIndicator feeTier={feeTier} isLoading={isFeeTierLoading} />
 
 			{side === 'sell' && (
 				<LaunchPenaltyWarning
@@ -1072,12 +1168,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							setAdjustmentNote(null);
 						}}
 						onBlur={handleBlur}
-						disabled={isSubmitting || atCap || isPaused || frozen || (side === 'sell' && isFloorActive)}
+						disabled={
+							isSubmitting ||
+							atCap ||
+							isPaused ||
+							frozen ||
+							(side === 'sell' && isFloorActive)
+						}
 						className={cn(
 							'w-full rounded-xl border bg-white/[0.04] px-3 py-2 pr-16 text-white outline-none transition-colors',
 							'border-white/10 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/15',
 							showError ? 'border-red-500/60' : '',
-							atCap || isPaused || frozen || (side === 'sell' && isFloorActive)
+							atCap ||
+								isPaused ||
+								frozen ||
+								(side === 'sell' && isFloorActive)
 								? 'opacity-40 cursor-not-allowed'
 								: ''
 						)}
@@ -1096,7 +1201,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 						disabled={
 							isSubmitting ||
 							frozen ||
-							(side === 'sell' && (availableHoldings <= 0 || isFloorActive))
+							(side === 'sell' &&
+								(availableHoldings <= 0 || isFloorActive))
 						}
 						className="absolute right-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
 					>
@@ -1143,9 +1249,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
 				<div className="flex flex-wrap items-center gap-2 text-xs text-white/45">
 					<span
-						aria-label={t('swap.holdingsAria', { count: formatNumber(availableHoldings) })}
+						aria-label={t('swap.holdingsAria', {
+							count: formatNumber(availableHoldings),
+						})}
 					>
-						{t('swap.holdings', { count: formatNumber(availableHoldings) })}
+						{t('swap.holdings', {
+							count: formatNumber(availableHoldings),
+						})}
 					</span>
 					{(side === 'sell' || side === 'stake' || side === 'transfer') &&
 						availableHoldings > 0 &&
@@ -1254,6 +1364,22 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				)}
 			</div>
 
+			{/* Nonce expiry indicator for signed trade flows (buy, sell, transfer) */}
+			{isNonceTradeSide && Boolean(activeAddress) && (
+				<NonceExpiryIndicator
+					nonce={tradeNonce.nonce}
+					formattedCountdown={tradeNonce.formattedCountdown}
+					remainingSeconds={tradeNonce.remainingSeconds}
+					isLoading={tradeNonce.isLoading}
+					isRefreshing={tradeNonce.isRefreshing}
+					error={tradeNonce.error}
+					needsResignPrompt={tradeNonce.needsResignPrompt}
+					onRetry={() => {
+						void tradeNonce.refreshNonce();
+					}}
+				/>
+			)}
+
 			{/* Allowance approval step (#955) — shown when approval is needed for staking */}
 			{requiresAllowanceApproval && (
 				<PermitAllowanceStep
@@ -1299,10 +1425,10 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					(keyFreeze
 						? keyFreeze.reason
 						: globalPaused
-							? 'Platform Paused'
+							? t('swap.unavailable.platformPaused')
 							: side === 'sell' && isFloorActive
-								? 'PriceFloorActive: Selling is disabled while current price is at or below the floor price.'
-								: 'Trading is currently paused')
+								? t('swap.unavailable.priceFloor')
+								: t('swap.unavailable.paused'))
 				}
 			>
 				<Button
@@ -1352,11 +1478,26 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				priceImpactPercent={priceImpactPercent}
 				onConfirm={async () => {
 					if (isCircuitBreakerBreached) return;
-					await onConfirm(parsedAmount, pricePreview, slippageBounds);
-					if (side === 'buy' && creatorId)
-						incrementHolding(creatorId, parsedAmount);
+					await executeConfirmedTrade();
 					setConfirmationOpen(false);
 				}}
+				nonceState={
+					isNonceTradeSide && Boolean(activeAddress)
+						? {
+								nonce: tradeNonce.nonce,
+								formattedCountdown: tradeNonce.formattedCountdown,
+								remainingSeconds: tradeNonce.remainingSeconds,
+								isLoading: tradeNonce.isLoading,
+								isRefreshing: tradeNonce.isRefreshing,
+								error: tradeNonce.error,
+								needsResignPrompt: tradeNonce.needsResignPrompt,
+								onRetry: () => {
+									void tradeNonce.refreshNonce();
+								},
+							}
+						: null
+				}
+				onStaleNonceError={tradeNonce.handleNonceError}
 				onCancel={() => setConfirmationOpen(false)}
 				isSubmitting={isSubmitting}
 			/>
@@ -1394,13 +1535,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 								{title}
 							</BottomSheetTitle>
 							<BottomSheetDescription className="text-muted-foreground text-sm">
-								{side === 'buy'
-									? `Purchase creator keys for ${displayCreatorName}.`
-									: side === 'sell'
-										? `Sell creator keys for ${displayCreatorName}.`
-										: side === 'stake'
-											? `Stake creator keys for ${displayCreatorName}.`
-											: `Transfer creator keys for ${displayCreatorName}.`}
+								{t(`swap.description.${side}`, {
+									creator: displayCreatorName,
+								})}
 							</BottomSheetDescription>
 						</div>
 						{bodyContent}
@@ -1442,13 +1579,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 					<DialogHeader>
 						<DialogTitle>{title}</DialogTitle>
 						<DialogDescription>
-							{side === 'buy'
-								? `Purchase creator keys for ${displayCreatorName}.`
-								: side === 'sell'
-									? `Sell creator keys for ${displayCreatorName}.`
-									: side === 'stake'
-										? `Stake creator keys for ${displayCreatorName}.`
-										: `Transfer creator keys for ${displayCreatorName}.`}
+							{t(`swap.description.${side}`, {
+								creator: displayCreatorName,
+							})}
 						</DialogDescription>
 					</DialogHeader>
 
@@ -1476,13 +1609,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							<kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px]">
 								Enter
 							</kbd>
-							confirm
+							{t('swap.shortcut.confirm')}
 						</span>
 						<span className="flex items-center gap-1">
 							<kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px]">
 								Esc
 							</kbd>
-							close
+							{t('swap.shortcut.close')}
 						</span>
 						<span className="flex items-center gap-1">
 							<kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px]">
@@ -1491,7 +1624,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 							<kbd className="rounded border border-white/10 bg-white/[0.04] px-1 py-0.5 font-mono text-[10px]">
 								-
 							</kbd>
-							adjust
+							{t('swap.shortcut.adjust')}
 						</span>
 					</div>
 				</DialogContent>

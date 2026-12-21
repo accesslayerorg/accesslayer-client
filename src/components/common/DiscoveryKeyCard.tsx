@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import PrefetchLink from '@/components/common/PrefetchLink';
 import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
@@ -10,10 +11,8 @@ import AddToBatchButton from '@/components/common/AddToBatchButton';
 import VerifiedBadge from '@/components/common/VerifiedBadge';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatCreatorHandle } from '@/utils/handleDisplay.utils';
-import {
-	formatCreatorKeyPriceDisplay,
-	resolveCreatorKeyPriceStroops,
-} from '@/utils/keyPriceDisplay.utils';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -32,16 +31,16 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 	className,
 }) => {
 	const { t } = useTranslation();
-	const { formatKeyPrice, formatDate } = useLocaleFormat();
+	const { formatKeyPrice } = useLocaleFormat();
 
 	const displayName =
 		normalizeCreatorDisplayName(creator.title || creator.name) ||
-		'Unnamed creator';
+		t('discovery.card.unnamedCreator');
 	const handle = formatCreatorHandle(
 		creator.socialHandle || creator.instructorId
 	);
-	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
 	const priceStroops = resolveCreatorKeyPriceStroops(creator);
+	const priceFormatted = formatKeyPrice(priceStroops);
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
@@ -57,7 +56,9 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 				className="absolute inset-0 z-10 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
 				aria-label={t('discovery.card.viewDetails', { name: displayName })}
 			>
-				<span className="sr-only">View {displayName}&apos;s key</span>
+				<span className="sr-only">
+					{t('discovery.card.viewKey', { name: displayName })}
+				</span>
 			</PrefetchLink>
 
 			{/* Top Bar: Avatar & Badges */}
@@ -112,7 +113,9 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 							{handle}
 						</p>
 					)}
-					{creator.isVerified && <VerifiedBadge verified className="mt-1.5" />}
+					{creator.isVerified && (
+						<VerifiedBadge verified className="mt-1.5" />
+					)}
 				</div>
 			</div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bookmark } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import WalletStatusChip from '@/components/common/WalletStatusChip';
 import NotificationBell from '@/components/common/NotificationBell';
 import PendingTransactionsDrawer from '@/components/common/PendingTransactionsDrawer';
@@ -14,13 +15,13 @@ import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
 
 const navLinks = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Discover', href: '/discovery', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'Borrow', href: '/borrow', external: false },
-	{ label: 'About', href: '/about', external: false },
+	{ labelKey: 'nav.marketplace', href: '/marketplace', external: false },
+	{ labelKey: 'nav.discover', href: '/discovery', external: false },
+	{ labelKey: 'nav.status', href: '/status', external: false },
+	{ labelKey: 'nav.borrow', href: '/borrow', external: false },
+	{ labelKey: 'nav.about', href: '/about', external: false },
 	{
-		label: 'GitHub',
+		labelKey: 'nav.github',
 		href: 'https://github.com/accesslayerorg',
 		external: true,
 	},
@@ -89,7 +90,7 @@ export default function Header() {
 								to={link.href}
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{link.label}
+								{t(link.labelKey)}
 							</PrefetchLink>
 						)
 					)}
@@ -102,7 +103,7 @@ export default function Header() {
 							className="size-4 text-amber-400/80"
 							aria-hidden="true"
 						/>
-						Watchlist
+						{t('nav.watchlist')}
 						{watchlistCount > 0 && (
 							<span
 								data-testid="header-watchlist-badge"
@@ -131,6 +132,13 @@ export default function Header() {
 						{t('nav.batchTrade')}
 					</button>
 					<BatchTradePanel open={batchOpen} onOpenChange={setBatchOpen} />
+					<LanguageSwitcher
+						className={
+							scrolled
+								? 'text-gray-600 hover:bg-black/5'
+								: 'text-white/60 hover:bg-white/10'
+						}
+					/>
 					<ThemeToggle
 						className={
 							scrolled

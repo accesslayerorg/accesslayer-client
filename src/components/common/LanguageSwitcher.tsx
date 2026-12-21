@@ -36,7 +36,9 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
-					aria-label={t('language.switcherAria', { language: currentLabel })}
+					aria-label={t('language.switcherAria', {
+						language: currentLabel,
+					})}
 					data-testid="language-switcher-trigger"
 					className={cn(
 						'inline-flex items-center gap-1.5 rounded-md p-1.5 text-sm transition-colors duration-200',
@@ -69,7 +71,10 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
 					>
 						<span className="flex-1">{t(`language.${language}`)}</span>
 						{currentLanguage === language && (
-							<Check className="size-4 text-blue-600" aria-hidden="true" />
+							<Check
+								className="size-4 text-blue-600"
+								aria-hidden="true"
+							/>
 						)}
 					</DropdownMenuItem>
 				))}

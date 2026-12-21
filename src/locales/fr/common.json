@@ -27,7 +27,8 @@
 		"portfolio": "Portefeuille",
 		"notifications": "Notifications",
 		"notificationsUnreadAria_one": "{{label}} — {{count}} non lu",
-		"notificationsUnreadAria_other": "{{label}} — {{count}} non lus"
+		"notificationsUnreadAria_other": "{{label}} — {{count}} non lus",
+		"borrow": "Emprunter"
 	},
 	"discovery": {
 		"pageTitle": "Découvrir les clés de créateur — AccessLayer",
@@ -67,17 +68,35 @@
 			"keyFor": "Clé de {{name}}",
 			"viewDetails": "Voir les détails de la clé de {{name}}",
 			"viewKey": "Voir la clé de {{name}}",
-			"listed": "Publiée le {{date}}"
+			"listed": "Publiée le {{date}}",
+			"change24h": "{{change}} (24 h)",
+			"noChange24hData": "Aucune donnée sur 24 h"
+		},
+		"filters": {
+			"noMatch": "Aucune clé ne correspond à vos filtres actifs."
+		},
+		"bundles": {
+			"heading": "Lots de créateurs"
+		},
+		"clearAll": "Tout effacer",
+		"actions": {
+			"search": "Rechercher",
+			"batchTrade": "Opération groupée",
+			"leaderboard": "Classement"
 		}
 	},
 	"swap": {
 		"title": {
 			"buy": "Acheter des clés",
-			"sell": "Vendre des clés"
+			"sell": "Vendre des clés",
+			"stake": "Mettre des clés en jeu",
+			"transfer": "Transférer des clés"
 		},
 		"description": {
 			"buy": "Achetez des clés de créateur pour {{creator}}.",
-			"sell": "Vendez des clés de créateur pour {{creator}}."
+			"sell": "Vendez des clés de créateur pour {{creator}}.",
+			"stake": "Mettez en jeu des clés de créateur pour {{creator}}.",
+			"transfer": "Transférez des clés de créateur pour {{creator}}."
 		},
 		"unitPrice": "Prix unitaire :",
 		"amount": "Quantité",
@@ -94,18 +113,31 @@
 		"confirm": {
 			"buy": "Confirmer l'achat",
 			"sell": "Confirmer la vente",
-			"capReached": "Limite de détention atteinte",
+			"capReached": "Plafond atteint",
 			"capExceeded": "Limite de détention dépassée",
-			"circuitBreaker": "Disjoncteur déclenché"
+			"circuitBreaker": "Disjoncteur déclenché",
+			"stake": "Confirmer la mise en jeu",
+			"transfer": "Confirmer le transfert",
+			"frozen": "Clé gelée",
+			"paused": "Contrat en pause",
+			"priceFloor": "Prix plancher actif"
 		},
 		"validation": {
 			"enterAmount": "Veuillez saisir une quantité.",
 			"invalidNumber": "La quantité doit être un nombre valide.",
 			"positive": "La quantité doit être supérieure à zéro.",
 			"maxPerTransaction": "Maximum {{max}} clés par transaction pour cette clé",
-			"capReached": "Limite de détention atteinte ({{cap}} clés maximum par portefeuille).",
+			"capReached": "Vous avez atteint le plafond de détention maximal pour ce créateur.",
 			"capExceeded": "L'achat dépasserait la limite de détention de {{cap}} clés (vous en détenez {{holdings}}).",
-			"sellMore": "Vous ne pouvez pas vendre plus que vos détentions ({{holdings}} clés)."
+			"sellMore": "Vous ne pouvez pas vendre plus que vos détentions ({{holdings}} clés).",
+			"minQuantity": "La quantité minimale est 1",
+			"frozen": "{{reason}} Les échanges reprendront lorsque le gel sera levé.",
+			"priceFloorActive": "La vente est désactivée tant que le prix actuel est égal ou inférieur au prix plancher.",
+			"paused": "Les échanges sont suspendus car le contrat est en pause.",
+			"maxBuyable": "Vous ne pouvez acheter que {{max}} clés supplémentaires (limite de détention).",
+			"exceedsSupply": "Dépasse l'offre disponible",
+			"stakeMore": "Vous ne pouvez pas mettre en jeu plus que vos détentions ({{holdings}} clés).",
+			"transferMore": "Vous ne pouvez pas transférer plus que vos détentions ({{holdings}} clés)."
 		},
 		"error": {
 			"pricePreview": "Impossible de récupérer l'aperçu du prix",
@@ -134,7 +166,56 @@
 			"confirm": {
 				"buy": "Confirmer l'achat",
 				"sell": "Confirmer la vente"
-			}
+			},
+			"inputAmount": "Montant saisi",
+			"expectedPrice": "Prix attendu",
+			"estimatedOutput": "Résultat estimé",
+			"priceImpact": "Impact sur le prix",
+			"fee": "Frais",
+			"minimumReceived": "Minimum reçu",
+			"slippageHighWarning": "Tolérance de glissement élevée. Votre transaction pourrait être devancée ou exécutée à un prix défavorable.",
+			"slippageLowWarning": "Tolérance de glissement faible. Votre transaction pourrait échouer si le prix du marché bouge légèrement.",
+			"priceCurveLink": "Comment fonctionne la courbe de prix ?"
+		},
+		"side": {
+			"buy": "achat",
+			"sell": "vente",
+			"stake": "mise en jeu",
+			"transfer": "transfert"
+		},
+		"networkFee": {
+			"estimating": "Estimation...",
+			"error": "Impossible d’estimer les frais de réseau"
+		},
+		"adjust": {
+			"min": "Quantité ajustée au minimum de {{value}}.",
+			"max": "Quantité ajustée au maximum de {{value}}.",
+			"rounded": "Quantité arrondie à {{value}}."
+		},
+		"priceFloor": {
+			"title": "Prix plancher actif",
+			"description": "La vente est désactivée car le prix actuel est égal ou inférieur au prix plancher configuré{{price}}."
+		},
+		"paused": {
+			"title": "Échanges suspendus — contrat en pause",
+			"description": "Les actions sont désactivées jusqu'à ce que l'administrateur lève la pause d'urgence."
+		},
+		"maxYouCanBuy": "Maximum que vous pouvez acheter :",
+		"unavailable": {
+			"platformPaused": "Plateforme en pause",
+			"priceFloor": "La vente est désactivée tant que le prix actuel est égal ou inférieur au prix plancher.",
+			"paused": "Les échanges sont en pause"
+		},
+		"nonceExpired": "Le nonce de signature a expiré ou a déjà été utilisé. Un nouveau nonce a été chargé ; veuillez signer à nouveau.",
+		"frozen": {
+			"title": "Échanges gelés — cette clé est gelée",
+			"liftsOn": "Le gel se lève le {{date}}.",
+			"indefinite": "Le gel est indéfini."
+		},
+		"shortcut": {
+			"confirm": "confirmer",
+			"close": "fermer",
+			"adjust": "ajuster"
 		}
 	}
 }

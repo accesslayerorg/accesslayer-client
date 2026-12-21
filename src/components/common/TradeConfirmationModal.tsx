@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
 	Dialog,
@@ -33,6 +34,19 @@ import LargeTradeGuard from '@/components/common/LargeTradeGuard';
 import { evaluateLargeTradeRules } from '@/utils/largeTradeGuard.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+
+export interface TradeConfirmationNonceState {
+	nonce: string | null;
+	formattedCountdown: string;
+	remainingSeconds: number;
+	isLoading: boolean;
+	isRefreshing: boolean;
+	error?: string | null;
+	needsResignPrompt?: boolean;
+	onRetry?: () => void;
+}
 
 export interface TradeConfirmationModalProps {
 	open: boolean;
@@ -63,6 +77,12 @@ export interface TradeConfirmationModalProps {
 	onConfirm: () => Promise<void> | void;
 	onCancel?: () => void;
 	isSubmitting?: boolean;
+	/** Optional wallet address for standalone nonce-based signing. */
+	walletAddress?: string | null;
+	/** Shared nonce state when controlled by a parent dialog (e.g. TradeDialog). */
+	nonceState?: TradeConfirmationNonceState | null;
+	/** Optional callback to handle stale-nonce errors from the backend. */
+	onStaleNonceError?: (error: unknown) => Promise<boolean>;
 }
 
 /**
@@ -94,7 +114,36 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	onConfirm,
 	onCancel,
 	isSubmitting = false,
+	walletAddress = null,
+	nonceState = null,
+	onStaleNonceError,
 }) => {
+	const { t } = useTranslation();
+	const { formatNumber, formatKeyPrice } = useLocaleFormat();
+	const internalNonce = useTradeNonce({
+		walletAddress,
+		enabled: open && !nonceState && Boolean(walletAddress),
+	});
+	const activeNonceState: TradeConfirmationNonceState | null =
+		nonceState ??
+		(walletAddress
+			? {
+					nonce: internalNonce.nonce,
+					formattedCountdown: internalNonce.formattedCountdown,
+					remainingSeconds: internalNonce.remainingSeconds,
+					isLoading: internalNonce.isLoading,
+					isRefreshing: internalNonce.isRefreshing,
+					error: internalNonce.error,
+					needsResignPrompt: internalNonce.needsResignPrompt,
+					onRetry: () => {
+						void internalNonce.refreshNonce();
+					},
+				}
+			: null);
+	const nonceBusy = Boolean(
+		activeNonceState &&
+		(activeNonceState.isLoading || activeNonceState.isRefreshing)
+	);
 	const [currentSlippage, setCurrentSlippage] = useState(
 		slippageTolerancePercent
 	);
@@ -174,13 +223,27 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	const handleConfirm = async () => {
 		if (
 			isSubmitting ||
+			nonceBusy ||
 			slippageError != null ||
 			(hasLargeTradeGuard && !largeTradeAcknowledged)
 		)
 			return;
 		try {
+			if (!nonceState && walletAddress) {
+				internalNonce.clearResignPrompt();
+				await internalNonce.ensureFreshNonce();
+			}
 			await onConfirm();
 		} catch (error) {
+			const handledStale = onStaleNonceError
+				? await onStaleNonceError(error)
+				: !nonceState && walletAddress
+					? await internalNonce.handleNonceError(error)
+					: false;
+			if (handledStale) {
+				showToast.error(t('swap.nonceExpired'));
+				return;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
@@ -231,41 +294,47 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					{/* Trade Overview */}
 					<div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">{t('swap.confirmation.creator')}</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.creator')}
+							</span>
 							<span className="font-semibold text-white">
 								{creatorName}
 							</span>
 						</div>
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Input Amount</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.inputAmount')}
+							</span>
 							<span
 								className="font-mono font-semibold text-white"
 								data-testid="confirmation-modal-amount"
 							>
 								<span data-testid="confirmation-modal-input-amount">
 									{formatNumber(amount)}{' '}
-									{amount === 1 ? 'key' : 'keys'}
+									{t('swap.confirmation.key', { count: amount })}
 								</span>
 							</span>
 						</div>
 						{(unitPriceStroops != null || totalStroops != null) && (
 							<div className="flex items-center justify-between text-sm">
-								<span className="text-white/60">Expected Price</span>
+								<span className="text-white/60">
+									{t('swap.confirmation.expectedPrice')}
+								</span>
 								<span
 									className="font-mono text-white/90"
 									data-testid="confirmation-modal-expected-price"
 								>
 									<span data-testid="expected-price">
-										{formatDisplayKeyPrice(
-											unitPriceStroops ?? totalStroops
-										)}
+										{formatKeyPrice(unitPriceStroops ?? totalStroops)}
 									</span>
 								</span>
 							</div>
 						)}
 						{unitPriceStroops != null && (
 							<div className="flex items-center justify-between text-sm">
-								<span className="text-white/60">{t('swap.confirmation.unitPrice')}</span>
+								<span className="text-white/60">
+									{t('swap.confirmation.unitPrice')}
+								</span>
 								<span className="font-mono text-white/90">
 									{formatKeyPrice(unitPriceStroops)}
 								</span>
@@ -274,20 +343,24 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						{totalStroops != null && (
 							<div className="flex items-center justify-between border-t border-white/5 pt-2 text-sm">
 								<span className="text-white/70 font-medium">
-									{isBuy ? 'Estimated Total' : 'Estimated Output'}
+									{isBuy
+										? t('swap.confirmation.estimatedTotal')
+										: t('swap.confirmation.estimatedOutput')}
 								</span>
 								<span
 									className="font-mono text-base font-bold text-amber-300"
 									data-testid="confirmation-modal-total"
 								>
 									<span data-testid="confirmation-modal-estimated-output">
-										{formatDisplayKeyPrice(totalStroops)}
+										{formatKeyPrice(totalStroops)}
 									</span>
 								</span>
 							</div>
 						)}
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Price Impact</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.priceImpact')}
+							</span>
 							<span
 								className="font-mono text-white/90"
 								data-testid="confirmation-modal-price-impact"
@@ -303,18 +376,20 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							</span>
 						</div>
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Fee</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.fee')}
+							</span>
 							<span
 								className="font-mono text-white/90"
 								data-testid="confirmation-modal-fee"
 							>
-								{formatDisplayKeyPrice(resolvedFeeStroops)}
+								{formatKeyPrice(resolvedFeeStroops)}
 							</span>
 						</div>
 						{resolvedNetReceivedStroops != null && (
 							<div className="flex items-center justify-between border-t border-white/5 pt-2 text-sm">
 								<span className="text-white/70 font-medium">
-									Minimum Received
+									{t('swap.confirmation.minimumReceived')}
 								</span>
 								<span
 									className="font-mono font-semibold text-emerald-300"
@@ -323,8 +398,8 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 									<span data-testid="confirmation-modal-min-received">
 										<span data-testid="minimum-received">
 											{isBuy
-												? `${formatNumber(amount)} ${amount === 1 ? 'key' : 'keys'} (${formatDisplayKeyPrice(resolvedNetReceivedStroops)})`
-												: formatDisplayKeyPrice(
+												? `${formatNumber(amount)} ${t('swap.confirmation.key', { count: amount })} (${formatKeyPrice(resolvedNetReceivedStroops)})`
+												: formatKeyPrice(
 														resolvedMinPriceStroops ??
 															resolvedNetReceivedStroops
 													)}
@@ -361,7 +436,9 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						</div>
 
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/70">{t('swap.confirmation.tolerance')}</span>
+							<span className="text-white/70">
+								{t('swap.confirmation.tolerance')}
+							</span>
 							<span
 								className="font-mono font-bold text-amber-300"
 								data-testid="confirmation-modal-slippage"
@@ -387,7 +464,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 									className="font-mono font-bold text-amber-300 text-sm"
 									data-testid="confirmation-modal-max-price"
 								>
-									{formatDisplayKeyPrice(resolvedMaxPriceStroops)}
+									{formatKeyPrice(resolvedMaxPriceStroops)}
 								</span>
 							</div>
 						)}
@@ -403,7 +480,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 									className="font-mono font-bold text-amber-300 text-sm"
 									data-testid="confirmation-modal-min-price"
 								>
-									{formatDisplayKeyPrice(resolvedMinPriceStroops)}
+									{formatKeyPrice(resolvedMinPriceStroops)}
 								</span>
 							</div>
 						)}
@@ -412,12 +489,12 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							<Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400/70" />
 							<p>
 								{isBuy
-									? `Your transaction will revert if the total cost exceeds ${formatDisplayKeyPrice(
-											resolvedMaxPriceStroops
-										)}.`
-									: `Your transaction will revert if the total proceeds fall below ${formatDisplayKeyPrice(
-											resolvedMinPriceStroops
-										)}.`}
+									? t('swap.confirmation.revertBuy', {
+											price: formatKeyPrice(resolvedMaxPriceStroops),
+										})
+									: t('swap.confirmation.revertSell', {
+											price: formatKeyPrice(resolvedMinPriceStroops),
+										})}
 							</p>
 						</div>
 					</div>
@@ -431,8 +508,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						>
 							<AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
 							<span data-testid="slippage-warning">
-								High slippage tolerance. Your transaction may be
-								frontrun or execute at an unfavorable price.
+								{t('swap.confirmation.slippageHighWarning')}
 							</span>
 						</div>
 					)}
@@ -444,8 +520,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						>
 							<AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-blue-400" />
 							<span data-testid="slippage-warning">
-								Low slippage tolerance. Your transaction may fail if the
-								market price moves slightly.
+								{t('swap.confirmation.slippageLowWarning')}
 							</span>
 						</div>
 					)}
@@ -455,7 +530,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						data-testid="trade-explainer-link"
 						className="inline-block font-jakarta text-xs font-bold text-amber-300 hover:underline"
 					>
-						How does the price curve work?
+						{t('swap.confirmation.priceCurveLink')}
 					</Link>
 
 					{/* Price Impact Warning if exceeds 5% */}
@@ -484,6 +559,19 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							onAcknowledgementChange={setLargeTradeAcknowledged}
 						/>
 					)}
+
+					{activeNonceState && (
+						<NonceExpiryIndicator
+							nonce={activeNonceState.nonce}
+							formattedCountdown={activeNonceState.formattedCountdown}
+							remainingSeconds={activeNonceState.remainingSeconds}
+							isLoading={activeNonceState.isLoading}
+							isRefreshing={activeNonceState.isRefreshing}
+							error={activeNonceState.error}
+							needsResignPrompt={activeNonceState.needsResignPrompt}
+							onRetry={activeNonceState.onRetry}
+						/>
+					)}
 				</div>
 
 				<DialogFooter className="mt-6 flex flex-row items-center justify-between gap-3 sm:justify-between">
@@ -504,6 +592,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						}}
 						disabled={
 							isSubmitting ||
+							nonceBusy ||
 							slippageError != null ||
 							(hasLargeTradeGuard && !largeTradeAcknowledged)
 						}
@@ -521,7 +610,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					>
 						<StableButtonContent
 							isLoading={isSubmitting}
-							loadingLabel="Submitting…"
+							loadingLabel={t('swap.submitting')}
 						>
 							<span className="flex items-center gap-1.5">
 								{confirmButtonLabel}

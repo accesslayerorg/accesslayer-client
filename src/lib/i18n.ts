@@ -41,7 +41,7 @@ function readStoredLanguage(): SupportedLanguage | null {
 	if (typeof window === 'undefined') return null;
 	try {
 		const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-		return isSupportedLanguage(stored) ? stored : null;
+		return normalizeLanguageTag(stored);
 	} catch {
 		return null;
 	}
@@ -66,8 +66,13 @@ export function detectInitialLanguage(): SupportedLanguage {
 	if (stored) return stored;
 
 	if (typeof navigator !== 'undefined') {
-		const browserLanguage = normalizeLanguageTag(navigator.language);
-		if (browserLanguage) return browserLanguage;
+		const primary = normalizeLanguageTag(navigator.language);
+		if (primary) return primary;
+
+		for (const candidate of navigator.languages ?? []) {
+			const normalized = normalizeLanguageTag(candidate);
+			if (normalized) return normalized;
+		}
 	}
 
 	return DEFAULT_LANGUAGE;
@@ -112,7 +117,9 @@ export function initI18n(
  * Switches the active language, persists the explicit choice and updates the
  * document language attribute.
  */
-export async function setLanguage(language: string): Promise<SupportedLanguage> {
+export async function setLanguage(
+	language: string
+): Promise<SupportedLanguage> {
 	const next = normalizeLanguageTag(language) ?? DEFAULT_LANGUAGE;
 	await i18n.changeLanguage(next);
 	persistLanguage(next);

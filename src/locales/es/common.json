@@ -27,7 +27,8 @@
 		"portfolio": "Cartera",
 		"notifications": "Notificaciones",
 		"notificationsUnreadAria_one": "{{label}} — {{count}} sin leer",
-		"notificationsUnreadAria_other": "{{label}} — {{count}} sin leer"
+		"notificationsUnreadAria_other": "{{label}} — {{count}} sin leer",
+		"borrow": "Pedir prestado"
 	},
 	"discovery": {
 		"pageTitle": "Descubre claves de creador — AccessLayer",
@@ -67,17 +68,35 @@
 			"keyFor": "Clave de {{name}}",
 			"viewDetails": "Ver los detalles de la clave de {{name}}",
 			"viewKey": "Ver la clave de {{name}}",
-			"listed": "Publicada el {{date}}"
+			"listed": "Publicada el {{date}}",
+			"change24h": "{{change}} (24 h)",
+			"noChange24hData": "Sin datos de 24 h"
+		},
+		"filters": {
+			"noMatch": "Ninguna clave coincide con tus filtros activos."
+		},
+		"bundles": {
+			"heading": "Paquetes de creadores"
+		},
+		"clearAll": "Borrar todo",
+		"actions": {
+			"search": "Buscar",
+			"batchTrade": "Operación por lotes",
+			"leaderboard": "Clasificación"
 		}
 	},
 	"swap": {
 		"title": {
 			"buy": "Comprar claves",
-			"sell": "Vender claves"
+			"sell": "Vender claves",
+			"stake": "Bloquear claves",
+			"transfer": "Transferir claves"
 		},
 		"description": {
 			"buy": "Compra claves de creador de {{creator}}.",
-			"sell": "Vende claves de creador de {{creator}}."
+			"sell": "Vende claves de creador de {{creator}}.",
+			"stake": "Bloquea claves de creador de {{creator}}.",
+			"transfer": "Transfiere claves de creador de {{creator}}."
 		},
 		"unitPrice": "Precio unitario:",
 		"amount": "Cantidad",
@@ -94,18 +113,31 @@
 		"confirm": {
 			"buy": "Confirmar compra",
 			"sell": "Confirmar venta",
-			"capReached": "Límite de tenencia alcanzado",
+			"capReached": "Límite alcanzado",
 			"capExceeded": "Límite de tenencia superado",
-			"circuitBreaker": "Cortacircuitos activado"
+			"circuitBreaker": "Cortacircuitos activado",
+			"stake": "Confirmar bloqueo",
+			"transfer": "Confirmar transferencia",
+			"frozen": "Clave congelada",
+			"paused": "Contrato en pausa",
+			"priceFloor": "Precio mínimo activo"
 		},
 		"validation": {
 			"enterAmount": "Introduce una cantidad.",
 			"invalidNumber": "La cantidad debe ser un número válido.",
 			"positive": "La cantidad debe ser mayor que cero.",
 			"maxPerTransaction": "Máximo {{max}} claves por transacción para esta clave",
-			"capReached": "Límite de tenencia alcanzado (máximo {{cap}} claves por cartera).",
+			"capReached": "Has alcanzado el límite máximo de tenencia para este creador.",
 			"capExceeded": "La compra superaría el límite de tenencia de {{cap}} claves (tienes {{holdings}}).",
-			"sellMore": "No puedes vender más de tus tenencias ({{holdings}} claves)."
+			"sellMore": "No puedes vender más de tus tenencias ({{holdings}} claves).",
+			"minQuantity": "La cantidad mínima es 1",
+			"frozen": "{{reason}} El comercio se reanuda cuando se levante la congelación.",
+			"priceFloorActive": "La venta está deshabilitada mientras el precio actual esté en o por debajo del precio mínimo.",
+			"paused": "El comercio está suspendido porque el contrato está en pausa.",
+			"maxBuyable": "Solo puedes comprar {{max}} claves más (límite de tenencia).",
+			"exceedsSupply": "Supera la oferta disponible",
+			"stakeMore": "No puedes bloquear más de tus tenencias ({{holdings}} claves).",
+			"transferMore": "No puedes transferir más de tus tenencias ({{holdings}} claves)."
 		},
 		"error": {
 			"pricePreview": "No se pudo obtener la vista previa del precio",
@@ -134,7 +166,56 @@
 			"confirm": {
 				"buy": "Confirmar compra",
 				"sell": "Confirmar venta"
-			}
+			},
+			"inputAmount": "Cantidad de entrada",
+			"expectedPrice": "Precio esperado",
+			"estimatedOutput": "Resultado estimado",
+			"priceImpact": "Impacto en el precio",
+			"fee": "Comisión",
+			"minimumReceived": "Mínimo recibido",
+			"slippageHighWarning": "Tolerancia de deslizamiento alta. Tu transacción podría ser objeto de frontrunning o ejecutarse a un precio desfavorable.",
+			"slippageLowWarning": "Tolerancia de deslizamiento baja. Tu transacción podría fallar si el precio de mercado se mueve ligeramente.",
+			"priceCurveLink": "¿Cómo funciona la curva de precios?"
+		},
+		"side": {
+			"buy": "compra",
+			"sell": "venta",
+			"stake": "bloqueo",
+			"transfer": "transferencia"
+		},
+		"networkFee": {
+			"estimating": "Estimando...",
+			"error": "No se puede estimar la comisión de red"
+		},
+		"adjust": {
+			"min": "Cantidad ajustada al mínimo de {{value}}.",
+			"max": "Cantidad ajustada al máximo de {{value}}.",
+			"rounded": "Cantidad redondeada a {{value}}."
+		},
+		"priceFloor": {
+			"title": "Precio mínimo activo",
+			"description": "La venta está deshabilitada porque el precio actual está en o por debajo del precio mínimo configurado{{price}}."
+		},
+		"paused": {
+			"title": "Comercio suspendido — contrato en pausa",
+			"description": "Las acciones están deshabilitadas hasta que el administrador levante la pausa de emergencia."
+		},
+		"maxYouCanBuy": "Máximo que puedes comprar:",
+		"unavailable": {
+			"platformPaused": "Plataforma en pausa",
+			"priceFloor": "La venta está deshabilitada mientras el precio actual esté en o por debajo del precio mínimo.",
+			"paused": "El comercio está en pausa"
+		},
+		"nonceExpired": "El nonce de firma caducó o ya se usó. Se ha cargado un nonce nuevo; vuelve a firmar.",
+		"frozen": {
+			"title": "Comercio congelado — esta clave está congelada",
+			"liftsOn": "La congelación se levanta el {{date}}.",
+			"indefinite": "La congelación es indefinida."
+		},
+		"shortcut": {
+			"confirm": "confirmar",
+			"close": "cerrar",
+			"adjust": "ajustar"
 		}
 	}
 }

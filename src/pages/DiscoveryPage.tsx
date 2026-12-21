@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
 	ArrowRight,
 	RefreshCw,
@@ -31,7 +32,10 @@ import SpotlightBanner from '@/components/marketplace/SpotlightBanner';
 import CampaignsSection from '@/components/marketplace/CampaignsSection';
 import BundleDiscoverySection from '@/components/bundle/BundleDiscoverySection';
 import { Button } from '@/components/ui/button';
-import { useBatchTradeStore, selectBatchItemCount } from '@/hooks/useBatchTradeStore';
+import {
+	useBatchTradeStore,
+	selectBatchItemCount,
+} from '@/hooks/useBatchTradeStore';
 
 /**
  * Key Discovery Page (#937).
@@ -61,7 +65,6 @@ export default function DiscoveryPage() {
 	);
 	const activeFilterCount = countActiveDiscoveryFilters(filters);
 
-
 	const {
 		trendingKeys: discoveredTrendingKeys,
 		newListings: discoveredNewListings,
@@ -71,15 +74,12 @@ export default function DiscoveryPage() {
 		refetch,
 	} = useKeyDiscovery({ pollIntervalMs: 60_000 });
 
-	const {
-		trendingKeys,
-		newListings,
-		isLoadingReputation,
-	} = useDiscoveryAdvancedSearch({
-		trendingKeys: discoveredTrendingKeys,
-		newListings: discoveredNewListings,
-		filters,
-	});
+	const { trendingKeys, newListings, isLoadingReputation } =
+		useDiscoveryAdvancedSearch({
+			trendingKeys: discoveredTrendingKeys,
+			newListings: discoveredNewListings,
+			filters,
+		});
 
 	const isFilteringResults = isLoadingReputation;
 
@@ -93,7 +93,6 @@ export default function DiscoveryPage() {
 		setSearchParams(previous => clearDiscoveryFilterSearchParams(previous));
 	};
 
-
 	const removeFilter = (params: readonly string[]) => {
 		setSearchParams(previous => {
 			const next = new URLSearchParams(previous);
@@ -103,17 +102,15 @@ export default function DiscoveryPage() {
 	};
 
 	const noFilterMatchMessage =
-		activeFilterCount > 0
-			? 'No keys match your active filters.'
-			: undefined;
+		activeFilterCount > 0 ? t('discovery.filters.noMatch') : undefined;
 
 	const batchItemCount = useBatchTradeStore(selectBatchItemCount);
 	const openBatchDrawer = useBatchTradeStore(state => state.openDrawer);
 
 	const hasError = Boolean(
 		error &&
-			discoveredTrendingKeys.length === 0 &&
-			discoveredNewListings.length === 0
+		discoveredTrendingKeys.length === 0 &&
+		discoveredNewListings.length === 0
 	);
 
 	return (
@@ -125,7 +122,11 @@ export default function DiscoveryPage() {
 
 			<div className="relative z-10 mx-auto max-w-7xl">
 				{/* Page Header */}
-				<MarketplaceSection as="header" spacing="major" className="text-center">
+				<MarketplaceSection
+					as="header"
+					spacing="major"
+					className="text-center"
+				>
 					<img
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
@@ -161,7 +162,9 @@ export default function DiscoveryPage() {
 									aria-hidden="true"
 								/>
 							)}
-							{isRefreshing ? t('discovery.poll.refreshing') : t('discovery.poll.ready')}
+							{isRefreshing
+								? t('discovery.poll.refreshing')
+								: t('discovery.poll.ready')}
 						</span>
 
 						<Button
@@ -174,7 +177,7 @@ export default function DiscoveryPage() {
 							className="h-7 rounded-full border-white/15 bg-white/5 px-3 text-[0.72rem] font-bold text-white/80 hover:border-amber-400/40 hover:bg-white/10 hover:text-white"
 						>
 							<Search className="mr-1.5 size-3.5" aria-hidden="true" />
-							Search
+							{t('discovery.actions.search')}
 							{activeFilterCount > 0 && (
 								<span
 									data-testid="discovery-filter-count"
@@ -185,7 +188,6 @@ export default function DiscoveryPage() {
 							)}
 						</Button>
 
-
 						<Button
 							variant="outline"
 							size="xs"
@@ -194,7 +196,7 @@ export default function DiscoveryPage() {
 							className="h-7 rounded-full border-amber-400/30 bg-amber-400/10 px-3 text-[0.72rem] font-bold text-amber-300 hover:bg-amber-400/20 hover:border-amber-400/50"
 						>
 							<Layers className="mr-1.5 size-3.5" aria-hidden="true" />
-							Batch Trade
+							{t('discovery.actions.batchTrade')}
 							{batchItemCount > 0 && (
 								<span
 									className="ml-1.5 rounded-full bg-amber-400 px-1.5 py-0.2 font-mono text-[0.65rem] font-bold text-slate-950"
@@ -211,7 +213,7 @@ export default function DiscoveryPage() {
 							className="inline-flex h-7 items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-3 text-[0.72rem] font-bold text-amber-300 transition-colors hover:border-amber-400/50 hover:bg-amber-400/20"
 						>
 							<Trophy className="mr-1.5 size-3.5" aria-hidden="true" />
-							Leaderboard
+							{t('discovery.actions.leaderboard')}
 						</Link>
 					</div>
 
@@ -225,18 +227,23 @@ export default function DiscoveryPage() {
 					</div>
 				</MarketplaceSection>
 
-				<main id="discovery-main" aria-label="Creator key discovery">
+				<main id="discovery-main" aria-label={t('discovery.mainAria')}>
 					<SpotlightBanner className="mt-8" />
 					<CampaignsSection />
 					<div className="mt-8 rounded-3xl border border-white/10 bg-slate-900/40 p-6 backdrop-blur-md">
-						<BundleDiscoverySection heading="Creator bundles" />
+						<BundleDiscoverySection
+							heading={t('discovery.bundles.heading')}
+						/>
 					</div>
 
 					{hasError ? (
 						<EmptyState
 							title={t('discovery.error.title')}
 							description={t('discovery.error.description')}
-							cta={{ label: t('discovery.error.retry'), onClick: () => void refetch() }}
+							cta={{
+								label: t('discovery.error.retry'),
+								onClick: () => void refetch(),
+							}}
 							className="mx-auto my-12 w-full max-w-xl"
 						/>
 					) : (
@@ -272,7 +279,10 @@ export default function DiscoveryPage() {
 										className="inline-flex items-center gap-1.5 font-jakarta text-xs font-semibold text-amber-400 transition-colors hover:text-amber-300"
 									>
 										{t('discovery.trending.viewAll')}
-										<ArrowRight className="size-3.5" aria-hidden="true" />
+										<ArrowRight
+											className="size-3.5"
+											aria-hidden="true"
+										/>
 									</Link>
 								</div>
 
@@ -283,7 +293,8 @@ export default function DiscoveryPage() {
 								) : trendingKeys.length === 0 ? (
 									<div className="rounded-2xl border border-white/10 bg-slate-900/40 p-8 text-center backdrop-blur-md">
 										<p className="font-jakarta text-sm text-white/50">
-											{noFilterMatchMessage ?? 'No trending keys found right now.'}
+											{noFilterMatchMessage ??
+												t('discovery.trending.empty')}
 										</p>
 										{noFilterMatchMessage && (
 											<Button
@@ -294,7 +305,7 @@ export default function DiscoveryPage() {
 												data-testid="trending-clear-filters"
 												className="mt-4 rounded-xl border-white/10 bg-white/5 font-bold text-white hover:border-amber-500/30 hover:bg-amber-500/10"
 											>
-												Clear All
+												{t('discovery.clearAll')}
 											</Button>
 										)}
 									</div>
@@ -306,7 +317,11 @@ export default function DiscoveryPage() {
 										aria-rowcount={trendingKeys.length}
 									>
 										{trendingKeys.map((creator, index) => (
-											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+											<div
+												key={creator.id}
+												role="row"
+												aria-rowindex={index + 1}
+											>
 												<DiscoveryKeyCard
 													creator={creator}
 													rank={index + 1}
@@ -317,7 +332,10 @@ export default function DiscoveryPage() {
 								)}
 							</section>
 
-							<SectionDivider title={t('discovery.newListings.divider')} spacing="relaxed" />
+							<SectionDivider
+								title={t('discovery.newListings.divider')}
+								spacing="relaxed"
+							/>
 
 							{/* ================= NEW LISTINGS SECTION ================= */}
 							<section
@@ -328,7 +346,10 @@ export default function DiscoveryPage() {
 								<div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 									<div>
 										<div className="flex items-center gap-2 text-emerald-400">
-											<Sparkles className="size-5" aria-hidden="true" />
+											<Sparkles
+												className="size-5"
+												aria-hidden="true"
+											/>
 											<span className="font-mono text-xs font-bold uppercase tracking-wider">
 												{t('discovery.newListings.eyebrow')}
 											</span>
@@ -350,7 +371,10 @@ export default function DiscoveryPage() {
 										className="inline-flex items-center gap-1.5 font-jakarta text-xs font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
 									>
 										{t('discovery.newListings.viewAll')}
-										<ArrowRight className="size-3.5" aria-hidden="true" />
+										<ArrowRight
+											className="size-3.5"
+											aria-hidden="true"
+										/>
 									</Link>
 								</div>
 
@@ -362,7 +386,7 @@ export default function DiscoveryPage() {
 									<div className="rounded-2xl border border-white/10 bg-slate-900/40 p-8 text-center backdrop-blur-md">
 										<p className="font-jakarta text-sm text-white/50">
 											{noFilterMatchMessage ??
-												'No new listings available right now.'}
+												t('discovery.newListings.empty')}
 										</p>
 										{noFilterMatchMessage && (
 											<Button
@@ -373,7 +397,7 @@ export default function DiscoveryPage() {
 												data-testid="new-listings-clear-filters"
 												className="mt-4 rounded-xl border-white/10 bg-white/5 font-bold text-white hover:border-amber-500/30 hover:bg-amber-500/10"
 											>
-												Clear All
+												{t('discovery.clearAll')}
 											</Button>
 										)}
 									</div>
@@ -385,10 +409,16 @@ export default function DiscoveryPage() {
 										aria-rowcount={newListings.length}
 									>
 										{newListings.map((creator, index) => (
-											<div key={creator.id} role="row" aria-rowindex={index + 1}>
+											<div
+												key={creator.id}
+												role="row"
+												aria-rowindex={index + 1}
+											>
 												<DiscoveryKeyCard
 													creator={creator}
-													badgeLabel="NEW"
+													badgeLabel={t(
+														'discovery.newListings.badge'
+													)}
 												/>
 											</div>
 										))}

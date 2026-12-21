@@ -104,6 +104,13 @@ export const queryKeys = {
 			wallet
 				? (['creators', creatorId, 'trade-cooldown', wallet] as const)
 				: (['creators', creatorId, 'trade-cooldown'] as const),
+		// Active fee tier & 24h volume progress (`GET /keys/:id/fee-tier`).
+		// Optional wallet scopes user volume contribution; omit to invalidate
+		// every wallet's cached entry for the key.
+		feeTier: (creatorId: string, wallet?: string) =>
+			wallet
+				? (['creators', creatorId, 'fee-tier', wallet] as const)
+				: (['creators', creatorId, 'fee-tier'] as const),
 		// Wallet-scoped lock-up status (#1163); invalidate without the wallet
 		// to drop every wallet's entry for the key.
 		lockup: (creatorId: string, wallet?: string) =>
@@ -126,6 +133,8 @@ export const queryKeys = {
 		// wallet resolves a different key and reruns the `check_access` read.
 		contentGateAccess: (creatorId: string, walletAddress: string) =>
 			['creators', creatorId, 'gate-access', walletAddress] as const,
+		tierSubscription: (creatorId: string, walletAddress: string) =>
+			['creators', creatorId, 'tier-subscription', walletAddress] as const,
 		paymentSchedule: (creatorId: string) =>
 			['creators', creatorId, 'payment-schedule'] as const,
 		publicProfile: (address: string) =>
@@ -147,6 +156,7 @@ export const queryKeys = {
 	},
 	wallet: {
 		holdings: (address: string) => ['wallet', address, 'holdings'] as const,
+		nonce: (address: string) => ['wallet', address, 'nonce'] as const,
 		badges: (address: string) => ['wallet', address, 'badges'] as const,
 		soulboundBadges: (address: string) =>
 			['wallet', address, 'soulboundBadges'] as const,

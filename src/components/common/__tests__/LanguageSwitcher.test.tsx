@@ -22,7 +22,9 @@ describe('LanguageSwitcher', () => {
 			'en'
 		);
 		expect(
-			screen.getByRole('button', { name: 'Change language. Current language: English' })
+			screen.getByRole('button', {
+				name: 'Change language. Current language: English',
+			})
 		).toBeInTheDocument();
 	});
 

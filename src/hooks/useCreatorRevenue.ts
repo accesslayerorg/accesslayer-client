@@ -227,7 +227,12 @@ export function useDistributeRevenueMutation(
 				queryKey: queryKeys.creatorRevenue.summary(creatorId),
 			});
 
-			showToast.success('Revenue distributed');
+			showToast.transactionSuccess(
+				'Revenue distributed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onError: (error: unknown) => {
 			showToast.error(getSignatureErrorMessage(error));

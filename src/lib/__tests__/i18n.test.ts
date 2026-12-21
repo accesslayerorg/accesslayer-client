@@ -14,18 +14,29 @@ const originalLanguageDescriptor = Object.getOwnPropertyDescriptor(
 	window.navigator,
 	'language'
 );
+const originalLanguagesDescriptor = Object.getOwnPropertyDescriptor(
+	window.navigator,
+	'languages'
+);
 
-function setBrowserLanguage(language: string) {
+function setBrowserLanguage(
+	language: string,
+	languages: string[] = [language]
+) {
 	Object.defineProperty(window.navigator, 'language', {
 		configurable: true,
 		value: language,
+	});
+	Object.defineProperty(window.navigator, 'languages', {
+		configurable: true,
+		value: languages,
 	});
 }
 
 function flattenKeys(value: unknown, prefix = ''): string[] {
 	if (value === null || typeof value !== 'object') return [prefix];
-	return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
-		flattenKeys(child, prefix ? `${prefix}.${key}` : key)
+	return Object.entries(value as Record<string, unknown>).flatMap(
+		([key, child]) => flattenKeys(child, prefix ? `${prefix}.${key}` : key)
 	);
 }
 
@@ -49,11 +60,23 @@ describe('i18n', () => {
 				originalLanguageDescriptor
 			);
 		}
+		if (originalLanguagesDescriptor) {
+			Object.defineProperty(
+				window.navigator,
+				'languages',
+				originalLanguagesDescriptor
+			);
+		}
 	});
 
 	describe('detectInitialLanguage', () => {
 		it('prefers a saved supported language from localStorage', () => {
 			localStorage.setItem('al:lang', 'fr');
+			expect(detectInitialLanguage()).toBe('fr');
+		});
+
+		it('normalizes a saved regional language tag', () => {
+			localStorage.setItem('al:lang', 'fr-FR');
 			expect(detectInitialLanguage()).toBe('fr');
 		});
 
@@ -71,6 +94,11 @@ describe('i18n', () => {
 		it('falls back to English for unsupported browser locales', () => {
 			setBrowserLanguage('de-DE');
 			expect(detectInitialLanguage()).toBe('en');
+		});
+
+		it('uses a supported language from the browser preference list', () => {
+			setBrowserLanguage('de-DE', ['de-DE', 'es-ES', 'en-US']);
+			expect(detectInitialLanguage()).toBe('es');
 		});
 	});
 

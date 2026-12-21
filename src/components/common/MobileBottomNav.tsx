@@ -56,12 +56,17 @@ export function MobileBottomNav() {
 	function isTabActive(tab: Tab): boolean {
 		if (tab.href === '/') {
 			// Only exact match for root to avoid matching everything
-			return pathname === '/' || (tab.matchPaths?.includes(pathname) ?? false);
+			return (
+				pathname === '/' || (tab.matchPaths?.includes(pathname) ?? false)
+			);
 		}
 		return (
 			pathname === tab.href ||
 			pathname.startsWith(tab.href + '/') ||
-			(tab.matchPaths?.some(p => pathname === p || pathname.startsWith(p + '/')) ?? false)
+			(tab.matchPaths?.some(
+				p => pathname === p || pathname.startsWith(p + '/')
+			) ??
+				false)
 		);
 	}
 
@@ -83,9 +88,9 @@ export function MobileBottomNav() {
 								aria-label={
 									isNotifications && unreadCount > 0
 										? t('nav.notificationsUnreadAria', {
-											label: t(tab.labelKey),
-											count: unreadCount,
-										})
+												label: t(tab.labelKey),
+												count: unreadCount,
+											})
 										: t(tab.labelKey)
 								}
 								className={cn(

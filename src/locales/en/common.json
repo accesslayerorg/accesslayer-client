@@ -27,7 +27,8 @@
 		"portfolio": "Portfolio",
 		"notifications": "Notifications",
 		"notificationsUnreadAria_one": "{{label}} — {{count}} unread",
-		"notificationsUnreadAria_other": "{{label}} — {{count}} unread"
+		"notificationsUnreadAria_other": "{{label}} — {{count}} unread",
+		"borrow": "Borrow"
 	},
 	"discovery": {
 		"pageTitle": "Discover Creator Keys — AccessLayer",
@@ -67,17 +68,35 @@
 			"keyFor": "Key for {{name}}",
 			"viewDetails": "View {{name}}'s key details",
 			"viewKey": "View {{name}}'s key",
-			"listed": "Listed {{date}}"
+			"listed": "Listed {{date}}",
+			"change24h": "{{change}} (24h)",
+			"noChange24hData": "No 24h data"
+		},
+		"filters": {
+			"noMatch": "No keys match your active filters."
+		},
+		"bundles": {
+			"heading": "Creator bundles"
+		},
+		"clearAll": "Clear All",
+		"actions": {
+			"search": "Search",
+			"batchTrade": "Batch Trade",
+			"leaderboard": "Leaderboard"
 		}
 	},
 	"swap": {
 		"title": {
 			"buy": "Buy keys",
-			"sell": "Sell keys"
+			"sell": "Sell keys",
+			"stake": "Stake keys",
+			"transfer": "Transfer keys"
 		},
 		"description": {
 			"buy": "Purchase creator keys for {{creator}}.",
-			"sell": "Sell creator keys for {{creator}}."
+			"sell": "Sell creator keys for {{creator}}.",
+			"stake": "Stake creator keys for {{creator}}.",
+			"transfer": "Transfer creator keys for {{creator}}."
 		},
 		"unitPrice": "Unit price:",
 		"amount": "Amount",
@@ -94,18 +113,31 @@
 		"confirm": {
 			"buy": "Confirm buy",
 			"sell": "Confirm sell",
-			"capReached": "Holding Cap Reached",
+			"capReached": "Cap reached",
 			"capExceeded": "Holding Cap Exceeded",
-			"circuitBreaker": "Circuit Breaker Tripped"
+			"circuitBreaker": "Circuit Breaker Tripped",
+			"stake": "Confirm stake",
+			"transfer": "Confirm transfer",
+			"frozen": "Key frozen",
+			"paused": "Contract paused",
+			"priceFloor": "Price Floor Active"
 		},
 		"validation": {
 			"enterAmount": "Please enter an amount.",
 			"invalidNumber": "Amount must be a valid number.",
 			"positive": "Amount must be greater than zero.",
 			"maxPerTransaction": "Maximum {{max}} keys per transaction for this key",
-			"capReached": "Holding cap reached ({{cap}} keys max per wallet).",
+			"capReached": "You have reached the maximum holding cap for this creator.",
 			"capExceeded": "Purchase would exceed the holding cap of {{cap}} keys (you hold {{holdings}}).",
-			"sellMore": "You can't sell more than your holdings ({{holdings}} keys)."
+			"sellMore": "You can't sell more than your holdings ({{holdings}} keys).",
+			"minQuantity": "Minimum quantity is 1",
+			"frozen": "{{reason}} Trading resumes when the freeze lifts.",
+			"priceFloorActive": "PriceFloorActive: Selling is disabled while current price is at or below the floor price.",
+			"paused": "Trading is currently suspended because the contract is paused.",
+			"maxBuyable": "You can only buy up to {{max}} more keys (holding cap).",
+			"exceedsSupply": "Exceeds available supply",
+			"stakeMore": "You can't stake more than your holdings ({{holdings}} keys).",
+			"transferMore": "You can't transfer more than your holdings ({{holdings}} keys)."
 		},
 		"error": {
 			"pricePreview": "Failed to fetch price preview",
@@ -134,7 +166,56 @@
 			"confirm": {
 				"buy": "Confirm Buy",
 				"sell": "Confirm Sell"
-			}
+			},
+			"inputAmount": "Input Amount",
+			"expectedPrice": "Expected Price",
+			"estimatedOutput": "Estimated Output",
+			"priceImpact": "Price Impact",
+			"fee": "Fee",
+			"minimumReceived": "Minimum Received",
+			"slippageHighWarning": "High slippage tolerance. Your transaction may be frontrun or execute at an unfavorable price.",
+			"slippageLowWarning": "Low slippage tolerance. Your transaction may fail if the market price moves slightly.",
+			"priceCurveLink": "How does the price curve work?"
+		},
+		"side": {
+			"buy": "buy",
+			"sell": "sell",
+			"stake": "stake",
+			"transfer": "transfer"
+		},
+		"networkFee": {
+			"estimating": "Estimating...",
+			"error": "Cannot estimate network fee"
+		},
+		"adjust": {
+			"min": "Quantity adjusted to the minimum of {{value}}.",
+			"max": "Quantity adjusted to the maximum of {{value}}.",
+			"rounded": "Quantity rounded to {{value}}."
+		},
+		"priceFloor": {
+			"title": "Price Floor Active",
+			"description": "PriceFloorActive: Selling is disabled because current price is at or below the configured floor price{{price}}."
+		},
+		"paused": {
+			"title": "Trading suspended — contract paused",
+			"description": "Actions are disabled until the emergency pause is lifted by the admin."
+		},
+		"maxYouCanBuy": "Max you can buy:",
+		"unavailable": {
+			"platformPaused": "Platform Paused",
+			"priceFloor": "PriceFloorActive: Selling is disabled while current price is at or below the floor price.",
+			"paused": "Trading is currently paused"
+		},
+		"nonceExpired": "Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.",
+		"frozen": {
+			"title": "Trading frozen — this key is frozen",
+			"liftsOn": "Freeze lifts on {{date}}.",
+			"indefinite": "The freeze is indefinite."
+		},
+		"shortcut": {
+			"confirm": "confirm",
+			"close": "close",
+			"adjust": "adjust"
 		}
 	}
 }

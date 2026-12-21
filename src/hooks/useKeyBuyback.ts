@@ -5,6 +5,10 @@ import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 export type { KeyBuybackInfo };
 
@@ -16,6 +20,8 @@ export interface KeyBuybackVariables {
 
 export interface KeyBuybackReceipt {
 	txHash: string;
+	hash: string;
+	explorerUrl: string;
 	creatorId: string;
 	quantity: number;
 	buybackPriceStroops: number;
@@ -23,19 +29,17 @@ export interface KeyBuybackReceipt {
 	settledAt: string;
 }
 
-const SIGN_LATENCY_MS = 800;
-
 export async function submitContractCall(
 	fn: string,
 	args: unknown
-): Promise<{ success: true; txHash: string }> {
+): Promise<{ success: true; txHash: string } & {
+	hash: string;
+	explorerUrl: string;
+}> {
 	assertSimulatedCallAllowed(fn);
 	void args;
-	await new Promise<void>(resolve => window.setTimeout(resolve, SIGN_LATENCY_MS));
-	const hex = Array.from({ length: 32 }, () =>
-		Math.floor(Math.random() * 16).toString(16)
-	).join('');
-	return { success: true as const, txHash: `0x${hex}` };
+	const txHash = `0x${createSimulatedTransactionHash()}`;
+	return requireTransactionHash({ success: true as const, txHash });
 }
 
 /**
@@ -72,6 +76,8 @@ export function useSubmitKeyBuybackMutation(address?: string) {
 
 			return {
 				txHash: res.txHash,
+				hash: res.hash,
+				explorerUrl: res.explorerUrl,
 				creatorId: variables.creatorId,
 				quantity: variables.quantity,
 				buybackPriceStroops: variables.buybackPriceStroops,
