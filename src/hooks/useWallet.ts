@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import { resolveBondingCurveParams } from '@/utils/portfolioValue.utils';
@@ -7,13 +12,69 @@ import { useKeyCostBasis } from '@/hooks/useKeyCostBasis';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { fetchWalletActivityPage } from '@/services/walletActivity.service';
-import { fetchWalletHoldings } from '@/services/wallet.service';
+import {
+	fetchReceivedGifts,
+	fetchWalletBadgeMetrics,
+	fetchWalletBadges,
+	fetchWalletHoldings,
+} from '@/services/wallet.service';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
+import type { ReceivedGift } from '@/utils/giftKey.utils';
+import type {
+	WalletBadge,
+	WalletBadgeMetrics,
+} from '@/utils/walletBadges.utils';
 import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
+import { usePendingTxStore } from '@/hooks/usePendingTxStore';
+import { useStellarWallet } from '@/hooks/useStellarWallet';
+import {
+	assertSimulatedActionAllowed,
+	assertSimulatedCallAllowed,
+} from '@/utils/demoMode.utils';
+
+export function useWallet() {
+	return useStellarWallet();
+}
 
 export function useWalletHoldings(address: string) {
 	return useQuery<HeldKeyPosition[]>({
 		queryKey: queryKeys.wallet.holdings(address),
 		queryFn: () => fetchWalletHoldings(address),
+		enabled: !!address,
+	});
+}
+
+// Badges are polled so a newly earned badge reaches the showcase — and the
+// achievement listener — even when the realtime feed is unavailable (#1222).
+const BADGE_POLL_INTERVAL_MS = 30_000;
+
+export function useWalletBadges(address: string) {
+	return useQuery<WalletBadge[]>({
+		queryKey: queryKeys.wallet.badges(address),
+		queryFn: () => fetchWalletBadges(address),
+		enabled: !!address,
+		refetchInterval: BADGE_POLL_INTERVAL_MS,
+	});
+}
+
+// Badge progress moves with every trade, so poll it like other live portfolio
+// figures rather than waiting for a window refocus (#1225).
+const BADGE_METRICS_POLL_INTERVAL_MS = 30_000;
+
+export function useWalletBadgeMetrics(address: string) {
+	return useQuery<Partial<WalletBadgeMetrics>>({
+		queryKey: queryKeys.wallet.badgeMetrics(address),
+		queryFn: () => fetchWalletBadgeMetrics(address),
+		enabled: !!address,
+		refetchInterval: BADGE_METRICS_POLL_INTERVAL_MS,
+	});
+}
+
+/** Key gifts received by a wallet, used to surface the portfolio banner. */
+export function useReceivedGifts(address: string) {
+	return useQuery<ReceivedGift[]>({
+		queryKey: queryKeys.wallet.receivedGifts(address),
+		queryFn: () => fetchReceivedGifts(address),
 		enabled: !!address,
 	});
 }
@@ -90,9 +151,7 @@ export interface TradeVariables {
  * whole buy range) and falls back to spot price x quantity when the curve
  * cannot be evaluated from the supplied variables.
  */
-export function resolveBuyCostStroops(
-	trade: TradeVariables
-): number | null {
+export function resolveBuyCostStroops(trade: TradeVariables): number | null {
 	const quantity = Math.abs(trade.amount);
 
 	if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -194,11 +253,30 @@ export function recordTradeCostBasis(
 		return;
 	}
 
-	useKeyCostBasis.getState().recordSell(address, trade.creatorId, { quantity });
+	useKeyCostBasis
+		.getState()
+		.recordSell(address, trade.creatorId, { quantity });
+}
+
+/**
+ * Placeholder transaction hash for the stubbed trade submission. The on-chain
+ * call that replaces the simulation populates this from
+ * `sendTransactionResponse.hash`; until then the pending-transaction tracker
+ * needs a 32-byte hash to display and poll.
+ */
+function createSubmittedTradeHash(): string {
+	let hash = '';
+	for (let index = 0; index < 64; index += 1) {
+		hash += Math.floor(Math.random() * 16).toString(16);
+	}
+	return hash;
 }
 
 export function useTradeMutation(address: string) {
 	const queryClient = useQueryClient();
+	const addPendingTransaction = usePendingTxStore(
+		state => state.addPendingTransaction
+	);
 
 	const mutation = useMutation({
 		mutationKey: ['trade', address],
@@ -209,9 +287,12 @@ export function useTradeMutation(address: string) {
 			// chain reverts the trade if the executed price moves against the
 			// user beyond their selected tolerance (#872). The `ref` field is
 			// accepted and can be used by instrumentation or contract calls.
+			// Until then the trade is simulated, so it only runs in demo mode
+			// (#1559).
+			assertSimulatedActionAllowed('key-trading');
 			void variables;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return { success: true as const, txHash: createSubmittedTradeHash() };
 		},
 		onMutate: async ({
 			creatorId,
@@ -285,7 +366,12 @@ export function useTradeMutation(address: string) {
 						// price this buy actually paid.
 						averagePurchasePriceStroops:
 							isBuy && buyCostStroops != null
-								? applyBuyToAveragePurchasePrice(null, 0, amount, buyCostStroops)
+								? applyBuyToAveragePurchasePrice(
+										null,
+										0,
+										amount,
+										buyCostStroops
+									)
 								: null,
 					},
 				];
@@ -346,7 +432,15 @@ export function useTradeMutation(address: string) {
 				});
 			}
 		},
-		onSuccess: (_data, variables) => {
+		onSuccess: (data, variables) => {
+			// #1286 — surface the submission in the pending-transactions drawer
+			// so it can be tracked after the user leaves the swap screen.
+			addPendingTransaction({
+				hash: data.txHash,
+				type: variables.amount > 0 ? 'buy' : 'sell',
+				keyId: variables.creatorId,
+			});
+
 			queryClient.setQueryData<HeldKeyPosition[]>(
 				queryKeys.wallet.holdings(address),
 				(old = []) =>
@@ -371,10 +465,10 @@ export function useTradeMutation(address: string) {
 				queryKeys.wallet.holdings(address),
 				queryKeys.creators.all,
 			];
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
 			});
 
@@ -402,10 +496,16 @@ export interface SelfFreezeVariables {
 }
 
 async function submitWalletContractCall(
-	functionName: 'self_freeze' | 'self_unfreeze',
-	args: { creatorId: string; quantity: number }
+	functionName: 'self_freeze' | 'self_unfreeze' | 'batch_transfer',
+	args:
+		| {
+				creatorId: string;
+				quantity?: number;
+				recipients?: BatchTransferRecipient[];
+		  }
+		| unknown
 ) {
-	void functionName;
+	assertSimulatedCallAllowed(functionName);
 	void args;
 	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 	return { success: true as const };
@@ -416,8 +516,13 @@ export function useSelfFreezeMutation(address: string) {
 
 	return useMutation({
 		mutationKey: ['contract', 'self_freeze', address],
-		mutationFn: async ({ creatorId, amount, action }: SelfFreezeVariables) => {
-			const contractFunction = action === 'freeze' ? 'self_freeze' : 'self_unfreeze';
+		mutationFn: async ({
+			creatorId,
+			amount,
+			action,
+		}: SelfFreezeVariables) => {
+			const contractFunction =
+				action === 'freeze' ? 'self_freeze' : 'self_unfreeze';
 			return submitWalletContractCall(contractFunction, {
 				creatorId,
 				quantity: amount,
@@ -467,7 +572,7 @@ export function useSelfFreezeMutation(address: string) {
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -510,11 +615,7 @@ export function useReinvestDividendMutation(address: string) {
 			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 			return { success: true as const };
 		},
-		onMutate: async ({
-			keyId,
-			keys,
-			amount,
-		}: ReinvestDividendVariables) => {
+		onMutate: async ({ keyId, keys, amount }: ReinvestDividendVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
 
 			await queryClient.cancelQueries({ queryKey });
@@ -562,24 +663,22 @@ export function useReinvestDividendMutation(address: string) {
 				queryKeys.wallet.holdings(address),
 				(old = []) =>
 					old.map(h =>
-						h.creatorId === variables.keyId
-							? { ...h, pending: false }
-							: h
+						h.creatorId === variables.keyId ? { ...h, pending: false } : h
 					)
 			);
 		},
 		onSettled: (_data, _error, variables) => {
 			// Reinvesting converts dividends back into keys, which changes the
 			// held quantity and ultimately supply/price on the marketplace.
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 
 			if (process.env.NODE_ENV !== 'test') {
 				console.debug('[cache-invalidation]', {
-					invalidated_keys: [JSON.stringify(
-						queryKeys.wallet.holdings(address)
-					)],
+					invalidated_keys: [
+						JSON.stringify(queryKeys.wallet.holdings(address)),
+					],
 					trigger: 'reinvest_dividend',
 					creator_id: variables.keyId,
 					invalidated_at: new Date().toISOString(),
@@ -610,6 +709,7 @@ export function useClaimStakeMutation(address: string) {
 	return useMutation({
 		mutationKey: ['claim-stake', address],
 		mutationFn: async (variables: ClaimStakeVariables) => {
+			assertSimulatedActionAllowed('key-staking');
 			void variables;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 			return { success: true as const };
@@ -618,10 +718,10 @@ export function useClaimStakeMutation(address: string) {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
 			showToast.success('Stake claimed');
@@ -688,12 +788,11 @@ export function useRedeemDeprecatedKeyMutation(address: string) {
 			// Redemption removes the position entirely.
 			queryClient.setQueryData<HeldKeyPosition[]>(
 				queryKeys.wallet.holdings(address),
-				(old = []) =>
-					old.filter(h => h.creatorId !== variables.creatorId)
+				(old = []) => old.filter(h => h.creatorId !== variables.creatorId)
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -709,15 +808,16 @@ export function useBatchBuyMutation(address?: string) {
 		mutationKey: ['batch-buy', address],
 		mutationFn: async ({ orders }: { orders: BatchOrder[] }) => {
 			// Existing recipient batch buy flow (separate from key trading).
+			assertSimulatedActionAllowed('batch-trading');
 			void orders;
 			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
 			return { success: true as const };
 		},
-	    onMutate: async () => {
+		onMutate: async () => {
 			// Optionally optimistic updates to holdings could be applied here.
 			return {};
 		},
-		onError: (error) => {
+		onError: error => {
 			if (process.env.NODE_ENV !== 'test') {
 				console.debug('[batch-buy-failed]', { error });
 			}
@@ -725,8 +825,8 @@ export function useBatchBuyMutation(address?: string) {
 		},
 		onSuccess: () => {
 			// Invalidate caches that depend on market data.
-			queryClient.invalidateQueries({ queryKey: ['creators'] });
-			queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
 		},
 	});
 
@@ -738,6 +838,7 @@ export function useBatchTradeMutation(address?: string) {
 	return useMutation({
 		mutationKey: ['batch-trade', address],
 		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
+			assertSimulatedActionAllowed('batch-trading');
 			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
 			const transactionHash = `batch-${Date.now().toString(16)}`;
 			return {
@@ -754,8 +855,177 @@ export function useBatchTradeMutation(address?: string) {
 			};
 		},
 		onSuccess: () => {
+			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void void queryClient.invalidateQueries({
+				queryKey: ['wallet', 'holdings'],
+			});
+		},
+	});
+}
+
+export interface BatchTransferRecipient {
+	address: string;
+	quantity: number;
+}
+
+export interface BatchTransferVariables {
+	creatorId: string;
+	recipients: BatchTransferRecipient[];
+}
+
+export function useBatchTransferMutation(address?: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'batch_transfer', address],
+		mutationFn: async ({ creatorId, recipients }: BatchTransferVariables) => {
+			return submitWalletContractCall('batch_transfer', {
+				creatorId,
+				recipients,
+			});
+		},
+		onMutate: async ({ creatorId, recipients }) => {
+			if (!address) return {};
+			const totalQuantity = recipients.reduce(
+				(sum, r) => sum + r.quantity,
+				0
+			);
+			const queryKey = queryKeys.wallet.holdings(address);
+			await queryClient.cancelQueries({ queryKey });
+			const previousHoldings =
+				queryClient.getQueryData<HeldKeyPosition[]>(queryKey) ?? [];
+
+			queryClient.setQueryData<HeldKeyPosition[]>(
+				queryKey,
+				(holdings = []) =>
+					holdings.map(holding => {
+						if (holding.creatorId !== creatorId) return holding;
+						const currentLiquid =
+							holding.liquidQuantity ?? holding.quantity ?? 0;
+						const newLiquid = Math.max(0, currentLiquid - totalQuantity);
+						const currentTotal = holding.quantity ?? 0;
+						const newTotal = Math.max(0, currentTotal - totalQuantity);
+						return {
+							...holding,
+							liquidQuantity: newLiquid,
+							quantity: newTotal,
+							pending: true,
+						};
+					})
+			);
+
+			return { previousHoldings };
+		},
+		onError: (error, _variables, context) => {
+			if (address && context?.previousHoldings) {
+				queryClient.setQueryData(
+					queryKeys.wallet.holdings(address),
+					context.previousHoldings
+				);
+			}
+			showToast.error(getSignatureErrorMessage(error));
+		},
+		onSuccess: (_data, variables) => {
+			if (address) {
+				queryClient.setQueryData<HeldKeyPosition[]>(
+					queryKeys.wallet.holdings(address),
+					(holdings = []) =>
+						holdings.map(holding =>
+							holding.creatorId === variables.creatorId
+								? { ...holding, pending: false }
+								: holding
+						)
+				);
+			}
+		},
+		onSettled: () => {
+			if (address) {
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.holdings(address),
+				});
+			}
 			void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+		},
+	});
+}
+
+export interface GiftKeyVariables {
+	/** Creator key being gifted. */
+	keyId: string;
+	quantity: number;
+	/** Recipient wallet address. */
+	to: string;
+	/** Optional note shown to the recipient. */
+	message?: string;
+}
+
+/**
+ * Gifts keys to another wallet, moving the gifted quantity out of the
+ * sender's position while the transfer is in flight.
+ */
+export function useGiftKeyMutation(address?: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['contract', 'gift_key', address],
+		mutationFn: (variables: GiftKeyVariables) =>
+			creatorKeysContractService.giftKey(variables),
+		onMutate: async ({ keyId, quantity }) => {
+			if (!address) return {};
+			const queryKey = queryKeys.wallet.holdings(address);
+			await queryClient.cancelQueries({ queryKey });
+			const previousHoldings =
+				queryClient.getQueryData<HeldKeyPosition[]>(queryKey) ?? [];
+
+			queryClient.setQueryData<HeldKeyPosition[]>(
+				queryKey,
+				(holdings = []) =>
+					holdings.map(holding => {
+						if (holding.creatorId !== keyId) return holding;
+						const currentLiquid =
+							holding.liquidQuantity ?? holding.quantity ?? 0;
+						return {
+							...holding,
+							liquidQuantity: Math.max(0, currentLiquid - quantity),
+							quantity: Math.max(
+								0,
+								(holding.quantity ?? 0) - quantity
+							),
+							pending: true,
+						};
+					})
+			);
+
+			return { previousHoldings };
+		},
+		onError: (error, _variables, context) => {
+			if (address && context?.previousHoldings) {
+				queryClient.setQueryData(
+					queryKeys.wallet.holdings(address),
+					context.previousHoldings
+				);
+			}
+			showToast.error(getSignatureErrorMessage(error));
+		},
+		onSuccess: (_data, variables) => {
+			if (address) {
+				queryClient.setQueryData<HeldKeyPosition[]>(
+					queryKeys.wallet.holdings(address),
+					(holdings = []) =>
+						holdings.map(holding =>
+							holding.creatorId === variables.keyId
+								? { ...holding, pending: false }
+								: holding
+						)
+				);
+			}
+		},
+		onSettled: () => {
+			if (address) {
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.wallet.holdings(address),
+				});
+			}
 		},
 	});
 }

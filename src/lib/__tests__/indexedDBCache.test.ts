@@ -16,7 +16,7 @@ function makeIDBStub() {
 
 	function makeRequest<T>(resultFn: () => T): IDBRequest<T> {
 		const req = { result: undefined as T, error: null } as unknown as IDBRequest<T>;
-		Promise.resolve().then(() => {
+		void Promise.resolve().then(() => {
 			(req as unknown as { result: T }).result = resultFn();
 			(req as unknown as { onsuccess: ((e: Event) => void) | null }).onsuccess?.({} as Event);
 		});
@@ -55,7 +55,7 @@ function makeIDBStub() {
 			error: null,
 		};
 		// Fire oncomplete on next microtask
-		Promise.resolve().then(() => tx.oncomplete?.());
+		void Promise.resolve().then(() => tx.oncomplete?.());
 		return tx;
 	}
 
@@ -96,7 +96,7 @@ describe('IndexedDBCache', () => {
 				onsuccess: null as ((e: Event) => void) | null,
 				onerror: null as ((e: Event) => void) | null,
 			};
-			Promise.resolve().then(() =>
+			void Promise.resolve().then(() =>
 				req.onsuccess?.({ target: req } as unknown as Event)
 			);
 			return req;
@@ -132,7 +132,7 @@ describe('IndexedDBCache', () => {
 						onsuccess: null,
 						onerror: null as ((e: Event) => void) | null,
 					};
-					Promise.resolve().then(() =>
+					void Promise.resolve().then(() =>
 						req.onerror?.({} as Event)
 					);
 					return req;
@@ -160,7 +160,7 @@ describe('IndexedDBCache', () => {
 						onsuccess: null,
 						onerror: null as ((e: Event) => void) | null,
 					};
-					Promise.resolve().then(() => req.onerror?.({} as Event));
+					void Promise.resolve().then(() => req.onerror?.({} as Event));
 					return req;
 				}),
 			});

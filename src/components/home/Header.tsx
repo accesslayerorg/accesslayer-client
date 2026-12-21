@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun, Monitor, Bookmark } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Bookmark } from 'lucide-react';
 import WalletStatusChip from '@/components/common/WalletStatusChip';
 import NotificationBell from '@/components/common/NotificationBell';
+import PendingTransactionsDrawer from '@/components/common/PendingTransactionsDrawer';
 import GlobalSearch from '@/components/common/GlobalSearch';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import { useProfileStore } from '@/hooks/useProfileStore';
-import { useTheme } from '@/hooks/useTheme';
+import ThemeToggle from '@/components/common/ThemeToggle';
 import { Link } from 'react-router';
+import PrefetchLink from '@/components/common/PrefetchLink';
 import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
+import CurrencySelector from '@/components/common/CurrencySelector';
 
 const navLinks = [
-	{ labelKey: 'nav.marketplace', href: '/marketplace', external: false },
-	{ labelKey: 'nav.discover', href: '/discovery', external: false },
-	{ labelKey: 'nav.status', href: '/status', external: false },
-	{ labelKey: 'nav.about', href: '/about', external: false },
-	{ labelKey: 'nav.github', href: 'https://github.com/accesslayerorg', external: true },
+	{ label: 'Marketplace', href: '/marketplace', external: false },
+	{ label: 'Discover', href: '/discovery', external: false },
+	{ label: 'Status', href: '/status', external: false },
+	{ label: 'Borrow', href: '/borrow', external: false },
+	{ label: 'About', href: '/about', external: false },
+	{
+		label: 'GitHub',
+		href: 'https://github.com/accesslayerorg',
+		external: true,
+	},
 ];
 
 export default function Header() {
@@ -24,9 +31,10 @@ export default function Header() {
 	const [scrolled, setScrolled] = useState(false);
 	const [batchOpen, setBatchOpen] = useState(false);
 	const profile = useProfileStore(state => state.profile);
-	const { theme, toggleTheme } = useTheme();
 	const walletKey = useConnectedWallet(state => state.walletKey);
-	const watchlistCount = useWatchlist(state => state.getWatchlistCount(walletKey));
+	const watchlistCount = useWatchlist(state =>
+		state.getWatchlistCount(walletKey)
+	);
 
 	useEffect(() => {
 		const onScroll = () => {
@@ -53,7 +61,9 @@ export default function Header() {
 						alt={t('nav.logoAlt')}
 						className={`size-6 sm:size-5 transition-all duration-300 ${scrolled ? 'opacity-60 invert' : 'opacity-70'}`}
 					/>
-					<span className={`hidden font-mono text-[13px] uppercase tracking-[0.08em] sm:inline transition-colors duration-300 ${scrolled ? 'text-gray-700' : 'text-white/70'}`}>
+					<span
+						className={`hidden font-mono text-[13px] uppercase tracking-[0.08em] sm:inline transition-colors duration-300 ${scrolled ? 'text-gray-700' : 'text-white/70'}`}
+					>
 						Access Layer
 					</span>
 				</Link>
@@ -74,22 +84,25 @@ export default function Header() {
 								{t(link.labelKey)}
 							</a>
 						) : (
-							<Link
+							<PrefetchLink
 								key={link.href}
 								to={link.href}
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{t(link.labelKey)}
-							</Link>
+								{link.label}
+							</PrefetchLink>
 						)
 					)}
-					<Link
+					<PrefetchLink
 						to="/watchlist"
 						className={`relative inline-flex items-center gap-1.5 font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 						aria-label={t('nav.watchlistAria', { count: watchlistCount })}
 					>
-						<Bookmark className="size-4 text-amber-400/80" aria-hidden="true" />
-						{t('nav.watchlist')}
+						<Bookmark
+							className="size-4 text-amber-400/80"
+							aria-hidden="true"
+						/>
+						Watchlist
 						{watchlistCount > 0 && (
 							<span
 								data-testid="header-watchlist-badge"
@@ -98,7 +111,7 @@ export default function Header() {
 								{watchlistCount}
 							</span>
 						)}
-					</Link>
+					</PrefetchLink>
 				</nav>
 
 				{/* Global Header Search (#933) */}
@@ -106,9 +119,10 @@ export default function Header() {
 					<GlobalSearch />
 				</div>
 
-				{/* Right-side actions: dark mode toggle (#750) + notification bell (#720) + wallet status chip (#686).
+				{/* Right-side actions: theme toggle (#1284) + notification bell (#720) + wallet status chip (#686).
 				    NotificationBell is only rendered when a user profile is available. */}
 				<div className="flex items-center gap-2 shrink-0">
+					<CurrencySelector scrolled={scrolled} />
 					<button
 						type="button"
 						onClick={() => setBatchOpen(true)}
@@ -117,27 +131,20 @@ export default function Header() {
 						{t('nav.batchTrade')}
 					</button>
 					<BatchTradePanel open={batchOpen} onOpenChange={setBatchOpen} />
-					<LanguageSwitcher
+					<ThemeToggle
 						className={
 							scrolled
-								? 'text-gray-600 hover:bg-black/5'
-								: 'text-white/60 hover:bg-white/10'
+								? 'text-gray-600 hover:bg-black/5 hover:text-gray-900'
+								: 'text-white/60 hover:text-white/90'
 						}
 					/>
-				<button
-					type="button"
-					onClick={toggleTheme}
-					aria-label={t('nav.themeToggleAria', { theme: t(`theme.${theme}`) })}
-					className={`rounded-md p-1.5 transition-colors duration-200 ${
-						scrolled
-							? 'text-gray-600 hover:bg-black/5 hover:text-gray-900'
-							: 'text-white/60 hover:text-white/90'
-					}`}
-				>
-					{theme === 'dark' && <Sun className="size-4" aria-hidden="true" />}
-					{theme === 'light' && <Moon className="size-4" aria-hidden="true" />}
-					{theme === 'system' && <Monitor className="size-4" aria-hidden="true" />}
-				</button>
+					<PendingTransactionsDrawer
+						className={
+							scrolled
+								? 'text-gray-600 hover:bg-black/5 hover:text-gray-900'
+								: ''
+						}
+					/>
 					{profile && (
 						<NotificationBell
 							userId={profile.id}

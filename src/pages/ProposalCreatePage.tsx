@@ -80,7 +80,9 @@ export default function ProposalCreatePage() {
             </p>
           </div>
           <Button
-            onClick={() => navigate(`/governance?proposal=${proposalId}`)}
+            onClick={() => {
+              void navigate(`/governance?proposal=${proposalId}`);
+            }}
             className="rounded-xl"
           >
             View Proposal
@@ -136,7 +138,12 @@ export default function ProposalCreatePage() {
         </div>
 
         {/* Proposal Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form
+          onSubmit={e => {
+            void handleSubmit(e);
+          }}
+          className="space-y-6"
+        >
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8 space-y-6">
             {/* Title */}
             <div className="space-y-2">

@@ -1,50 +1,40 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screen } from '@testing-library/react';
 import RevenueDistributionHistoryPage from '../RevenueDistributionHistoryPage';
+import { renderWithProviders } from '@/test';
 
-vi.mock('wagmi', () => ({
-	useAccount: vi.fn(),
+vi.mock('@/services/stakerRevenue.service', () => ({
+	fetchProtocolRevenuePage: vi.fn().mockResolvedValue({
+		distributions: [],
+		nextCursor: null,
+	}),
 }));
-
-const { useAccount } = vi.mocked(await import('wagmi'));
 
 describe('RevenueDistributionHistoryPage', () => {
 	it('shows connect wallet message when no wallet is connected', () => {
-		useAccount.mockReturnValue({ address: undefined } as never);
+		renderWithProviders(<RevenueDistributionHistoryPage />);
 
-		const queryClient = new QueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<RevenueDistributionHistoryPage />
-			</QueryClientProvider>
-		);
-
-		expect(screen.getByText('Please connect your wallet to view your revenue distribution history.')).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'Please connect your wallet to view your revenue distribution history.'
+			)
+		).toBeInTheDocument();
 	});
 
 	it('renders page title and table when wallet is connected', () => {
-		useAccount.mockReturnValue({ address: 'GTESTWALLET' } as never);
+		renderWithProviders(<RevenueDistributionHistoryPage />, {
+			wallet: { address: 'GTESTWALLET', isConnected: true },
+		});
 
-		const queryClient = new QueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<RevenueDistributionHistoryPage />
-			</QueryClientProvider>
-		);
-
-		expect(screen.getByText('Revenue Distribution History')).toBeInTheDocument();
+		expect(
+			screen.getByText('Revenue Distribution History')
+		).toBeInTheDocument();
 	});
 
 	it('sets document title correctly', () => {
-		useAccount.mockReturnValue({ address: 'GTESTWALLET' } as never);
-
-		const queryClient = new QueryClient();
-		render(
-			<QueryClientProvider client={queryClient}>
-				<RevenueDistributionHistoryPage />
-			</QueryClientProvider>
-		);
+		renderWithProviders(<RevenueDistributionHistoryPage />, {
+			wallet: { address: 'GTESTWALLET', isConnected: true },
+		});
 
 		expect(document.title).toBe('Revenue Distribution History — AccessLayer');
 	});

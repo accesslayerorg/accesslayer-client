@@ -4,11 +4,10 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { isOwnWallet } from '@/utils/isOwnWallet';
 import { useRoyaltyEarnings, useClaimRoyaltiesMutation } from '@/hooks/useRoyaltyEarnings';
 import type { RoyaltyEarningsSummary } from '@/services/royalty.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 const CARD_CLASS =
 	'rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md';
-
-const EXPLORER_TX_URL = 'https://stellar.expert/explorer/testnet/tx';
 
 /**
  * Royalty earnings card for the creator key management dashboard (#987).
@@ -65,6 +64,25 @@ export default function RoyaltyEarningsCard({ keyId }: { keyId: string }) {
 				<Stat label="Pending" value={earnings.pendingXlm} highlight />
 				<Stat label="Claimed" value={earnings.claimedXlm} />
 			</dl>
+
+			{/* Royalty rate with edit link (#1177) */}
+			<div className="mt-4 flex items-center gap-2 text-sm text-white/60">
+				<span>
+					Royalty rate{' '}
+					<span className="font-semibold text-white/90" data-testid="royalty-rate">
+						{earnings.royaltyRateBps != null
+							? `${(earnings.royaltyRateBps / 100).toFixed(2)}%`
+							: '—'}
+					</span>
+				</span>
+				<a
+					href="#edit-royalty-rate"
+					className="text-amber-300/80 underline underline-offset-2 hover:text-amber-200"
+					data-testid="royalty-rate-edit"
+				>
+					Edit
+				</a>
+			</div>
 
 			<div className="mt-6 flex items-center gap-3">
 				<button
@@ -195,7 +213,7 @@ function ClaimHistory({ claims }: { claims: RoyaltyEarningsSummary['claims'] }) 
 function TxLink({ hash }: { hash: string }) {
 	return (
 		<a
-			href={`${EXPLORER_TX_URL}/${hash}`}
+			href={buildStellarExpertTxUrl(hash)}
 			target="_blank"
 			rel="noreferrer"
 			className="font-mono text-xs text-white/50 underline-offset-4 hover:text-white hover:underline"

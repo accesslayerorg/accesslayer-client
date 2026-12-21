@@ -10,6 +10,77 @@ export interface OracleCaller {
 	addedAt?: string;
 }
 
+/** Current protocol treasury state. Monetary values are exact Stellar stroops. */
+export interface TreasuryBalance {
+	accumulatedFeesStroops: string;
+	updatedAt?: string;
+}
+
+export interface TreasuryDistributionRecipient {
+	address: string;
+	amountStroops: string;
+}
+
+export interface TreasuryDistribution {
+	id: string;
+	epoch: number;
+	totalDistributedStroops: string;
+	recipients: TreasuryDistributionRecipient[];
+	distributedAt: string;
+	transactionHash: string;
+}
+
+export interface TreasuryFeeCollectedEvent {
+	id: string;
+	creatorAddress: string;
+	traderAddress: string;
+	amountStroops: string;
+	collectedAt: string;
+	transactionHash: string;
+}
+
+export interface TreasuryDistributionInput {
+	admin: string;
+	totalAmountStroops: string;
+	recipients: TreasuryDistributionRecipient[];
+}
+
+export interface TreasuryDistributionSubmission {
+	epoch: number;
+	transactionHash: string;
+}
+
+/** Per-source fee breakdown used for the treasury donut chart. */
+export interface TreasuryFeeSourceBreakdown {
+	source: string;
+	amountStroops: string;
+	/** Percentage share of total, 0–100. */
+	percentage: number;
+}
+
+/** A single allocation record (single-destination fund allocation). */
+export interface TreasuryAllocation {
+	id: string;
+	destinationAddress: string;
+	amountStroops: string;
+	purpose: string;
+	allocatedAt: string;
+	transactionHash: string;
+	admin: string;
+}
+
+export interface TreasuryAllocationsPage {
+	items: TreasuryAllocation[];
+	nextCursor: string | null;
+}
+
+export interface AllocateFundsInput {
+	admin: string;
+	destinationAddress: string;
+	amountStroops: string;
+	purpose: string;
+}
+
 export interface AclContract {
 	address: string;
 	functions: string[];
@@ -29,6 +100,37 @@ export type AdminAction =
 	| 'upgrade-proxy'
 	| 'emergency-freeze'
 	| string;
+
+/** A single privileged action recorded by the admin API audit trail. */
+export interface AuditLogEntry {
+	id: string;
+	/** Admin wallet or service principal that performed the action. */
+	actor: string;
+	/** Action identifier, e.g. `freeze-key`, `update-flag`, `resolve-report`. */
+	action: string;
+	/** The entity the action was applied to, when known. */
+	target?: string;
+	/** ISO timestamp recorded by the server when the action occurred. */
+	timestamp: string;
+	/** Payload before the change, when the action mutated state. */
+	before?: unknown;
+	/** Payload after the change, when the action mutated state. */
+	after?: unknown;
+}
+
+export interface AuditLogFilters {
+	actor?: string;
+	action?: string;
+	/** ISO timestamp (inclusive) lower bound for the entry timestamp. */
+	from?: string;
+	/** ISO timestamp (inclusive) upper bound for the entry timestamp. */
+	to?: string;
+}
+
+export interface AuditLogPage {
+	items: AuditLogEntry[];
+	nextCursor: string | null;
+}
 
 export interface UpgradeProxyStatus {
 	/**
@@ -83,6 +185,12 @@ export interface MultiSigAction {
 	description?: string;
 	/** Stable payload shown to admins and signed by their connected wallet. */
 	payload: string;
+	/** Target contract address the action calls, when known. */
+	target?: string;
+	/** Contract function the action invokes. */
+	function?: string;
+	/** Action parameters, when known. */
+	params?: unknown;
 	createdAt: string;
 	requiredSignatures: number;
 	totalSigners: number;
@@ -156,6 +264,9 @@ function toMultiSigAction(raw: unknown): MultiSigAction | null {
 			typeof value.payload === 'string'
 				? value.payload
 				: `admin-action:${id}`,
+		target: typeof value.target === 'string' ? value.target : undefined,
+		function: typeof value.function === 'string' ? value.function : undefined,
+		params: value.params,
 		createdAt:
 			typeof value.createdAt === 'string'
 				? value.createdAt
@@ -228,6 +339,65 @@ function toTimelockAction(raw: unknown): TimelockAction | null {
 				? value.cancellationDeadline
 				: undefined,
 	};
+}
+
+function toAuditLogEntry(raw: unknown): AuditLogEntry | null {
+	if (!raw || typeof raw !== 'object') return null;
+	const value = raw as Record<string, unknown>;
+	if (typeof value.id !== 'string' || !value.id) return null;
+
+	const actor =
+		typeof value.actor === 'string'
+			? value.actor
+			: typeof value.admin === 'string'
+				? value.admin
+				: '';
+	const action =
+		typeof value.action === 'string'
+			? value.action
+			: typeof value.type === 'string'
+				? value.type
+				: '';
+	if (!actor || !action) return null;
+
+	const timestamp =
+		typeof value.timestamp === 'string'
+			? value.timestamp
+			: typeof value.createdAt === 'string'
+				? value.createdAt
+				: new Date().toISOString();
+
+	return {
+		id: value.id,
+		actor,
+		action,
+		target: typeof value.target === 'string' ? value.target : undefined,
+		timestamp,
+		before: value.before,
+		after: value.after,
+	};
+}
+
+function toAuditLogPage(raw: unknown): AuditLogPage {
+	if (!raw || typeof raw !== 'object') return { items: [], nextCursor: null };
+	const value = raw as Record<string, unknown>;
+	const candidates = Array.isArray(value.items)
+		? value.items
+		: Array.isArray(value.entries)
+			? value.entries
+			: Array.isArray(value.data)
+				? value.data
+				: [];
+	const items = candidates
+		.map(toAuditLogEntry)
+		.filter((entry): entry is AuditLogEntry => entry !== null);
+	const nextCursor =
+		typeof value.nextCursor === 'string'
+			? value.nextCursor
+			: typeof value.next_cursor === 'string'
+				? value.next_cursor
+				: null;
+	return { items, nextCursor };
 }
 
 function toTimelockActions(raw: unknown): TimelockAction[] {
@@ -533,6 +703,174 @@ class AdminService extends BaseApiService {
 		// and return the parsed history. Until then, return an empty array.
 		return [];
 	}
+
+	/**
+	 * Read a page of the privileged-action audit log -
+	 * GET /admin/audit-log.
+	 */
+	async listAuditLog(
+		filters: AuditLogFilters = {},
+		cursor?: string
+	): Promise<AuditLogPage> {
+		try {
+			const params: Record<string, string> = {};
+			if (filters.actor) params.actor = filters.actor;
+			if (filters.action) params.action = filters.action;
+			if (filters.from) params.from = filters.from;
+			if (filters.to) params.to = filters.to;
+			if (cursor) params.cursor = cursor;
+
+			const response = await this.api.get<APIResponse<unknown>>(
+				'/admin/audit-log',
+				{ params }
+			);
+			return toAuditLogPage(response.data.data);
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Export the filtered audit log range as CSV -
+	 * GET /admin/audit-log/export.
+	 */
+	async exportAuditLogCsv(
+		filters: AuditLogFilters = {},
+		limit?: number
+	): Promise<Blob> {
+		try {
+			const params: Record<string, string> = {};
+			if (filters.actor) params.actor = filters.actor;
+			if (filters.action) params.action = filters.action;
+			if (filters.from) params.from = filters.from;
+			if (filters.to) params.to = filters.to;
+			if (typeof limit === 'number' && Number.isFinite(limit) && limit > 0) {
+				params.limit = String(Math.floor(limit));
+			}
+
+			const response = await this.api.get('/admin/audit-log/export', {
+				params,
+				responseType: 'blob',
+			});
+			const data = response.data as unknown;
+			if (data instanceof Blob) return data;
+			if (typeof data === 'string') {
+				return new Blob([data], { type: 'text/csv;charset=utf-8' });
+			}
+			return new Blob([String(data ?? '')], {
+				type: 'text/csv;charset=utf-8',
+			});
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Read the on-chain protocol fee pool via the admin API. */
+	async getTreasuryBalance(): Promise<TreasuryBalance> {
+		try {
+			const response = await this.api.get<APIResponse<TreasuryBalance>>(
+				'/admin/treasury'
+			);
+			return response.data.data;
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Read completed treasury distributions with recipient breakdowns. */
+	async getTreasuryDistributions(): Promise<TreasuryDistribution[]> {
+		try {
+			const response = await this.api.get<
+				APIResponse<TreasuryDistribution[]>
+			>('/admin/treasury/distributions');
+			return response.data.data ?? [];
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Read recent on-chain FeeCollected event records. */
+	async getTreasuryFeeEvents(): Promise<TreasuryFeeCollectedEvent[]> {
+		try {
+			const response = await this.api.get<
+				APIResponse<TreasuryFeeCollectedEvent[]>
+			>('/admin/treasury/fees');
+			return response.data.data ?? [];
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Read per-source fee breakdown for the treasury donut chart. */
+	async getTreasuryFeeBreakdown(): Promise<TreasuryFeeSourceBreakdown[]> {
+		try {
+			const response = await this.api.get<APIResponse<TreasuryFeeSourceBreakdown[]>>(
+				'/admin/treasury/fee-breakdown'
+			);
+			return response.data.data ?? [];
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Read paginated allocation history. */
+	async getTreasuryAllocations(cursor?: string): Promise<TreasuryAllocationsPage> {
+		try {
+			const params: Record<string, string> = {};
+			if (cursor) params.cursor = cursor;
+			const response = await this.api.get<APIResponse<TreasuryAllocationsPage>>(
+				'/admin/treasury/allocations',
+				{ params }
+			);
+			return response.data.data ?? { items: [], nextCursor: null };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Allocate treasury funds to a single destination. */
+	async allocateFunds(input: AllocateFundsInput): Promise<{ transactionHash: string }> {
+		try {
+			const response = await this.api.post<APIResponse<{ transactionHash: string }>>(
+				'/admin/treasury/allocate',
+				input
+			);
+			return response.data.data;
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Request a treasury distribution. The admin API must authorize the wallet,
+	 * submit the contract transaction, and return its confirmed transaction hash.
+	 */
+	async distributeTreasuryFees(
+		input: TreasuryDistributionInput
+	): Promise<TreasuryDistributionSubmission> {
+		try {
+			const response = await this.api.post<
+				APIResponse<TreasuryDistributionSubmission>
+			>('/admin/treasury/distributions', input);
+			const result = response.data.data;
+			if (
+				!result ||
+				!Number.isSafeInteger(result.epoch) ||
+				result.epoch < 0 ||
+				typeof result.transactionHash !== 'string' ||
+				result.transactionHash.trim() === ''
+			) {
+				throw new ApiError(
+					'Treasury distribution was not confirmed by the server.',
+					502
+				);
+			}
+			return result;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw this.handleError(error);
+		}
+	}
 }
 
 export const adminService = new AdminService();
@@ -600,4 +938,18 @@ export async function toggleEmergencyFreezeAction(
 
 export async function fetchUpgradeHistory(): Promise<UpgradeHistoryEvent[]> {
 	return adminService.getUpgradeHistory();
+}
+
+export async function fetchAuditLog(
+	filters: AuditLogFilters = {},
+	cursor?: string
+): Promise<AuditLogPage> {
+	return adminService.listAuditLog(filters, cursor);
+}
+
+export async function exportAuditLog(
+	filters: AuditLogFilters = {},
+	limit?: number
+): Promise<Blob> {
+	return adminService.exportAuditLogCsv(filters, limit);
 }

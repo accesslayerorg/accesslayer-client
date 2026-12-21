@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/numberFormat.utils';
+import { runAsyncTask } from '@/utils/async.utils';
 
 export interface DeprecateKeyPanelProps {
 	/** Creator ID or key ID. */
@@ -60,10 +61,14 @@ const DeprecateKeyPanel: React.FC<DeprecateKeyPanelProps> = ({
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		if (isSubmitDisabled) return;
-		onSubmit({
-			buybackPrice: parsedBuybackPrice,
-			totalEscrow: totalEscrowRequired,
-		});
+		runAsyncTask(
+			() =>
+				onSubmit({
+					buybackPrice: parsedBuybackPrice,
+					totalEscrow: totalEscrowRequired,
+				}),
+			'Failed to submit key deprecation'
+		);
 	};
 
 	if (isDeprecated) {

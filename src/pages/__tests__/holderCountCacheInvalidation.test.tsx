@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -23,41 +22,6 @@ vi.mock('@/components/common/StellarConnectionQualityBadge', async () => {
 	const React = await import('react');
 	return {
 		default: () => React.createElement('div', { role: 'status' }, 'RPC good'),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({
-				children,
-				layout,
-				transition,
-				...props
-			}: Record<string, unknown> & { children?: ReactNode }) => {
-				void layout;
-				void transition;
-				return React.createElement(
-					'div',
-					props as Record<string, unknown>,
-					children
-				);
-			},
-			button: ({
-				children,
-				...props
-			}: Record<string, unknown> & { children?: ReactNode }) =>
-				React.createElement(
-					'button',
-					props as Record<string, unknown>,
-					children
-				),
-		},
 	};
 });
 
@@ -182,7 +146,7 @@ describe('FeaturedCreatorAudienceChip — holder count cache invalidation', () =
 					// Trigger invalidation without awaiting — the refetch never resolves
 					// so awaiting would hang the test. We only verify the stale value
 					// stays visible while the refetch is in-flight.
-					localClient.invalidateQueries({
+					void localClient.invalidateQueries({
 						queryKey: ['creator', CREATOR_ID, 'holderCount'],
 					});
 

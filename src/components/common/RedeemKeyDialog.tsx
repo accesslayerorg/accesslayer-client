@@ -14,6 +14,8 @@ import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { estimateRedeemValue, type RedeemEstimate } from '@/utils/keyDeprecation.utils';
 import type { CreatorKeyPriceFields } from '@/utils/keyPriceDisplay.utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface RedeemKeyDialogProps {
 	open: boolean;
@@ -63,7 +65,11 @@ const RedeemKeyDialog: React.FC<RedeemKeyDialogProps> = ({
 
 	const handleConfirm = async () => {
 		if (confirmDisabled) return;
-		await onConfirm();
+		try {
+			await onConfirm();
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
 	};
 
 	return (
@@ -134,7 +140,9 @@ const RedeemKeyDialog: React.FC<RedeemKeyDialogProps> = ({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleConfirm}
+						onClick={() => {
+							void handleConfirm();
+						}}
 						disabled={confirmDisabled}
 						aria-busy={isSubmitting || undefined}
 						data-testid="redeem-dialog-confirm"

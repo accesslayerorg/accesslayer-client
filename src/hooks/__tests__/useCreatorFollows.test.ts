@@ -51,7 +51,7 @@ describe('useCreatorFollows (#1054)', () => {
 		expect(readPersistedFollows()).toEqual({ gaddress: expect.any(Number) });
 	});
 
-	it('restores the follow state from persisted storage', () => {
+	it('restores the follow state from persisted storage', async () => {
 		window.localStorage.setItem(
 			CREATOR_FOLLOWS_STORAGE_KEY,
 			JSON.stringify({
@@ -60,7 +60,7 @@ describe('useCreatorFollows (#1054)', () => {
 			})
 		);
 
-		useCreatorFollows.persist.rehydrate();
+		await useCreatorFollows.persist.rehydrate();
 
 		expect(useCreatorFollows.getState().isFollowing('GPERSISTED')).toBe(true);
 		expect(useCreatorFollows.getState().getFollowedAddresses()).toEqual([

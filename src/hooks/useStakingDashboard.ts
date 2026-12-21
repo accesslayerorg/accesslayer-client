@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
 
 /**
  * Staking dashboard contract mutations (#917).
@@ -15,7 +16,7 @@ import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 const SIGN_LATENCY_MS = 1200;
 
 async function submitStakingCall(fn: string, args: unknown) {
-	void fn;
+	assertSimulatedCallAllowed(fn);
 	void args;
 	await new Promise<void>(resolve =>
 		window.setTimeout(resolve, SIGN_LATENCY_MS)

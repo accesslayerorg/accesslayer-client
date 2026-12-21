@@ -3,6 +3,7 @@ import Skeleton from '@/components/ui/skeleton';
 import { AsyncButton } from '@/components/ui/async-button';
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import type { ReferralEarnings } from '@/utils/referral.utils';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface ReferralEarningsPanelProps {
 	/** Aggregated earnings figures resolved by `useReferralSummary`. */
@@ -30,6 +31,8 @@ export const ReferralEarningsPanel: React.FC<ReferralEarningsPanelProps> = ({
 	onClaim,
 	className,
 }) => {
+	const simulatedClaim = getSimulatedActionState('referral-rewards');
+
 	if (isLoading) {
 		return (
 			<section className={className} data-testid="referral-earnings-skeleton">
@@ -57,7 +60,8 @@ export const ReferralEarningsPanel: React.FC<ReferralEarningsPanelProps> = ({
 				<AsyncButton
 					type="button"
 					className="rounded-xl"
-					disabled={!earnings.hasClaimable}
+					disabled={!earnings.hasClaimable || simulatedClaim.isBlocked}
+					title={simulatedClaim.blockedReason ?? undefined}
 					isPending={isClaiming}
 					pendingText="Claiming…"
 					onClick={() => onClaim?.(earnings.pendingXlm)}

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, SearchX } from 'lucide-react';
+import { ArrowLeft, SearchX, Share2 } from 'lucide-react';
 import CreatorPublicProfileHeader from '@/components/common/CreatorPublicProfileHeader';
 import CreatorProfileStatRow from '@/components/common/CreatorProfileStatRow';
+import PageMeta from '@/components/common/PageMeta';
 import DeployedCreatorKeyCard from '@/components/common/DeployedCreatorKeyCard';
 import FollowButton from '@/components/common/FollowButton';
 import {
@@ -10,37 +12,50 @@ import {
 } from '@/components/common/CreatorSkeleton';
 import { useCreatorPublicProfile } from '@/hooks/useCreatorPublicProfile';
 import { useCreatorFollows } from '@/hooks/useCreatorFollows';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api.service';
 import { cn } from '@/lib/utils';
 import type { CreatorPublicProfile } from '@/types/creatorProfile';
 import { formatMemberSince } from '@/utils/creatorProfile.utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { formatCompactNumber } from '@/utils/numberFormat.utils';
+import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import showToast from '@/utils/toast.util';
+import { useAccount } from 'wagmi';
+import { QrCode } from 'lucide-react';
+import ShareQrModal from '@/components/common/ShareQrModal';
+import { buildCreatorProfileReferralLink } from '@/utils/referral.utils';
+import {
+	buildCanonicalUrl,
+	buildCreatorShareImageUrl,
+} from '@/utils/seo.utils';
+
+const SHARE_COPIED_RESET_MS = 2000;
+
+/** Builds the canonical public profile URL for an address (#1120). */
+function buildProfileShareUrl(address: string): string {
+	return `${window.location.origin}/creator/${encodeURIComponent(address)}/profile`;
+}
 
 /**
- * Reader-facing stats rendered above the deployed keys grid (#1054).
+ * Reader-facing stats rendered above the deployed keys grid (#1054, #1120).
  */
 function buildStatItems(profile: CreatorPublicProfile) {
 	return [
-		{
-			label: 'Total Volume Traded',
-			value: formatDisplayKeyPrice(profile.stats.totalVolumeStroops),
-		},
 		{
 			label: 'Total Holders',
 			value: formatCompactNumber(profile.stats.totalHolders),
 		},
 		{
-			label: 'Avg Key Rating',
-			value:
-				profile.stats.averageRating != null
-					? `${profile.stats.averageRating.toFixed(1)} ★`
-					: 'Unrated',
+			label: 'Total Volume',
+			value: formatDisplayKeyPrice(profile.stats.totalVolumeStroops),
 		},
 		{
-			label: 'Keys Deployed',
+			label: 'Keys Issued',
 			value: formatCompactNumber(profile.stats.keyCount),
+		},
+		{
+			label: 'Avg Market Cap',
+			value: formatDisplayKeyPrice(profile.stats.avgMarketCapStroops),
 		},
 	];
 }
@@ -81,15 +96,66 @@ function CreatorPublicProfilePageContent() {
 	const { address = '' } = useParams<{ address: string }>();
 	const { data: profile, isLoading, error } = useCreatorPublicProfile(address);
 
-	useDocumentTitle(profile ? `${profile.displayName} — AccessLayer` : null);
+	const profileHandle = profile?.keys[0]?.handle || address;
+	const canonicalUrl = buildCanonicalUrl(
+		`/creator/${encodeURIComponent(address)}/profile`
+	);
+	const shareImage = buildCreatorShareImageUrl(profileHandle);
+	const pageMeta = profile ? (
+		<PageMeta
+			title={`${profile.displayName} — Creator Profile | AccessLayer`}
+			description={
+				profile.bio ||
+				`Explore ${profile.displayName}'s creator keys, activity, and community on AccessLayer.`
+			}
+			image={shareImage}
+			canonicalUrl={canonicalUrl}
+			structuredData={{
+				'@context': 'https://schema.org',
+				'@type': 'Person',
+				name: profile.displayName,
+				description: profile.bio || undefined,
+				url: canonicalUrl,
+				image: shareImage,
+				identifier: profile.address,
+				sameAs: profile.socialLinks.map(link => link.url),
+			}}
+		/>
+	) : (
+		<PageMeta />
+	);
 
 	const isFollowing = useCreatorFollows(state => state.isFollowing(address));
 	const follow = useCreatorFollows(state => state.follow);
 	const unfollow = useCreatorFollows(state => state.unfollow);
 
+	const [isShareCopied, setIsShareCopied] = useState(false);
+	const [qrOpen, setQrOpen] = useState(false);
+	const { address: walletAddress } = useAccount();
+
+	/** Copies the canonical profile URL to the clipboard (#1120). */
+	const handleShareProfile = async () => {
+		try {
+			await copyTextToClipboard(buildProfileShareUrl(address));
+			setIsShareCopied(true);
+			showToast.success('Profile link copied to clipboard', {
+				duration: SHARE_COPIED_RESET_MS,
+			});
+			window.setTimeout(
+				() => setIsShareCopied(false),
+				SHARE_COPIED_RESET_MS
+			);
+		} catch {
+			showToast.error(
+				'Could not copy the profile link. Please copy it manually.'
+			);
+		}
+	};
+
 	if (isLoading) {
 		return (
 			<main className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12">
+				{pageMeta}
 				<div className="mx-auto max-w-7xl space-y-8">
 					<CreatorProfileHeaderSkeleton />
 					<CreatorGridSkeleton count={3} />
@@ -101,7 +167,14 @@ function CreatorPublicProfilePageContent() {
 	if (error || !profile) {
 		const isNotFound =
 			!profile || (error instanceof ApiError && error.status === 404);
-		if (isNotFound) return <CreatorProfileNotFound address={address} />;
+		if (isNotFound) {
+			return (
+				<>
+					{pageMeta}
+					<CreatorProfileNotFound address={address} />
+				</>
+			);
+		}
 		throw error;
 	}
 
@@ -110,6 +183,7 @@ function CreatorPublicProfilePageContent() {
 
 	return (
 		<main className="min-h-screen bg-[#06111f] px-6 py-16 text-white md:px-12">
+			{pageMeta}
 			<div className="mx-auto max-w-7xl space-y-8">
 				<nav aria-label="Breadcrumb" className="text-xs text-white/50">
 					<Link to="/creators" className="hover:text-amber-300">
@@ -128,24 +202,54 @@ function CreatorPublicProfilePageContent() {
 					avatarUrl={profile.avatarUrl}
 					isVerified={profile.isVerified}
 					memberSince={memberSince}
+					bio={profile.bio}
 					keyCount={profile.stats.keyCount}
 					socialLinks={profile.socialLinks}
 					actions={
-						<FollowButton
-							creatorAddress={address}
-							isFollowing={isFollowing}
-							onFollow={async target => {
-								follow(target);
-							}}
-							onUnfollow={async target => {
-								unfollow(target);
-							}}
-							className={cn(
-								'h-11 rounded-xl border px-5 font-bold',
-								!isFollowing &&
-									'border-amber-400 bg-amber-400 text-slate-950 hover:bg-amber-300'
-							)}
-						/>
+						<>
+							<button
+								type="button"
+								onClick={() => {
+									void handleShareProfile();
+								}}
+								data-testid="creator-profile-share-button"
+								aria-label="Copy link to this creator profile"
+								className={cn(
+									'h-11 inline-flex items-center gap-2 rounded-xl border px-5 font-bold transition-colors',
+									'border-white/15 bg-white/[0.04] text-white/85 hover:border-amber-400/50 hover:text-amber-300',
+									isShareCopied &&
+										'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
+								)}
+							>
+								<Share2 className="size-4" aria-hidden="true" />
+								{isShareCopied ? 'Copied!' : 'Share'}
+							</button>
+							<FollowButton
+								creatorAddress={address}
+								isFollowing={isFollowing}
+								onFollow={async target => {
+									follow(target);
+								}}
+								onUnfollow={async target => {
+									unfollow(target);
+								}}
+								className={cn(
+									'h-11 rounded-xl border px-5 font-bold',
+									!isFollowing &&
+										'border-amber-400 bg-amber-400 text-slate-950 hover:bg-amber-300'
+								)}
+							/>
+							<button
+								type="button"
+								onClick={() => setQrOpen(true)}
+								data-testid="creator-profile-qr-button"
+								aria-label="QR code"
+								className="h-11 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 font-bold text-white/85 transition-colors hover:border-amber-400/50 hover:text-amber-300"
+							>
+								<QrCode className="size-4" aria-hidden="true" />
+								QR code
+							</button>
+						</>
 					}
 				/>
 
@@ -193,6 +297,16 @@ function CreatorPublicProfilePageContent() {
 						</div>
 					)}
 				</section>
+
+				<ShareQrModal
+					open={qrOpen}
+					onOpenChange={setQrOpen}
+					url={buildCreatorProfileReferralLink({
+						handle: profile.keys[0]?.handle ?? address,
+						wallet: walletAddress,
+					})}
+					handle={profile.keys[0]?.handle ?? address}
+				/>
 			</div>
 		</main>
 	);
