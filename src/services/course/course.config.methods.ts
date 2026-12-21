@@ -3,26 +3,56 @@ import type { ContractDynamicFeeRate } from '@/utils/dynamicFeeRate.utils';
 import type { CourseServiceHost } from '../serviceHost';
 import type { Course } from './course.catalog.types';
 import type {
-  GraduatedCurveConfig,
-  TradeCooldownInfo,
-  KeyLockupInfo,
-  KeyPriceFloor,
-  KeyConfig,
-  KeyVestingSchedule,
-  KeyVestingClaim,
-  KeyOraclePrice,
-  PerformanceBond,
-  KeyFlagReasonCode,
-  KeyFlagsStatus,
-  KeyFlagReceipt
+	GraduatedCurveConfig,
+	TradeCooldownInfo,
+	KeyLockupInfo,
+	KeyPriceFloor,
+	KeyConfig,
+	KeyVestingSchedule,
+	KeyVestingClaim,
+	KeyOraclePrice,
+	PerformanceBond,
+	KeyFlagReasonCode,
+	KeyFlagsStatus,
+	KeyFlagReceipt,
+	KeyCircuitBreakerStatus,
+	ResetKeyCircuitBreakerInput,
 } from './course.config.types';
 import type { KeyBuybackInfo } from './course.market.types';
 
-
 export const courseConfigMethods = {
+	// Circuit breaker status for a key (#1645) - GET /keys/:keyId/circuit-breaker/status
+	async getKeyCircuitBreakerStatus(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
+		try {
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
+
+			return response.data.data ?? { status: 'active' };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	},
+
+	// Submit a wallet-signed reset for a tripped circuit breaker (#1645) - POST /keys/:keyId/circuit-breaker/reset
+	async resetKeyCircuitBreaker(
+		this: CourseServiceHost,
+		keyId: string,
+		input: ResetKeyCircuitBreakerInput
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	},
 
 	// Set co-creator address and split - POST /courses/:id/co-creator
-	async setCoCreator(this: CourseServiceHost, 
+	async setCoCreator(
+		this: CourseServiceHost,
 		courseId: string,
 		address: string,
 		splitBps: number
@@ -39,9 +69,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get graduated curve config - GET /keys/:keyId/curve-config
-	async getCurveConfig(this: CourseServiceHost, keyId: string): Promise<GraduatedCurveConfig> {
+	async getCurveConfig(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<GraduatedCurveConfig> {
 		try {
 			const response = await this.api.get<APIResponse<GraduatedCurveConfig>>(
 				`/keys/${keyId}/curve-config`
@@ -53,9 +85,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get key buyback info - GET /keys/:keyId/buyback
-	async getKeyBuyback(this: CourseServiceHost, keyId: string): Promise<KeyBuybackInfo> {
+	async getKeyBuyback(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyBuybackInfo> {
 		try {
 			const response = await this.api.get<APIResponse<KeyBuybackInfo>>(
 				`/keys/${keyId}/buyback`
@@ -67,9 +101,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get live key trading config - GET /keys/:keyId/config (#951)
-	async getKeyConfig(this: CourseServiceHost, keyId: string): Promise<KeyConfig> {
+	async getKeyConfig(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyConfig> {
 		try {
 			const response = await this.api.get<APIResponse<KeyConfig>>(
 				`/keys/${keyId}/config`
@@ -81,9 +117,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get the dynamic fee rate from the contract - GET /keys/:keyId/fee-rate (#994)
-	async getDynamicFeeRate(this: CourseServiceHost, 
+	async getDynamicFeeRate(
+		this: CourseServiceHost,
 		keyId: string,
 		config?: { signal?: AbortSignal }
 	): Promise<ContractDynamicFeeRate> {
@@ -113,9 +149,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get the creator vesting schedule - GET /keys/:keyId/vesting (#960)
-	async getKeyVesting(this: CourseServiceHost, 
+	async getKeyVesting(
+		this: CourseServiceHost,
 		keyId: string,
 		wallet?: string
 	): Promise<KeyVestingSchedule> {
@@ -131,9 +167,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get the creator's vesting claim history - GET /keys/:keyId/vesting/claims (#960)
-	async getKeyVestingClaims(this: CourseServiceHost, 
+	async getKeyVestingClaims(
+		this: CourseServiceHost,
 		keyId: string,
 		wallet: string
 	): Promise<KeyVestingClaim[]> {
@@ -151,9 +187,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get the external oracle price - GET /keys/:keyId/oracle (#967)
-	async getKeyOraclePrice(this: CourseServiceHost, keyId: string): Promise<KeyOraclePrice> {
+	async getKeyOraclePrice(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyOraclePrice> {
 		try {
 			const response = await this.api.get<APIResponse<KeyOraclePrice>>(
 				`/keys/${keyId}/oracle`
@@ -165,9 +203,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get trade cooldown status - GET /keys/:keyId/trade-cooldown (#998)
-	async getTradeCooldownStatus(this: CourseServiceHost, 
+	async getTradeCooldownStatus(
+		this: CourseServiceHost,
 		keyId: string
 	): Promise<TradeCooldownInfo | null> {
 		try {
@@ -187,9 +225,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get wallet lock-up status - GET /keys/:keyId/lockup/:wallet (#1163)
-	async getKeyLockup(this: CourseServiceHost, 
+	async getKeyLockup(
+		this: CourseServiceHost,
 		keyId: string,
 		wallet: string
 	): Promise<KeyLockupInfo | null> {
@@ -210,9 +248,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get price floor info - GET /keys/:keyId/price-floor (#1152)
-	async getKeyPriceFloor(this: CourseServiceHost, keyId: string): Promise<KeyPriceFloor | null> {
+	async getKeyPriceFloor(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyPriceFloor | null> {
 		try {
 			const response = await this.api.get<APIResponse<KeyPriceFloor>>(
 				`/keys/${keyId}/price-floor`
@@ -228,9 +268,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get stake-weighted community flags - GET /keys/:keyId/flags (#1386)
-	async getKeyFlags(this: CourseServiceHost, 
+	async getKeyFlags(
+		this: CourseServiceHost,
 		keyId: string,
 		wallet?: string
 	): Promise<KeyFlagsStatus | null> {
@@ -248,9 +288,9 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Lock a stake and flag a key - POST /keys/:keyId/flags (#1386)
-	async flagKey(this: CourseServiceHost, 
+	async flagKey(
+		this: CourseServiceHost,
 		keyId: string,
 		input: {
 			reasonCode: KeyFlagReasonCode;
@@ -280,9 +320,11 @@ export const courseConfigMethods = {
 		}
 	},
 
-
 	// Get creator performance bond status - GET /keys/:keyId/performance-bond (#975)
-	async getPerformanceBond(this: CourseServiceHost, keyId: string): Promise<PerformanceBond | null> {
+	async getPerformanceBond(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<PerformanceBond | null> {
 		try {
 			const response = await this.api.get<APIResponse<PerformanceBond>>(
 				`/keys/${keyId}/performance-bond`

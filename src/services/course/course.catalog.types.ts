@@ -1,7 +1,12 @@
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
-import type { KeyDeprecation, PerformanceBond, WhitelistEntry } from './course.config.types';
+import type {
+	KeyDeprecation,
+	PerformanceBond,
+	WhitelistEntry,
+} from './course.config.types';
 import type { AuctionBidEntry } from './course.market.types';
+import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 
 export interface Course {
 	id: string;
@@ -46,6 +51,8 @@ export interface Course {
 	isPinned?: boolean;
 	creatorFeeBps?: number;
 	protocolFeeBps?: number;
+	/** Subscription tiers configured for this key, when present in the key response. */
+	subscriptionTiers?: KeySubscriptionTier[];
 	/** Max keys that can be bought in a single transaction; null means no limit. */
 	maxBuyQuantity?: number | null;
 	/** Maximum holding cap per wallet configured by creator (#1015). */
@@ -223,4 +230,3 @@ export interface Course {
 	/** Alias for recentSplit (#1151). */
 	splitExecuted?: KeySplitEvent | null;
 }
-
