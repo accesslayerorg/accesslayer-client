@@ -52,8 +52,10 @@ import DistributeRevenuePanel from '@/components/common/DistributeRevenuePanel';
 import CreatorAnnouncementsPanel from '@/components/common/CreatorAnnouncementsPanel';
 import CreatorEventsPanel from '@/components/events/CreatorEventsPanel';
 import CreatorBroadcastsPanel from '@/components/broadcasts/CreatorBroadcastsPanel';
+import KeyHolderSnapshotHistoryPanel from '@/components/creator/KeyHolderSnapshotHistoryPanel';
 import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer';
 import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
+import BondStatusPanel from '@/components/creator/BondStatusPanel';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyMergePanel from '@/components/creator/KeyMergePanel';
@@ -68,6 +70,7 @@ const TABS = [
 	{ label: 'Settings', value: 'settings' },
 	{ label: 'Governance', value: 'governance' },
 	{ label: 'Merge Keys', value: 'merge' },
+	{ label: 'Snapshots', value: 'snapshots' },
 ];
 
 const CARD_CLASS =
@@ -382,6 +385,8 @@ export default function CreatorDashboardPage() {
 								}
 							/>
 						)}
+
+						{isKeyCreator && <BondStatusPanel keyId={id} />}
 
 						<GraduatedCurveMilestoneChart
 							keyId={id}
@@ -800,6 +805,12 @@ export default function CreatorDashboardPage() {
 								/>
 							</section>
 						)}
+					</div>
+				)}
+
+				{activeTab === 'snapshots' && (
+					<div id="profile-panel-snapshots" role="tabpanel" aria-labelledby="profile-tab-snapshots" data-testid="dashboard-snapshots-panel">
+						<KeyHolderSnapshotHistoryPanel keyId={id} canTakeSnapshot={isKeyCreator} />
 					</div>
 				)}
 

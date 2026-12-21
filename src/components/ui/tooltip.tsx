@@ -21,7 +21,7 @@ export function Tooltip({ content, children }: TooltipProps) {
       onMouseLeave={hide}
       onFocus={show}
       onBlur={hide}
-      onClick={toggle}
+      onTouchStart={toggle}
     >
       {children}
 

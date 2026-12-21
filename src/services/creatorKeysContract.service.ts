@@ -7,6 +7,11 @@ import type {
 } from '@/types/permit';
 import { env } from '@/utils/env.utils';
 import { buildInitiateKeyMergeCall } from '@/utils/keyMerge.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+	type OnChainMutationResult,
+} from '@/utils/onChainMutation.utils';
 import { PermitUnsupportedError } from '@/utils/permit.utils';
 
 export interface OnChainMetadataResult {
@@ -208,7 +213,7 @@ export class CreatorKeysContractService implements PermitService {
 	async batch_transfer(args: {
 		creatorId: string;
 		recipients: Array<{ address: string; quantity: number }>;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
 			throw new Error(
 				'VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.'
@@ -243,16 +248,19 @@ export class CreatorKeysContractService implements PermitService {
 				creator_id: creatorAddress,
 				recipients: formattedRecipients,
 			});
-			return { success: true, hash: res?.hash };
+			return requireTransactionHash({
+				success: true as const,
+				hash: res?.hash,
+			});
 		}
 
-		return { success: true };
+		throw new Error('The creator keys client does not support batch_transfer.');
 	}
 
 	async batchTransfer(args: {
 		creatorId: string;
 		recipients: Array<{ address: string; quantity: number }>;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.batch_transfer(args);
 	}
 
@@ -265,9 +273,12 @@ export class CreatorKeysContractService implements PermitService {
 		quantity: number;
 		to: string;
 		message?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
-			return { success: true, hash: `sim_tx_${Date.now()}` };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		}
 
 		let keyAddress: Address;
@@ -304,10 +315,13 @@ export class CreatorKeysContractService implements PermitService {
 				amount: BigInt(args.quantity),
 				message: args.message,
 			});
-			return { success: true, hash: res?.hash };
+			return requireTransactionHash({
+				success: true as const,
+				hash: res?.hash,
+			});
 		}
 
-		return { success: true, hash: `sim_tx_${Date.now()}` };
+		throw new Error('The creator keys client does not support gift_key.');
 	}
 
 	async giftKey(args: {
@@ -315,7 +329,7 @@ export class CreatorKeysContractService implements PermitService {
 		quantity: number;
 		to: string;
 		message?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.gift_key(args);
 	}
 
@@ -369,9 +383,12 @@ export class CreatorKeysContractService implements PermitService {
 		creatorId: string;
 		amount: number;
 		messageHash?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
-			return { success: true, hash: `sim_tx_${Date.now()}` };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		}
 
 		let creatorAddress: Address;
@@ -399,17 +416,20 @@ export class CreatorKeysContractService implements PermitService {
 				amount: BigInt(Math.round(args.amount * 10_000_000)),
 				message_hash: args.messageHash,
 			});
-			return { success: true, hash: res?.hash };
+			return requireTransactionHash({
+				success: true as const,
+				hash: res?.hash,
+			});
 		}
 
-		return { success: true, hash: `sim_tx_${Date.now()}` };
+		throw new Error('The creator keys client does not support send_tip.');
 	}
 
 	async sendTip(args: {
 		creatorId: string;
 		amount: number;
 		messageHash?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.send_tip(args);
 	}
 
@@ -417,9 +437,12 @@ export class CreatorKeysContractService implements PermitService {
 		keyId: string;
 		rating: number;
 		review?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
-			return { success: true, hash: `sim_rating_${Date.now()}` };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		}
 
 		let keyAddress: Address;
@@ -447,17 +470,20 @@ export class CreatorKeysContractService implements PermitService {
 				rating: args.rating,
 				review: args.review,
 			});
-			return { success: true, hash: res?.hash };
+			return requireTransactionHash({
+				success: true as const,
+				hash: res?.hash,
+			});
 		}
 
-		return { success: true, hash: `sim_rating_${Date.now()}` };
+		throw new Error('The creator keys client does not support submit_rating.');
 	}
 
 	async submitRating(args: {
 		keyId: string;
 		rating: number;
 		review?: string;
-	}): Promise<{ success: boolean; hash?: string }> {
+	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.submit_rating(args);
 	}
 

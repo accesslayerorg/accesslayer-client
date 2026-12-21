@@ -5,6 +5,7 @@ import { creatorStreamContractService } from '@/services/creatorStreamContract.s
 import type { EarningsStream, StreamWithdrawal } from '@/types/stream';
 import { calculateClaimableBalance } from '@/utils/stream.utils';
 import showToast from '@/utils/toast.util';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export interface UseStreamResult {
 	stream: EarningsStream | undefined;
@@ -45,11 +46,16 @@ export function useStream(streamId: string): UseStreamResult {
 	}, [stream]);
 
 	const mutation = useMutation({
-		mutationFn: (amount: number) =>
-			creatorStreamContractService.withdraw(streamId, amount),
+		mutationFn: async (amount: number) =>
+			requireTransactionHash(
+				await creatorStreamContractService.withdraw(streamId, amount)
+			),
 		onSuccess: res => {
-			showToast.success(
-				`Successfully withdrew ${res.amountXlm.toFixed(2)} XLM from stream!`
+			showToast.transactionSuccess(
+				`Successfully withdrew ${res.amountXlm.toFixed(2)} XLM from stream!`,
+				undefined,
+				res.hash,
+				res.explorerUrl
 			);
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.stream.all(),

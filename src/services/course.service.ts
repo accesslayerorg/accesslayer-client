@@ -4,6 +4,7 @@ import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
 import type { ContractDynamicFeeRate } from '@/utils/dynamicFeeRate.utils';
 import { cacheManager } from '@/utils/cache.utils';
+import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 
 export interface Course {
 	id: string;
@@ -48,6 +49,8 @@ export interface Course {
 	isPinned?: boolean;
 	creatorFeeBps?: number;
 	protocolFeeBps?: number;
+	/** Subscription tiers configured for this key, when present in the key response. */
+	subscriptionTiers?: KeySubscriptionTier[];
 	/** Max keys that can be bought in a single transaction; null means no limit. */
 	maxBuyQuantity?: number | null;
 	/** Maximum holding cap per wallet configured by creator (#1015). */
@@ -606,6 +609,33 @@ export interface KeyStats {
 
 /** Single bid placed during a key's pre-launch auction window (#924). */
 /** Per-swap buy/sell size caps for a key (#1160). `null` means no limit. */
+/** Circuit breaker state for a key (#1645). */
+export type KeyCircuitBreakerState = 'active' | 'triggered';
+
+/**
+ * Circuit breaker status for a key (#1645).
+ * GET /keys/:keyId/circuit-breaker/status
+ */
+export interface KeyCircuitBreakerStatus {
+	status: KeyCircuitBreakerState;
+	/** ISO timestamp when the breaker tripped; null while active. */
+	triggeredAt?: string | null;
+	/** Observed price velocity (percent) that tripped the breaker. */
+	velocityPct?: number | null;
+	/** Configured velocity threshold (percent). */
+	thresholdPct?: number | null;
+	/** Exact message an authorised wallet must sign to reset the breaker. */
+	resetMessage?: string | null;
+	/** Wallets holding the admin role on this key, when the API reports them. */
+	adminWallets?: string[] | null;
+}
+
+export interface ResetKeyCircuitBreakerInput {
+	signature: string;
+	signer: string;
+	message: string;
+}
+
 export interface KeyTradeLimits {
 	maxBuy: number | null;
 	maxSell: number | null;
@@ -797,6 +827,39 @@ class CourseService extends BaseApiService {
 			);
 
 			return response.data.data ?? [];
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Circuit breaker status for a key (#1645).
+	 * GET /keys/:keyId/circuit-breaker/status
+	 */
+	async getKeyCircuitBreakerStatus(
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
+		try {
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
+
+			return response.data.data ?? { status: 'active' };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Submit a wallet-signed reset for a tripped circuit breaker (#1645).
+	 * POST /keys/:keyId/circuit-breaker/reset
+	 */
+	async resetKeyCircuitBreaker(
+		keyId: string,
+		input: ResetKeyCircuitBreakerInput
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
 		} catch (error) {
 			throw this.handleError(error);
 		}
