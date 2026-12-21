@@ -1,4 +1,5 @@
 // #1452: Creator roadmap timeline with milestones and holder reactions
+import { safeLocalStorage } from '@/lib/storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type MilestoneStatus = 'planned' | 'in_progress' | 'done' | 'delayed';
@@ -23,13 +24,13 @@ export function useRoadmap(keyId: string) {
   const { data: milestones = [] } = useQuery<Milestone[]>({
     queryKey: ROADMAP_KEY(keyId),
     queryFn: async () => {
-      const raw = localStorage.getItem(`roadmap_${keyId}`);
+      const raw = safeLocalStorage.getItem(`roadmap_${keyId}`);
       return raw ? JSON.parse(raw) : [];
     },
   });
 
   const persist = (ms: Milestone[]) => {
-    localStorage.setItem(`roadmap_${keyId}`, JSON.stringify(ms));
+    safeLocalStorage.setItem(`roadmap_${keyId}`, JSON.stringify(ms));
     qc.setQueryData(ROADMAP_KEY(keyId), ms);
   };
 

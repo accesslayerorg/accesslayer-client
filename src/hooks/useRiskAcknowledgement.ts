@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /** Bump this version whenever the disclosure text changes. */
@@ -17,7 +18,7 @@ function ackStorageKey(wallet: string) {
 
 function readAck(wallet: string): RiskAcknowledgement | null {
 	try {
-		const raw = localStorage.getItem(ackStorageKey(wallet));
+		const raw = safeLocalStorage.getItem(ackStorageKey(wallet));
 		return raw ? (JSON.parse(raw) as RiskAcknowledgement) : null;
 	} catch {
 		return null;
@@ -26,7 +27,7 @@ function readAck(wallet: string): RiskAcknowledgement | null {
 
 function writeAck(ack: RiskAcknowledgement): void {
 	try {
-		localStorage.setItem(ackStorageKey(ack.wallet), JSON.stringify(ack));
+		safeLocalStorage.setItem(ackStorageKey(ack.wallet), JSON.stringify(ack));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}

@@ -9,7 +9,7 @@ vi.mock('@/hooks/useContractVersion', {
 
 const mockedUseContractVersion = vi.mocked(useContractVersion);
 
-const DISMISSED_KEY = 'protocol-upgrade-dismissed';
+const DISMISSED_KEY = 'accesslayer:v1:protocol-upgrade-dismissed';
 
 describe('PendingUpgradeBanner', () => {
 	beforeEach(() => {

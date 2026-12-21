@@ -13,8 +13,12 @@ import {
 	restorePersistedQueries,
 	subscribeToQueryCache,
 } from './lib/queryPersistence';
+import { runStorageMigrations } from './lib/storage';
 
 registerUnhandledRejectionLogger();
+
+// Move legacy storage keys to their namespaced, versioned names (#1528).
+runStorageMigrations();
 
 // Warn in the console if this tab is running an older build than the
 // latest deployed one. Silent for local builds and on any failure.

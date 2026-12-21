@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 export const LAUNCH_REMINDERS_STORAGE_KEY = 'accesslayer:launch-reminders';
 
 export interface LaunchReminder {
@@ -9,7 +10,7 @@ export interface LaunchReminder {
 
 function safeStorage(): Storage | null {
 	try {
-		return typeof window === 'undefined' ? null : window.localStorage;
+		return typeof window === 'undefined' ? null : safeLocalStorage;
 	} catch {
 		return null;
 	}
