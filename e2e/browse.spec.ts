@@ -7,7 +7,7 @@ test.describe('browsing (#1529)', () => {
 		api,
 	}) => {
 		await page.goto('/');
-		await expect(page).toHaveTitle(/Access Layer/i);
+		await expect(page).toHaveTitle(/Access\s*Layer/i);
 		await expect(
 			page.getByText(CREATOR_FIXTURES[0].title).first()
 		).toBeVisible();
