@@ -32,10 +32,19 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	const getCourse = useCallback((id: string) => courses.find(course => course.id === id), [courses]);
 	const orderCost = useCallback((order: DraftOrder) => {
 		const course = getCourse(order.creatorId);
-		const price = Number(order.side === 'buy' ? course?.priceStroops : course?.priceStroops) || 0;
+		const price = Number(course?.priceStroops) || 0;
 		return order.side === 'buy' ? calculateFeeBreakdown({ quantity: order.quantity, keyPriceStroops: price, currentSupply: course?.creatorShareSupply ?? 0, protocolFeeBps: course?.protocolFeeBps ?? 500, creatorFeeBps: course?.creatorFeeBps ?? 500 }).totalCostStroops : 0;
 	}, [getCourse]);
-	const totalCost = useMemo(() => orders.reduce((sum, order) => sum + orderCost(order), 0), [orders, orderCost]);
+	const totalBuyCost = useMemo(() => orders.filter(order => order.side === 'buy').reduce((sum, order) => sum + orderCost(order), 0), [orders, orderCost]);
+	const totalSellProceeds = useMemo(() => orders.filter(order => order.side === 'sell').reduce((sum, order) => {
+		const course = getCourse(order.creatorId);
+		return sum + (Number(course?.priceStroops) || 0) * order.quantity;
+	}, 0), [orders, getCourse]);
+	const netEstimatedCost = totalBuyCost - totalSellProceeds;
+	const hasUnpricedOrder = orders.some(order => {
+		const price = Number(getCourse(order.creatorId)?.priceStroops);
+		return !Number.isFinite(price) || price <= 0;
+	});
 
 	const weightedSlippage = useMemo(() => {
 		let weightedImpact = 0;
@@ -72,7 +81,9 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	}, 0), [orders, getCourse]);
 	const sellExceeded = orders.some(order => order.side === 'sell' && (holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0) < order.quantity);
 	const addOrder = () => {
-		if (!creatorId || quantity < 1 || !Number.isFinite(quantity)) return;
+		if (!creatorId || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(quantity)) return;
+		const selectedPrice = Number(getCourse(creatorId)?.priceStroops);
+		if (!Number.isFinite(selectedPrice) || selectedPrice <= 0) return;
 		const held = holdings.find(item => item.creatorId === creatorId)?.quantity ?? 0;
 		if (side === 'sell' && quantity > held) return;
 		if (orders.length >= 20) return;
@@ -80,14 +91,18 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		setResults(null);
 	};
 	const execute = async () => {
-		if (!orders.length || slippageBps === '' || sellExceeded || mutation.isPending) return;
+		if (!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending) return;
 	const payload: BatchTradeOrder[] = orders.map(order => {
 			const course = getCourse(order.creatorId);
 			const priceStroops = Number(course?.priceStroops) || 0;
 			return { creatorId: order.creatorId, side: order.side, quantity: order.quantity, slippageBps, priceStroops };
 		});
-		const response = await mutation.mutateAsync({ orders: payload, max_total_slippage_bps: slippageBps });
-		setResults(response.results);
+		try {
+			const response = await mutation.mutateAsync({ orders: payload, max_total_slippage_bps: slippageBps });
+			setResults(response.results);
+		} catch {
+			// React Query exposes submission errors through mutation.error.
+		}
 	};
 	const close = (next: boolean) => { onOpenChange(next); if (!next) { setResults(null); setOrders([]); } };
 
@@ -107,28 +122,32 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 						<option value="">Choose creator key</option>{courses.map((course: Course) => <option key={course.id} value={course.id}>{course.title}</option>)}
 					</select>
 					<select aria-label="Trade side" value={side} onChange={event => setSide(event.target.value as 'buy' | 'sell')} className="rounded-xl bg-slate-900 px-3 py-2 text-white"><option value="buy">Buy</option><option value="sell">Sell</option></select>
-					<input aria-label="Order amount" type="number" min={1} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" />
+					<input aria-label="Order amount" type="number" min={1} step={1} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" />
 					<label className="flex items-center gap-2 text-xs text-white/60">Max batch slippage (bps)<input aria-label="Maximum total slippage in basis points" type="number" min={1} max={5000} value={slippageBps} onChange={event => setSlippageBps(event.target.value === "" ? "" : Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" /></label>
-					<Button onClick={addOrder} disabled={!creatorId || quantity < 1 || orders.length >= 20}>Add order ({orders.length}/20)</Button>
+					<Button onClick={addOrder} disabled={!creatorId || !Number.isInteger(quantity) || quantity < 1 || orders.length >= 20 || !Number.isFinite(Number(getCourse(creatorId)?.priceStroops)) || Number(getCourse(creatorId)?.priceStroops) <= 0}>Add order ({orders.length}/20)</Button>
 				</div>
 				{coursesQuery.isLoading && <p className="text-sm text-white/50">Loading creator keys…</p>}
-				<div className="max-h-64 space-y-2 overflow-y-auto">{orders.map(order => {
+				<div className="max-h-64 space-y-2 overflow-y-auto">{orders.map((order, index) => {
 					const course = getCourse(order.creatorId);
 					return <div key={order.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 rounded-xl border border-white/10 p-3 text-sm">
-						<span className="truncate">{course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys</span></span>
-						<span>{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM` : `${formatXlm((Number(course?.priceStroops) || 0) * order.quantity)} XLM est.`}</span>
+						<span className="min-w-0 truncate">{index + 1}. {course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys · {formatXlm(Number(course?.priceStroops) || 0)} XLM/key</span></span>
+						<span className="whitespace-nowrap">{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM total` : `${formatXlm((Number(course?.priceStroops) || 0) * order.quantity)} XLM proceeds est.`}</span>
 						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
 						<Button variant="ghost" onClick={() => setOrders(current => current.filter(item => item.id !== order.id))}>Remove</Button>
 					</div>;
 				})}</div>
 				{sellExceeded && <p role="alert" className="text-sm text-red-400">A sell order exceeds the available key balance.</p>}
+				{hasUnpricedOrder && <p role="alert" className="text-sm text-red-400">One or more selected keys have no valid price quote. Refresh market data before submitting.</p>}
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Weighted estimated price impact</span><span>{weightedSlippage.impactPercent == null ? 'Unavailable' : formatPriceImpact(weightedSlippage.impactPercent)}{weightedSlippage.unestimated > 0 ? ` · ${weightedSlippage.unestimated} unestimated` : ''}</span></div>
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Shared max slippage</span><span>{slippageBps === "" ? "Required" : `${slippageBps} bps (${(slippageBps / 100).toFixed(2)}%)`}</span></div>
-				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees</span><span>{formatXlm(totalFees)} XLM</span></div>
-				<div className="flex justify-between font-semibold"><span>Estimated buy cost</span><span>{formatXlm(totalCost)} XLM</span></div>
-				{orders.length > 0 && <FiatValue xlmAmount={totalCost / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
+				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees (buys)</span><span>{formatXlm(totalFees)} XLM</span></div>
+				<div className="flex justify-between text-sm"><span>Estimated buy cost</span><span>{formatXlm(totalBuyCost)} XLM</span></div>
+				<div className="flex justify-between text-sm"><span>Estimated sell proceeds</span><span>{formatXlm(totalSellProceeds)} XLM</span></div>
+				<div className="flex justify-between font-semibold"><span>Estimated net cost</span><span>{formatXlm(netEstimatedCost)} XLM</span></div>
+				{orders.length > 0 && <FiatValue xlmAmount={Math.max(0, netEstimatedCost) / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
+				<p className="text-xs text-white/50">Estimates use current quotes; final execution prices are determined by the network.</p>
 			</div>}
-			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
+			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || hasUnpricedOrder || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
 		</DialogContent>
 	</Dialog>;
 }
