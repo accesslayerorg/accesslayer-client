@@ -44,7 +44,7 @@ describe('GatedContentSection (#1207)', () => {
 		expect(container.firstChild).toBeNull();
 		expect(
 			screen.queryByTestId('gated-content-section')
-		).not.toBeInTheDocument();
+		).not.toBeIntheDocument();
 		expect(mockUseContentGateAccess).toHaveBeenCalledWith(
 			'creator-1',
 			'wallet-1',
@@ -61,8 +61,8 @@ describe('GatedContentSection (#1207)', () => {
 			/>
 		);
 
-		expect(screen.getByTestId('gated-content-locked')).toBeInTheDocument();
-		expect(screen.getByText(/Wallet Not Connected/i)).toBeInTheDocument();
+		expect(screen.getByTestId('gated-content-locked')).toBeIntheDocument();
+		expect(screen.getByText(/Wallet Not Connected/i)).toBeIntheDocument();
 		expect(mockUseContentGateAccess).toHaveBeenCalledWith(
 			'creator-1',
 			null,
@@ -80,11 +80,10 @@ describe('GatedContentSection (#1207)', () => {
 				walletAddress="wallet-1"
 			/>
 		);
-
-		expect(screen.getByTestId('gated-content-checking')).toBeInTheDocument();
+		expect(screen.getByTestId('gated-content-checking')).toBeIntheDocument();
 		expect(
 			screen.queryByTestId('gated-content-unlocked')
-		).not.toBeInTheDocument();
+		).not.toBeIntheDocument();
 	});
 
 	it('shows the requirement and buy CTA for a denied threshold gate', () => {
@@ -102,7 +101,7 @@ describe('GatedContentSection (#1207)', () => {
 			/>
 		);
 
-		expect(screen.getByTestId('gated-content-locked')).toBeInTheDocument();
+		expect(screen.getByTestId('gated-content-locked')).toBeIntheDocument();
 		expect(screen.getByTestId('gated-content-requirement')).toHaveTextContent(
 			'Threshold (5 tokens)'
 		);
@@ -146,11 +145,11 @@ describe('GatedContentSection (#1207)', () => {
 			/>
 		);
 
-		expect(screen.getByTestId('gated-content-unlocked')).toBeInTheDocument();
+		expect(screen.getByTestId('gated-content-unlocked')).toBeIntheDocument();
 		expect(screen.getAllByTestId('gated-content-card')).toHaveLength(3);
 		expect(
 			screen.queryByTestId('gated-content-locked')
-		).not.toBeInTheDocument();
+		).not.toBeIntheDocument();
 	});
 
 	it('falls back to token holdings when the access read is unavailable', () => {
@@ -169,7 +168,7 @@ describe('GatedContentSection (#1207)', () => {
 			/>
 		);
 
-		expect(screen.getByTestId('gated-content-unlocked')).toBeInTheDocument();
+		expect(screen.getByTestId('gated-content-unlocked')).toBeIntheDocument();
 	});
 
 	it('re-checks access when the connected wallet changes', () => {

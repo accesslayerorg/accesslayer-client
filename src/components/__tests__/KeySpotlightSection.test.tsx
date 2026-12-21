@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import {
 	useSpotlightAuction,
 	useSpotlightBidHistory,
 	useSpotlightBids,
 } from '@/hooks/useSpotlightAuction';
 import { useCancelSpotlightBidMutation } from '@/hooks/useCreatorContractActions';
+import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import type {
 	SpotlightAuctionState,
 	SpotlightBid,
@@ -24,9 +23,6 @@ vi.mock('@/hooks/useCreatorContractActions', () => ({
 		mutate: vi.fn(),
 		isPending: false,
 	})),
-}));
-vi.mock('wagmi', () => ({
-	useAccount: () => ({ address: WALLET, isConnected: true }),
 }));
 
 const WALLET = 'GWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
