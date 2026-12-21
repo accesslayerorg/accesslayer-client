@@ -14,7 +14,6 @@
  *   - Mounting the page again re-registers the listener, so `T` opens the
  *     trade dialog again
  */
-import type { ComponentProps, ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,32 +65,6 @@ vi.mock('@/components/common/CreatorCard', async () => {
 				{ 'aria-label': `Creator ${creator.title}` },
 				creator.title
 			),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionDivProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionDivProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-
-				return React.createElement('div', divProps, children);
-			},
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
 	};
 });
 

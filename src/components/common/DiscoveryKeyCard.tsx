@@ -1,12 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router';
+import PrefetchLink from '@/components/common/PrefetchLink';
 import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import Change24hBadge from '@/components/common/Change24hBadge';
 import ReputationScoreBadge from '@/components/common/ReputationScoreBadge';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToCompareButton from '@/components/common/AddToCompareButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatCreatorHandle } from '@/utils/handleDisplay.utils';
 import {
@@ -14,6 +15,8 @@ import {
 	resolveCreatorKeyPriceStroops,
 } from '@/utils/keyPriceDisplay.utils';
 import { cn } from '@/lib/utils';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
 
 export interface DiscoveryKeyCardProps {
 	creator: Course;
@@ -29,9 +32,13 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 	className,
 }) => {
 	const displayName =
-		normalizeCreatorDisplayName(creator.title || creator.name) || 'Unnamed creator';
-	const handle = formatCreatorHandle(creator.socialHandle || creator.instructorId);
+		normalizeCreatorDisplayName(creator.title || creator.name) ||
+		'Unnamed creator';
+	const handle = formatCreatorHandle(
+		creator.socialHandle || creator.instructorId
+	);
 	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
+	const priceStroops = resolveCreatorKeyPriceStroops(creator);
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
@@ -42,13 +49,13 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 				className
 			)}
 		>
-			<Link
+			<PrefetchLink
 				to={`/creator/${creator.id}`}
 				className="absolute inset-0 z-10 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
 				aria-label={`View ${displayName}'s key details`}
 			>
 				<span className="sr-only">View {displayName}&apos;s key</span>
-			</Link>
+			</PrefetchLink>
 
 			{/* Top Bar: Avatar & Badges */}
 			<div>
@@ -102,6 +109,7 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 							{handle}
 						</p>
 					)}
+					{creator.isVerified && <VerifiedBadge verified className="mt-1.5" />}
 				</div>
 			</div>
 
@@ -111,19 +119,28 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 					Price
 				</span>
 				<div className="flex min-w-0 items-center gap-2">
-					<div className="flex items-center gap-1.5">
-						<img
-							src="/icons/key.svg"
-							alt=""
-							className="size-3.5 opacity-60 invert"
-							aria-hidden="true"
+					<div className="flex min-w-0 flex-col items-start">
+						<div className="flex items-center gap-1.5">
+							<img
+								src="/icons/key.svg"
+								alt=""
+								className="size-3.5 opacity-60 invert"
+								aria-hidden="true"
+							/>
+							<span
+								data-testid="discovery-card-price"
+								className="font-jakarta text-sm font-extrabold text-white"
+							>
+								{priceFormatted}
+							</span>
+						</div>
+						<FiatValue
+							xlmAmount={
+								priceStroops == null
+									? null
+									: priceStroops / STROOPS_PER_XLM
+							}
 						/>
-						<span
-							data-testid="discovery-card-price"
-							className="font-jakarta text-sm font-extrabold text-white"
-						>
-							{priceFormatted}
-						</span>
 					</div>
 					{/* Raised above the full-card link overlay so it stays clickable. */}
 					<AddToBatchButton

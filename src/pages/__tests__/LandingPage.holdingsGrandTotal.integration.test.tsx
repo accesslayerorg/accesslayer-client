@@ -1,4 +1,3 @@
-import type { ComponentProps, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -141,34 +140,6 @@ vi.mock('@/components/common/FeaturedCreatorAudienceChip', async () => {
 	return {
 		FeaturedCreatorAudienceChip: () =>
 			React.createElement('div', { 'data-testid': 'mock-audience-chip' }),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionDivProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionDivProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
 	};
 });
 

@@ -56,25 +56,27 @@ export function useResolvedAddress(input: string): UseResolvedAddressResult {
 			setResolvedAddress(null);
 
 			let isCancelled = false;
-			const timer = setTimeout(async () => {
-				try {
-					const resolved = await resolveFederationAddress(trimmed);
-					if (!isCancelled) {
-						setResolvedAddress(resolved);
-						setIsResolving(false);
-						setError(null);
-					}
-				} catch (err) {
-					if (!isCancelled) {
-						setResolvedAddress(null);
-						setIsResolving(false);
-						if (err instanceof FederationError) {
-							setError(err.message);
-						} else {
-							setError('Failed to resolve address');
+			const timer = setTimeout(() => {
+				void (async () => {
+					try {
+						const resolved = await resolveFederationAddress(trimmed);
+						if (!isCancelled) {
+							setResolvedAddress(resolved);
+							setIsResolving(false);
+							setError(null);
+						}
+					} catch (err) {
+						if (!isCancelled) {
+							setResolvedAddress(null);
+							setIsResolving(false);
+							if (err instanceof FederationError) {
+								setError(err.message);
+							} else {
+								setError('Failed to resolve address');
+							}
 						}
 					}
-				}
+				})();
 			}, FEDERATION_DEBOUNCE_MS);
 
 			return () => {

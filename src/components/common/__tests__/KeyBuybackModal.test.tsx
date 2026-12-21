@@ -1,22 +1,18 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
+import type { ComponentProps } from 'react';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import * as keyBuybackHooks from '@/hooks/useKeyBuyback';
+import { buildKeyBuybackInfo, renderWithProviders } from '@/test';
 
 vi.mock('@/utils/clipboard.utils', () => ({
 	copyTextToClipboard: vi.fn().mockResolvedValue(undefined),
 }));
 
 describe('KeyBuybackModal (#923)', () => {
-	let queryClient: QueryClient;
 	const mockMutateAsync = vi.fn();
 
 	beforeEach(() => {
-		queryClient = new QueryClient({
-			defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-		});
 		vi.clearAllMocks();
 
 		// Mock the mutation hook
@@ -29,20 +25,16 @@ describe('KeyBuybackModal (#923)', () => {
 
 		// Mock the query hook
 		vi.spyOn(keyBuybackHooks, 'useKeyBuyback').mockReturnValue({
-			data: {
+			data: buildKeyBuybackInfo({
 				keyId: 'creator-dep-1',
-				deprecated: true,
-				buybackPriceStroops: 2_500_000,
-				expiryDate: '2026-12-31T23:59:59Z',
 				terms: 'Contract guaranteed buyback terms.',
-				isActive: true,
-			},
+			}),
 			isLoading: false,
 		} as unknown as ReturnType<typeof keyBuybackHooks.useKeyBuyback>);
 	});
 
 	const renderModal = (
-		props: Partial<React.ComponentProps<typeof KeyBuybackModal>> = {}
+		props: Partial<ComponentProps<typeof KeyBuybackModal>> = {}
 	) => {
 		const defaultProps = {
 			open: true,
@@ -59,11 +51,7 @@ describe('KeyBuybackModal (#923)', () => {
 		};
 
 		return {
-			...render(
-				<QueryClientProvider client={queryClient}>
-					<KeyBuybackModal {...defaultProps} />
-				</QueryClientProvider>
-			),
+			...renderWithProviders(<KeyBuybackModal {...defaultProps} />),
 			props: defaultProps,
 		};
 	};

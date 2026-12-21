@@ -1,59 +1,46 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAccount } from 'wagmi';
 import ProposalVoteHistory from '@/components/common/ProposalVoteHistory';
 import { fetchProposalVotesPage } from '@/services/governance.service';
-
-vi.mock('wagmi', () => ({
-	useAccount: vi.fn(),
-}));
+import { buildProposalVote, renderWithProviders } from '@/test';
 
 vi.mock('@/services/governance.service', () => ({
 	fetchProposalVotesPage: vi.fn(),
 }));
 
-const mockUseAccount = vi.mocked(useAccount);
 const mockFetchVotes = vi.mocked(fetchProposalVotesPage);
 
-function renderHistory() {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
+const CONNECTED_ADDRESS = '0xAbC0000000000000000000000000000000000001';
 
-	return render(
-		<QueryClientProvider client={queryClient}>
-			<ProposalVoteHistory proposalId="proposal-1" />
-		</QueryClientProvider>
-	);
+function renderHistory() {
+	return renderWithProviders(<ProposalVoteHistory proposalId="proposal-1" />, {
+		wallet: { address: CONNECTED_ADDRESS, isConnected: true },
+	});
 }
 
 describe('ProposalVoteHistory', () => {
 	beforeEach(() => {
-		mockUseAccount.mockReturnValue({
-			address: '0xAbC0000000000000000000000000000000000001',
-		} as ReturnType<typeof useAccount>);
 		mockFetchVotes.mockReset();
 	});
 
 	it('renders vote details and highlights the connected wallet vote', async () => {
 		mockFetchVotes.mockResolvedValue({
 			votes: [
-				{
+				buildProposalVote({
 					id: 'vote-1',
 					voter: '0xabc0000000000000000000000000000000000001',
 					direction: 'for',
 					weight: 12.5,
 					timestamp: '2026-09-20T12:00:00.000Z',
-				},
-				{
+				}),
+				buildProposalVote({
 					id: 'vote-2',
 					voter: '0xdef0000000000000000000000000000000000002',
 					direction: 'against',
 					weight: 7.25,
 					timestamp: '2026-09-20T13:00:00.000Z',
-				},
+				}),
 			],
 			nextCursor: null,
 		});
@@ -80,25 +67,25 @@ describe('ProposalVoteHistory', () => {
 		mockFetchVotes
 			.mockResolvedValueOnce({
 				votes: [
-					{
+					buildProposalVote({
 						id: 'vote-1',
 						voter: '0xabc0000000000000000000000000000000000001',
 						direction: 'for',
 						weight: 10,
 						timestamp: '2026-09-20T12:00:00.000Z',
-					},
+					}),
 				],
 				nextCursor: 'cursor-2',
 			})
 			.mockResolvedValueOnce({
 				votes: [
-					{
+					buildProposalVote({
 						id: 'vote-2',
 						voter: '0xdef0000000000000000000000000000000000002',
 						direction: 'abstain',
 						weight: 4,
 						timestamp: '2026-09-21T12:00:00.000Z',
-					},
+					}),
 				],
 				nextCursor: null,
 			});

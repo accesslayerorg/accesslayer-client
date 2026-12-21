@@ -30,6 +30,11 @@
 		<meta property="og:image" content="https://accesslayer.xyz/images/og-image.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
+		<meta property="og:image:type" content="image/png" />
+		<meta
+			property="og:image:alt"
+			content="Access Layer logo with the tagline: buy and sell keys tied to your favorite creators."
+		/>
 
 		<!-- Twitter -->
 		<meta name="twitter:card" content="summary_large_image" />
@@ -39,9 +44,14 @@
 			content="An open source marketplace on the Stellar blockchain where fans can buy and sell keys tied to their favorite creators."
 		/>
 		<meta name="twitter:image" content="https://accesslayer.xyz/images/og-image.png" />
+		<meta
+			name="twitter:image:alt"
+			content="Access Layer logo with the tagline: buy and sell keys tied to your favorite creators."
+		/>
 
 		<!-- Favicon -->
 		<link rel="icon" type="image/svg+xml" href="/icons/logo.svg" />
+		<link rel="manifest" href="/manifest.webmanifest" />
 
 		<!-- Preconnect -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,18 +62,27 @@
 			paint so there is no flash of the wrong theme on load.
 			Reads localStorage['al:theme'] ('light' | 'dark' | 'system');
 			'system' and missing values follow prefers-color-scheme.
+			#1488: Applies stored accent color variables to <html> before
+			first paint to eliminate accent flash on load.
 		-->
 		<script>
 			(function () {
-				var stored = null;
+				var storedTheme = null;
+				var storedAccent = null;
 				try {
-					stored = localStorage.getItem('al:theme');
+					storedTheme = localStorage.getItem('al:theme');
+					storedAccent = localStorage.getItem('al:accent');
 				} catch (error) {
 					/* localStorage can be unavailable; fall back to the OS. */
 				}
 				var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-				var useDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+				var useDark = storedTheme === 'dark' || (storedTheme !== 'light' && prefersDark);
 				document.documentElement.classList.toggle('dark', useDark);
+
+				if (storedAccent && /^#[0-9a-fA-F]{6}$/.test(storedAccent)) {
+					document.documentElement.style.setProperty('--accent', storedAccent);
+					document.documentElement.style.setProperty('--color-accent', storedAccent);
+				}
 			})();
 		</script>
 	</head>

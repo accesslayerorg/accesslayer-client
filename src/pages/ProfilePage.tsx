@@ -25,6 +25,7 @@ import ProtocolRevenueDistributionTable from '@/components/common/ProtocolRevenu
 import WalletActivityFeed from '@/components/common/WalletActivityFeed';
 import SectionErrorBoundary from '@/components/common/SectionErrorBoundary';
 import WalletBadgeShowcase from '@/components/common/WalletBadgeShowcase';
+import BadgeShowcase from '@/components/common/BadgeShowcase';
 import TruncatedAddress from '@/components/common/TruncatedAddress';
 import { ProfileTabPillGroup } from '@/components/common/ProfileTabPill';
 import ActivePriceAlertsList from '@/components/common/ActivePriceAlertsList';
@@ -46,6 +47,7 @@ import {
 import { computeStakingPortfolioValueStroops } from '@/utils/stakingPositions.utils';
 import { cn } from '@/lib/utils';
 import VestingPositionsSection from '@/components/common/VestingPositionsSection';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const TABS = [
 	{ label: 'Holdings', value: 'holdings', icon: <BarChart2 /> },
@@ -302,6 +304,8 @@ export default function ProfilePage() {
 					)}
 				</div>
 
+				<DemoDataBanner feature="profile-sample-data" />
+
 				<PortfolioSummaryHeader
 					heldValueStroops={portfolioValue.totalStroops}
 					stakedValueStroops={stakedValueStroops}
@@ -310,12 +314,15 @@ export default function ProfilePage() {
 					pnl={pnlSummary}
 					isPriceLoading={isPriceLoading}
 					isOwnProfile={isOwnProfile}
-					onShareProfile={handleShareProfile}
+					onShareProfile={() => {
+						void handleShareProfile();
+					}}
 					isShareCopied={isShareCopied}
 				/>
 
 				<SectionErrorBoundary sectionName="badges">
 					<WalletBadgeShowcase wallet={profileWallet} />
+					<BadgeShowcase wallet={profileWallet} className="mt-4" />
 				</SectionErrorBoundary>
 
 				{/* Tab navigation */}

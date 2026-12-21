@@ -16,3 +16,9 @@ export interface ContentGateConfig {
 	 */
 	thresholdAmount: number | null;
 }
+
+/** A key without a configured gate: all content is open (#1207). */
+export const NO_CONTENT_GATE: ContentGateConfig = {
+	gateType: 'none',
+	thresholdAmount: null,
+};

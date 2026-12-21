@@ -18,6 +18,7 @@ import CreatorSkeleton from '@/components/common/CreatorSkeleton';
 import { useNetworkMismatch } from '@/hooks/useNetworkMismatch';
 import { useGlobalPause } from '@/hooks/useGlobalPause';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const DEMO_WALLET_ADDRESS = 'demo-wallet-address';
 
@@ -47,7 +48,7 @@ export default function AtomicSwapCreatePage() {
         setIsLoading(false);
       }
     };
-    fetchCreators();
+    void fetchCreators();
   }, []);
 
   const heldKeyPositions = useMemo(
@@ -104,6 +105,7 @@ export default function AtomicSwapCreatePage() {
             Create trustless, atomic key exchange proposals. Both sides of the swap execute simultaneously —
             or neither does. Share a link with your counterparty to complete the exchange.
           </p>
+          <DemoDataBanner feature="atomic-swaps" className="mx-auto mt-6 max-w-2xl" />
         </MarketplaceSection>
 
         <main>

@@ -18,6 +18,8 @@ import {
 	formatStroopsAsXlm,
 } from '@/utils/escapeHatch.utils';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 interface EscapeHoldingRowProps {
 	holding: HeldKeyPosition;
@@ -38,6 +40,7 @@ function EscapeHoldingRow({
 	const reserveQuery = useKeyReserve(holding.creatorId);
 	const [isRedeeming, setIsRedeeming] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const simulatedRedeem = getSimulatedActionState('escape-hatch');
 
 	const estimate = useMemo(
 		() => estimateEscapePayout(holding, reserveQuery.data),
@@ -66,10 +69,10 @@ function EscapeHoldingRow({
 				old =>
 					(old ?? []).filter(item => item.creatorId !== holding.creatorId)
 			);
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.detail(holding.creatorId),
 			});
 
@@ -128,7 +131,12 @@ function EscapeHoldingRow({
 						type="button"
 						size="sm"
 						onClick={() => void handleRedeem()}
-						disabled={isRedeeming || reserveQuery.isLoading}
+						disabled={
+							isRedeeming ||
+							reserveQuery.isLoading ||
+							simulatedRedeem.isBlocked
+						}
+						title={simulatedRedeem.blockedReason ?? undefined}
 						aria-busy={isRedeeming || undefined}
 						data-testid={`escape-redeem-${holding.creatorId}`}
 						className="bg-amber-500 font-semibold text-slate-950 hover:bg-amber-400"
@@ -221,7 +229,9 @@ export default function EscapeRedeemPage() {
 						title="Connect a wallet"
 						description="Connect the wallet that holds your keys to redeem your reserve share during emergency redemption."
 						ctaLabel="Back to marketplace"
-						onCtaClick={() => navigate('/marketplace')}
+						onCtaClick={() => {
+							void navigate('/marketplace');
+						}}
 						data-testid="escape-connect-wallet"
 					/>
 				</div>
@@ -252,6 +262,7 @@ export default function EscapeRedeemPage() {
 							</p>
 						</div>
 					</div>
+					<DemoDataBanner feature="escape-hatch" />
 					<div
 						className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-100/90"
 						data-testid="escape-fee-note"
@@ -284,7 +295,9 @@ export default function EscapeRedeemPage() {
 						title="No holdings to redeem"
 						description="This wallet does not hold any creator keys eligible for emergency redemption."
 						ctaLabel="Back to marketplace"
-						onCtaClick={() => navigate('/marketplace')}
+						onCtaClick={() => {
+							void navigate('/marketplace');
+						}}
 						data-testid="escape-empty-holdings"
 					/>
 				) : (

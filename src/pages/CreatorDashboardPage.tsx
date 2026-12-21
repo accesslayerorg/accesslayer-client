@@ -1,10 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import {
-	Link,
-	useLocation,
-	useParams,
-	useSearchParams,
-} from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { useAccount } from 'wagmi';
 import { useCreatorDetail } from '@/hooks/useCreators';
 import { useWalletHoldings } from '@/hooks/useWallet';
@@ -14,7 +9,7 @@ import { useTopUpPerformanceBondMutation } from '@/hooks/useCreatorContractActio
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
 import { ProfileTabPillGroup } from '@/components/common/ProfileTabPill';
 import CreatorMetadataForm from '@/components/common/CreatorMetadataForm';
-import AuctionSetupPanel from '@/components/common/AuctionSetupPanel';
+import AuctionSetupPanel from '@/components/auction/AuctionSetupPanel';
 import LaunchPenaltyPanel from '@/components/common/LaunchPenaltyPanel';
 import MaxBuyQuantityPanel from '@/components/common/MaxBuyQuantityPanel';
 import QuorumSettingsPanel from '@/components/common/QuorumSettingsPanel';
@@ -24,7 +19,7 @@ import BuyCooldownPanel from '@/components/common/BuyCooldownPanel';
 import DeprecateKeyPanel from '@/components/common/DeprecateKeyPanel';
 import VestingSchedulePanel from '@/components/common/VestingSchedulePanel';
 import CurveMigrationPanel from '@/components/common/CurveMigrationPanel';
-import WhitelistManagementPanel from '@/components/common/WhitelistManagementPanel';
+import WhitelistManagementPanel from '@/components/admin/WhitelistManagementPanel';
 import { AlertTriangle } from 'lucide-react';
 import {
 	useCancelAuctionMutation,
@@ -55,6 +50,8 @@ import { GraduatedCurveMilestoneChart } from '@/components/common/GraduatedCurve
 import CreatorRevenuePanel from '@/components/common/CreatorRevenuePanel';
 import DistributeRevenuePanel from '@/components/common/DistributeRevenuePanel';
 import CreatorAnnouncementsPanel from '@/components/common/CreatorAnnouncementsPanel';
+import CreatorEventsPanel from '@/components/events/CreatorEventsPanel';
+import CreatorBroadcastsPanel from '@/components/broadcasts/CreatorBroadcastsPanel';
 import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer';
 import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
@@ -62,6 +59,8 @@ import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyMergePanel from '@/components/creator/KeyMergePanel';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
 import { resolveCreatorKeyHolderCount } from '@/utils/creatorProfile.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
@@ -242,6 +241,11 @@ export default function CreatorDashboardPage() {
 						Manage your key profile and auction configuration.
 					</p>
 
+					<DemoDataBanner
+						feature={['creator-key-settings', 'performance-bonds']}
+						className="mt-4"
+					/>
+
 					<div className="mt-4 flex flex-wrap items-center gap-4">
 						<Link
 							to={`/creator/${id}/bundles`}
@@ -266,6 +270,15 @@ export default function CreatorDashboardPage() {
 						>
 							Spotlight auction
 						</Link>
+						{isKeyCreator && (
+							<Link
+								to={`/creator/media-kit?key=${encodeURIComponent(id)}`}
+								className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+								data-testid="creator-dashboard-media-kit-link"
+							>
+								Media kit
+							</Link>
+						)}
 					</div>
 				</div>
 
@@ -363,6 +376,10 @@ export default function CreatorDashboardPage() {
 								onTopUp={async amountXlm => {
 									await topUpPerformanceBond.mutateAsync(amountXlm);
 								}}
+								topUpUnavailableReason={
+									getSimulatedActionState('performance-bonds')
+										.blockedReason
+								}
 							/>
 						)}
 
@@ -373,9 +390,7 @@ export default function CreatorDashboardPage() {
 					</div>
 				)}
 
-				{activeTab === 'overview' && (
-					<KeyFeeHistoryChart keyId={id} />
-				)}
+				{activeTab === 'overview' && <KeyFeeHistoryChart keyId={id} />}
 
 				{activeTab === 'overview' && (
 					<section
@@ -394,6 +409,46 @@ export default function CreatorDashboardPage() {
 							Post updates to your key holders.
 						</p>
 						<CreatorAnnouncementsPanel creatorId={id} />
+					</section>
+				)}
+
+				{activeTab === 'overview' && (
+					<section
+						className={CARD_CLASS}
+						id="dashboard-events-section"
+						aria-labelledby="dashboard-events-heading"
+						data-testid="dashboard-events-section"
+					>
+						<h2
+							id="dashboard-events-heading"
+							className="mb-1 font-grotesque text-xl font-black tracking-tight"
+						>
+							Holder events
+						</h2>
+						<p className="mb-6 text-sm text-white/50">
+							Create redeemable passes and manage your active events.
+						</p>
+						<CreatorEventsPanel creatorId={id} />
+					</section>
+				)}
+
+				{activeTab === 'overview' && isKeyCreator && (
+					<section
+						className={CARD_CLASS}
+						id="dashboard-broadcasts-section"
+						aria-labelledby="dashboard-broadcasts-heading"
+						data-testid="dashboard-broadcasts-section"
+					>
+						<h2
+							id="dashboard-broadcasts-heading"
+							className="mb-1 font-grotesque text-xl font-black tracking-tight"
+						>
+							Email broadcasts
+						</h2>
+						<p className="mb-6 text-sm text-white/50">
+							Email holders who opted in to hear from you.
+						</p>
+						<CreatorBroadcastsPanel keyId={id} keyName={creator.title} />
 					</section>
 				)}
 
@@ -641,7 +696,8 @@ export default function CreatorDashboardPage() {
 							</h2>
 
 							<p className="mb-6 text-sm text-white/50">
-								Choose who can view the gated content attached to this key.
+								Choose who can view the gated content attached to this
+								key.
 							</p>
 
 							<ContentGatePanel creatorId={id} wallet={address} />

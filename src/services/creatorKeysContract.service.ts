@@ -1,7 +1,13 @@
 import { Address, Networks } from '@stellar/stellar-sdk';
 import { Client } from '@stellar/stellar-sdk/contract';
+import type {
+	PermitService,
+	PermitTransferRequest,
+	PermitTransferResult,
+} from '@/types/permit';
 import { env } from '@/utils/env.utils';
 import { buildInitiateKeyMergeCall } from '@/utils/keyMerge.utils';
+import { PermitUnsupportedError } from '@/utils/permit.utils';
 
 export interface OnChainMetadataResult {
 	name?: string;
@@ -23,6 +29,84 @@ export type CreatorKeysContractClientFactory = (
 	networkPassphrase: string
 ) => unknown;
 
+/** Result of the contract's `check_access` read for a wallet (#1207). */
+export interface ContentAccessResult {
+	/** Whether the wallet may view the key's gated content. */
+	allowed: boolean;
+	/** Optional machine-readable reason when access is denied. */
+	reason?: string | null;
+	/** Gate type echoed back by the contract, when provided. */
+	gateType?: string | null;
+	/** Threshold echoed back by the contract, when provided. */
+	thresholdAmount?: number | null;
+}
+
+function asResultRecord(value: unknown): Record<string, unknown> {
+	return typeof value === 'object' && value !== null
+		? (value as Record<string, unknown>)
+		: {};
+}
+
+function asAccessFlag(value: unknown): boolean {
+	if (typeof value === 'boolean') return value;
+	if (typeof value === 'string') {
+		return ['true', 'allowed', 'granted', 'eligible'].includes(
+			value.trim().toLowerCase()
+		);
+	}
+	return false;
+}
+
+function asOptionalNumber(value: unknown): number | null {
+	if (value == null || value === '') return null;
+	const parsed = typeof value === 'number' ? value : Number(value);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Normalises the `check_access` return value.
+ *
+ * The contract read may return a plain boolean or a struct describing the
+ * decision; both shapes are accepted so the UI has one result type.
+ */
+export function normalizeContentAccessResult(
+	value: unknown
+): ContentAccessResult {
+	if (typeof value === 'boolean') return { allowed: value };
+	if (value == null) return { allowed: false, reason: 'unavailable' };
+
+	const record = asResultRecord(value);
+	const reason = record.reason ?? record.message;
+	const gateType = record.gateType ?? record.gate_type;
+
+	return {
+		allowed: asAccessFlag(
+			record.allowed ??
+				record.hasAccess ??
+				record.has_access ??
+				record.eligible ??
+				record.isEligible ??
+				record.is_eligible
+		),
+		reason: typeof reason === 'string' ? reason : null,
+		gateType: typeof gateType === 'string' ? gateType : null,
+		thresholdAmount: asOptionalNumber(
+			record.thresholdAmount ?? record.threshold_amount ?? record.threshold
+		),
+	};
+}
+
+/**
+ * Adapter supplied once the deployed contract exposes a documented permit
+ * nonce and an atomic permit-plus-transfer transaction builder.
+ */
+export interface PermitContractAdapter {
+	getPermitNonce(owner: string): Promise<bigint>;
+	submitPermitAndTransfer(
+		request: PermitTransferRequest
+	): Promise<PermitTransferResult>;
+}
+
 function getNetworkPassphrase(): string {
 	return env.VITE_STELLAR_NETWORK === 'mainnet'
 		? Networks.PUBLIC
@@ -41,11 +125,38 @@ const defaultFactory: CreatorKeysContractClientFactory = (
 	});
 };
 
-export class CreatorKeysContractService {
+export class CreatorKeysContractService implements PermitService {
 	private readonly factory: CreatorKeysContractClientFactory;
+	private readonly permitAdapter?: PermitContractAdapter;
 
-	constructor(factory: CreatorKeysContractClientFactory = defaultFactory) {
+	constructor(
+		factory: CreatorKeysContractClientFactory = defaultFactory,
+		permitAdapter?: PermitContractAdapter
+	) {
 		this.factory = factory;
+		this.permitAdapter = permitAdapter;
+	}
+
+	/** True only when a real atomic contract adapter has been configured. */
+	supportsPermit(): boolean {
+		return this.permitAdapter !== undefined;
+	}
+
+	async getPermitNonce(owner: string): Promise<bigint> {
+		if (!this.permitAdapter) throw new PermitUnsupportedError();
+		return this.permitAdapter.getPermitNonce(owner);
+	}
+
+	/**
+	 * Delegates one atomic submission to the contract adapter. This deliberately
+	 * does not emulate the operation with separate `permit` and `transfer_from`
+	 * calls because that would violate the one-transaction guarantee.
+	 */
+	async submitPermitAndTransfer(
+		request: PermitTransferRequest
+	): Promise<PermitTransferResult> {
+		if (!this.permitAdapter) throw new PermitUnsupportedError();
+		return this.permitAdapter.submitPermitAndTransfer(request);
 	}
 
 	async getMetadata(keyId: string): Promise<OnChainMetadataResult | null> {
@@ -228,8 +339,7 @@ export class CreatorKeysContractService {
 		address?: string;
 		addresses?: string[];
 	}): Promise<{ success: boolean; addresses: string[] }> {
-		const list =
-			args.addresses ?? (args.address ? [args.address] : []);
+		const list = args.addresses ?? (args.address ? [args.address] : []);
 		return { success: true, addresses: list };
 	}
 
@@ -383,6 +493,35 @@ export class CreatorKeysContractService {
 		}
 
 		const call = buildInitiateKeyMergeCall(args);
+	 * Reads the contract's `check_access` result for a wallet (#1207).
+	 *
+	 * The access rule itself lives on-chain; the client only renders the
+	 * decision returned here and never derives eligibility for "subscriber"
+	 * gates from local holdings.
+	 */
+	async check_access(args: {
+		creatorId: string;
+		walletAddress: string;
+	}): Promise<ContentAccessResult> {
+		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
+			throw new Error(
+				'VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.'
+			);
+		}
+
+		let creatorAddress: Address;
+		let walletAddress: Address;
+		try {
+			creatorAddress = Address.fromString(args.creatorId);
+		} catch {
+			throw new Error('Invalid creator ID address.');
+		}
+		try {
+			walletAddress = Address.fromString(args.walletAddress);
+		} catch {
+			throw new Error('Invalid wallet address.');
+		}
+
 		const client = this.factory(
 			env.VITE_CREATOR_KEYS_CONTRACT_ID,
 			env.VITE_STELLAR_RPC_URL,
@@ -448,6 +587,28 @@ export class CreatorKeysContractService {
 		migrationWindowEndsAt?: string;
 	}> {
 		return this.initiate_key_merge(args);
+			check_access?: (callArgs: {
+				creator_id: Address;
+				wallet: Address;
+			}) => Promise<{ result?: unknown }>;
+		};
+
+		if (typeof client.check_access !== 'function') {
+			return { allowed: false, reason: 'unavailable' };
+		}
+
+		const res = await client.check_access({
+			creator_id: creatorAddress,
+			wallet: walletAddress,
+		});
+		return normalizeContentAccessResult(res?.result);
+	}
+
+	async checkAccess(args: {
+		creatorId: string;
+		walletAddress: string;
+	}): Promise<ContentAccessResult> {
+		return this.check_access(args);
 	}
 }
 

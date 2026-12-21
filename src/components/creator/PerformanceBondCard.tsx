@@ -24,6 +24,8 @@ export interface PerformanceBondCardProps {
 	isTopUpPending?: boolean;
 	onRetry: () => void;
 	onTopUp: (amountXlm: number) => Promise<void>;
+	/** When set, topping up is unavailable and this explains why. */
+	topUpUnavailableReason?: string | null;
 	className?: string;
 }
 
@@ -108,6 +110,7 @@ export function PerformanceBondCard({
 	isTopUpPending = false,
 	onRetry,
 	onTopUp,
+	topUpUnavailableReason = null,
 	className,
 }: PerformanceBondCardProps) {
 	const [isTopUpOpen, setIsTopUpOpen] = useState(false);
@@ -226,7 +229,9 @@ export function PerformanceBondCard({
 					<button
 						type="button"
 						onClick={() => setIsTopUpOpen(true)}
-						className="shrink-0 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+						disabled={Boolean(topUpUnavailableReason)}
+						title={topUpUnavailableReason ?? undefined}
+						className="shrink-0 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						Post a bond
 					</button>
@@ -243,7 +248,9 @@ export function PerformanceBondCard({
 					amountError={amountError}
 					submissionError={submissionError}
 					isPending={isTopUpPending}
-					onSubmit={submitTopUp}
+					onSubmit={event => {
+						void submitTopUp(event);
+					}}
 				/>
 			</section>
 		);
@@ -372,7 +379,9 @@ export function PerformanceBondCard({
 				<button
 					type="button"
 					onClick={() => setIsTopUpOpen(true)}
-					className="rounded-xl border border-amber-400/30 px-4 py-2 text-sm font-bold text-amber-300 transition hover:bg-amber-400/10"
+					disabled={Boolean(topUpUnavailableReason)}
+					title={topUpUnavailableReason ?? undefined}
+					className="rounded-xl border border-amber-400/30 px-4 py-2 text-sm font-bold text-amber-300 transition hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					Top up bond
 				</button>
@@ -390,7 +399,9 @@ export function PerformanceBondCard({
 				amountError={amountError}
 				submissionError={submissionError}
 				isPending={isTopUpPending}
-				onSubmit={submitTopUp}
+				onSubmit={event => {
+					void submitTopUp(event);
+				}}
 			/>
 		</section>
 	);

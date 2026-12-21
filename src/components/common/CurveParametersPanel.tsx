@@ -51,6 +51,7 @@ export function CurveParametersPanel({
 		const interval = setInterval(() => {
 			setCurrentTime(Date.now());
 		}, 1000);
+
 		return () => clearInterval(interval);
 	}, [hasActiveProposal, pendingProposal]);
 
@@ -272,7 +273,9 @@ export function CurveParametersPanel({
 							type="button"
 							variant="destructive"
 							data-testid="cancel-proposal-button"
-							onClick={handleCancelProposal}
+							onClick={() => {
+								void handleCancelProposal();
+							}}
 							disabled={isCancelling}
 							aria-busy={isCancelling || undefined}
 							className="self-start sm:self-auto shrink-0 bg-red-600 hover:bg-red-700 text-white"
@@ -301,7 +304,12 @@ export function CurveParametersPanel({
 						submitting a new update.
 					</p>
 				) : (
-					<form onSubmit={handleProposeSubmit} className="space-y-4">
+					<form
+						onSubmit={event => {
+							void handleProposeSubmit(event);
+						}}
+						className="space-y-4"
+					>
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div className="space-y-1.5">
 								<label
@@ -375,27 +383,25 @@ export function CurveParametersPanel({
 							data-testid="curve-impact-preview"
 							className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm"
 						>
-							<div className="font-jakarta text-xs font-bold uppercase tracking-wider text-white/60 mb-2">
+							<div className="mb-2 font-jakarta text-xs font-bold uppercase tracking-wider text-white/60">
 								Impact Preview
 							</div>
 							{impactPreview ? (
 								<div className="space-y-2">
-									<div className="flex flex-wrap items-center justify-between text-white/80 gap-2">
+									<div className="flex flex-wrap items-center justify-between gap-2 text-white/80">
 										<span>Current Price:</span>
 										<span className="font-mono font-semibold text-white">
 											{formatXlm(impactPreview.currentPrice)}
 										</span>
 									</div>
-									<div className="flex flex-wrap items-center justify-between text-white/80 gap-2">
+									<div className="flex flex-wrap items-center justify-between gap-2 text-white/80">
 										<span>Projected Price:</span>
 										<span className="font-mono font-semibold text-amber-300">
 											{formatXlm(impactPreview.newPrice)}
 										</span>
 									</div>
-									<div className="flex flex-wrap items-center justify-between pt-2 border-t border-white/10 text-white font-medium gap-2">
-										<span>
-											Estimated price change from new parameters:
-										</span>
+									<div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 font-medium text-white">
+										<span>Estimated price change from new parameters:</span>
 										<span
 											className={cn(
 												'font-mono font-bold',
@@ -413,8 +419,8 @@ export function CurveParametersPanel({
 								</div>
 							) : (
 								<p className="text-xs text-white/40">
-									Enter new slope and intercept values above to preview
-									the estimated price impact.
+									Enter new slope and intercept values above to preview the
+									estimated price impact.
 								</p>
 							)}
 						</div>
@@ -425,7 +431,7 @@ export function CurveParametersPanel({
 								data-testid="propose-update-button"
 								disabled={!isValid || isProposing}
 								aria-busy={isProposing || undefined}
-								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6"
+								className="bg-amber-500 px-6 font-bold text-slate-950 hover:bg-amber-400"
 							>
 								<StableButtonContent
 									isLoading={isProposing}

@@ -1,9 +1,14 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
-import { Link } from 'react-router';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import PrefetchLink from '@/components/common/PrefetchLink';
 import { useAccount } from 'wagmi';
 import { useConnectedWallet } from '@/hooks/useWatchlist';
 import type { Course } from '@/services/course.service';
 import { cn } from '@/lib/utils';
+import {
+	generatePalette,
+	createCreatorAccentStyle,
+	readStoredCreatorAccent,
+} from '@/utils/accentPalette.utils';
 import {
 	ShoppingCart,
 	ShoppingBasket,
@@ -80,6 +85,9 @@ import CreatorDropCountdown from '@/components/common/CreatorDropCountdown';
 import CreatorHandleHoverCard from '@/components/common/CreatorHandleHoverCard';
 import WatchlistButton from '@/components/common/WatchlistButton';
 import { CREATOR_CARD_MEDIA_RADIUS_CLASS } from '@/utils/creatorCardTokens';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 interface CreatorCardProps {
 	creator: Course;
@@ -126,6 +134,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	const { isMismatch: isNetworkMismatch, expectedChainName } =
 		useNetworkMismatch();
 	const isPaused = useContractPausedStore(selectIsPaused);
+	// Quick buy is simulated until trading is connected (#1559).
+	const quickBuy = getSimulatedActionState('key-trading');
 	const [transactionState, setTransactionState] = useState<
 		'idle' | 'submitting' | 'failed' | 'success'
 	>('idle');
@@ -206,6 +216,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 
 	const isRecentlyActive = (creator.volume24h ?? 0) > 0;
 	const keyPriceDisplay = formatCreatorKeyPriceDisplay(creator);
+	const keyPriceStroops = resolveCreatorKeyPriceStroops(creator);
 
 	const handleCopyLink = async () => {
 		const url = `${window.location.origin}/creator/${creator.id}`;
@@ -236,13 +247,20 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	};
 
 	const handleBuy = useCallback(() => {
+		if (quickBuy.isBlocked) {
+			toast.error(quickBuy.blockedReason ?? 'Trading is not available yet');
+			return;
+		}
+
 		if (isPaused) {
 			toast.error('Trading is suspended: contract is paused');
 			return;
 		}
 
 		if (isKeyDeprecated(creator)) {
-			toast.error('This key has been deprecated and can no longer be bought');
+			toast.error(
+				'This key has been deprecated and can no longer be bought'
+			);
 			return;
 		}
 
@@ -266,6 +284,8 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 		// Implementation for contract interaction would go here
 		runPurchaseAttempt();
 	}, [
+		quickBuy.isBlocked,
+		quickBuy.blockedReason,
 		isPaused,
 		creator,
 		isConnected,
@@ -284,9 +304,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	// ── Batch buy basket (#954) ───────────────────────────────────────────
 	const addItem = useBatchBuyStore(s => s.addItem);
 	const removeItem = useBatchBuyStore(s => s.removeItem);
-	const isInBasket = useBatchBuyStore(s =>
-		selectIsInBasket(s, creator.id)
-	);
+	const isInBasket = useBatchBuyStore(s => selectIsInBasket(s, creator.id));
 	const isAtCap = useBatchBuyStore(selectIsAtCap);
 	const priceStroops = resolveCreatorKeyPriceStroops(creator) ?? 0;
 
@@ -315,6 +333,20 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 		});
 	};
 
+	const creatorAccent = creator.accentColor ?? readStoredCreatorAccent(creator.id);
+	const creatorAccentStyle = useMemo(() => {
+		if (!creatorAccent) return undefined;
+		try {
+			const palette = generatePalette(creatorAccent);
+			return createCreatorAccentStyle(
+				palette,
+				isDarkMode ? 'dark' : 'light'
+			) as React.CSSProperties;
+		} catch {
+			return undefined;
+		}
+	}, [creatorAccent, isDarkMode]);
+
 	return (
 		<div
 			ref={cardRef}
@@ -323,6 +355,9 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 				'marketplace-card-surface marketplace-card-surface-hover group relative overflow-hidden rounded-2xl border p-4 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 motion-reduce:transition-none motion-safe:md:hover:-translate-y-0.5 motion-safe:md:hover:border-amber-500/25 motion-safe:md:hover:shadow-[0_12px_32px_-20px_rgba(251,191,36,0.5)] motion-reduce:md:hover:translate-y-0 motion-reduce:md:hover:border-amber-500/35 motion-reduce:md:hover:bg-white/[0.05] motion-reduce:md:hover:shadow-[0_0_0_1px_rgba(251,191,36,0.12)]',
 				className
 			)}
+			style={creatorAccentStyle}
+			data-testid="creator-card"
+			data-creator-accent={creatorAccent ?? undefined}
 		>
 			<div className="absolute right-3 top-3 z-20 flex items-center gap-2">
 				<WatchlistButton
@@ -348,27 +383,31 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator className="bg-white/10" />
 						<DropdownMenuItem
-							onSelect={handleCopyLink}
+															onSelect={() => {
+									void handleCopyLink();
+								}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Copy className="size-3.5" aria-hidden="true" />
 							Copy profile link
 						</DropdownMenuItem>
 						<DropdownMenuItem
-							onSelect={handleShare}
+							onSelect={() => {
+								void handleShare();
+							}}
 							className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white"
 						>
 							<Share2 className="size-3.5" aria-hidden="true" />
 							Share creator
 						</DropdownMenuItem>
 						<DropdownMenuItem asChild>
-							<Link
+							<PrefetchLink
 								to={`/creator/${creator.id}`}
 								className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white flex items-center w-full"
 							>
 								<ExternalLink className="size-3.5" aria-hidden="true" />
 								View profile
-							</Link>
+							</PrefetchLink>
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -417,13 +456,13 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						id={`creator-name-${creator.id}`}
 						className="font-jakarta text-lg font-bold text-white"
 					>
-						<Link
+						<PrefetchLink
 							to={`/creator/${creator.id}`}
 							data-testid="creator-profile-link"
 							className="hover:underline"
 						>
 							{displayCreatorName}
-						</Link>
+						</PrefetchLink>
 					</h3>
 					<VerifiedBadge
 						verified={Boolean(creator.isVerified)}
@@ -539,6 +578,14 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 					/>
 					<MiniStatChip label="Level" value={creator.level || 'Open'} />
 				</div>
+				<FiatValue
+					xlmAmount={
+						keyPriceStroops == null
+							? null
+							: keyPriceStroops / STROOPS_PER_XLM
+					}
+					className="mt-1 text-xs font-medium text-white/50"
+				/>
 				<CreatorListRowDivider className="my-4" />
 				<div className="mt-3 space-y-2">
 					{creator.joinedAt && (
@@ -694,7 +741,12 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						size="sm"
 						isPending={transactionState === 'submitting'}
 						pendingText="Processing..."
-						disabled={isNetworkMismatch || isKeyDeprecated(creator)}
+						disabled={
+							isNetworkMismatch ||
+							isKeyDeprecated(creator) ||
+							quickBuy.isBlocked
+						}
+						title={quickBuy.blockedReason ?? undefined}
 						className={cn(
 							'rounded-xl font-bold',
 							!isConnected && 'border-white/10  hover:bg-white/5'
@@ -728,8 +780,16 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 					size="sm"
 					isPending={transactionState === 'submitting'}
 					pendingText="Processing..."
-					disabled={isNetworkMismatch || isPaused || isKeyDeprecated(creator)}
-					title={isPaused ? 'Trading suspended: contract is paused' : undefined}
+					disabled={
+						isNetworkMismatch ||
+						isPaused ||
+						isKeyDeprecated(creator) ||
+						quickBuy.isBlocked
+					}
+					title={
+						quickBuy.blockedReason ??
+						(isPaused ? 'Trading suspended: contract is paused' : undefined)
+					}
 					className={cn(
 						'rounded-xl font-bold',
 						!isConnected && 'border-white/10  hover:bg-white/5'
@@ -764,10 +824,10 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 					isPaused
 						? 'Trading is currently suspended because the contract is paused.'
 						: isKeyDeprecated(creator)
-						? 'This key has been deprecated and can no longer be bought.'
-						: isNetworkMismatch
-							? `Switch to ${expectedChainName} to enable purchases.`
-							: undefined
+							? 'This key has been deprecated and can no longer be bought.'
+							: isNetworkMismatch
+								? `Switch to ${expectedChainName} to enable purchases.`
+								: undefined
 				}
 			/>
 

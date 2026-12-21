@@ -20,6 +20,8 @@ import {
 } from '@/utils/slippage.utils';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export interface SwapConfirmationModalProps {
 	open: boolean;
@@ -174,7 +176,11 @@ export const SwapConfirmationModal: React.FC<SwapConfirmationModalProps> = ({
 
 	const handleConfirmClick = async () => {
 		if (!isSlippageValid || isSubmitting) return;
-		await onConfirm(bounds);
+		try {
+			await onConfirm(bounds);
+		} catch (error) {
+			showToast.error(getSignatureErrorMessage(error));
+		}
 	};
 
 	return (
@@ -296,7 +302,9 @@ export const SwapConfirmationModal: React.FC<SwapConfirmationModalProps> = ({
 					</Button>
 					<Button
 						type="button"
-						onClick={handleConfirmClick}
+						onClick={() => {
+							void handleConfirmClick();
+						}}
 						disabled={isSubmitting || !isSlippageValid}
 						aria-busy={isSubmitting || undefined}
 						data-testid="swap-confirmation-modal-confirm"

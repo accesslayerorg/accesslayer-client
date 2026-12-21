@@ -171,7 +171,9 @@ export const ProposalVoteModal: React.FC<ProposalVoteModalProps> = ({
 					<Button
 						type="button"
 						data-testid="confirm-vote-button"
-						onClick={handleSubmit}
+						onClick={() => {
+							void handleSubmit();
+						}}
 						disabled={isSubmitting || voteWeight <= 0}
 						className="bg-amber-400 text-slate-950 hover:bg-amber-300 font-bold"
 					>

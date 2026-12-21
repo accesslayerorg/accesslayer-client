@@ -46,13 +46,13 @@ import type { SlippageBounds } from '@/utils/slippageTolerance.utils';
 import TradePanelErrorBoundary from '@/components/common/TradePanelErrorBoundary';
 import NetworkMismatchBanner from '@/components/common/NetworkMismatchBanner';
 import StellarConnectionQualityBadge from '@/components/common/StellarConnectionQualityBadge';
-import AdminPauseControl from '@/components/common/AdminPauseControl';
+import AdminPauseControl from '@/components/admin/AdminPauseControl';
 import {
 	useContractPausedStore,
 	selectIsPaused,
 } from '@/hooks/useContractPausedStore';
 import KeyAnalyticsPanel from '@/components/common/KeyAnalyticsPanel';
-import TimelockAdminPanel from '@/components/common/TimelockAdminPanel';
+import TimelockAdminPanel from '@/components/admin/TimelockAdminPanel';
 import MultiKeyStakingVault from '@/components/common/MultiKeyStakingVault';
 import { CreatorKeyDashboard } from '@/components/common/CreatorKeyDashboard';
 import { useAccount } from 'wagmi';
@@ -118,6 +118,11 @@ import { useBatchBuyStore, selectItemCount } from '@/hooks/useBatchBuyStore';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
 import SharePortfolioModal from '@/components/common/SharePortfolioModal';
+import FiatValue from '@/components/common/FiatValue';
+import {
+	buildStellarExpertTxUrl,
+	STROOPS_PER_XLM,
+} from '@/constants/stellar';
 
 const FEATURED_CREATOR_FACTS = [
 	{ label: 'Membership', value: 'Collectors Circle' },
@@ -335,7 +340,7 @@ function LandingPage() {
 				'Batch purchase confirmed!',
 				`Purchased keys for ${creatorNames}${extraCount}.`,
 				fakeTxHash,
-				`https://stellar.expert/explorer/testnet/tx/${fakeTxHash}`
+				buildStellarExpertTxUrl(fakeTxHash)
 			);
 			clearBasket();
 			setBatchConfirmOpen(false);
@@ -601,7 +606,7 @@ function LandingPage() {
 			}
 		};
 
-		fetchCreators();
+		void fetchCreators();
 	}, [
 		fetchRetryAttempt,
 		fetchRequestId,
@@ -1610,6 +1615,15 @@ function LandingPage() {
 									)}
 									{portfolioValueDisplay}
 								</div>
+								<FiatValue
+									xlmAmount={
+										displayedPortfolioValue.totalStroops == null
+											? null
+											: displayedPortfolioValue.totalStroops /
+												STROOPS_PER_XLM
+									}
+									className="mt-1 block text-sm text-white/50"
+								/>
 								<p className="mt-2 text-xs leading-relaxed text-white/55">
 									{portfolioValueHelperText}
 								</p>
@@ -1973,7 +1987,9 @@ function LandingPage() {
 										</div>
 										<button
 											type="button"
-											onClick={handleCopyStellarAddress}
+											onClick={() => {
+												void handleCopyStellarAddress();
+											}}
 											aria-label={
 												stellarAddressCopied
 													? 'Stellar address copied'
@@ -2291,7 +2307,9 @@ function LandingPage() {
 				onOpenChange={open => {
 					if (!batchSubmitting) setBatchConfirmOpen(open);
 				}}
-				onConfirm={handleBatchConfirm}
+				onConfirm={() => {
+					void handleBatchConfirm();
+				}}
 				isSubmitting={batchSubmitting}
 			/>
 

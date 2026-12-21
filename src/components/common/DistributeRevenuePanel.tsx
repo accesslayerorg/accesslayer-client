@@ -26,6 +26,8 @@ import {
 } from '@/utils/creatorRevenue.utils';
 import { formatPercent, formatXlmPrice } from '@/utils/numberFormat.utils';
 import { formatRelativeTime } from '@/utils/time.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 const CARD_CLASS =
 	'rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8';
@@ -57,6 +59,7 @@ export const DistributeRevenuePanel: React.FC<
 
 	const { holders, isLoading: areHoldersLoading } = useKeyHolders(creatorId);
 	const { data: history = [] } = useRevenueDistributionHistory(creatorId);
+	const simulatedDistribute = getSimulatedActionState('creator-revenue');
 	const distributeMutation = useDistributeRevenueMutation(
 		creatorId,
 		wallet
@@ -111,6 +114,7 @@ export const DistributeRevenuePanel: React.FC<
 			className={`space-y-8 ${className ?? ''}`}
 			data-testid="distribute-revenue-panel"
 		>
+			<DemoDataBanner feature="creator-revenue" />
 			<section className={CARD_CLASS} data-testid="distribute-section">
 				<div className="flex items-center gap-3">
 					<span className="flex size-9 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-400/10 text-amber-400">
@@ -243,7 +247,12 @@ export const DistributeRevenuePanel: React.FC<
 					<Button
 						type="button"
 						onClick={handleOpenConfirm}
-						disabled={!canOpenConfirm || distributeMutation.isPending}
+						disabled={
+							!canOpenConfirm ||
+							distributeMutation.isPending ||
+							simulatedDistribute.isBlocked
+						}
+						title={simulatedDistribute.blockedReason ?? undefined}
 						className="rounded-xl bg-amber-400 px-5 py-2.5 font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300"
 						data-testid="distribute-open-confirm-button"
 					>

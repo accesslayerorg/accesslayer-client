@@ -80,7 +80,9 @@ export const ExportTradeHistoryCsvButton: React.FC<
 		<Button
 			type="button"
 			variant="outline"
-			onClick={handleExport}
+			onClick={() => {
+				void handleExport();
+			}}
 			disabled={isLoading}
 			data-testid={testId}
 			aria-busy={isLoading}

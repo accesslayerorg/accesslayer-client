@@ -52,7 +52,12 @@ export default function PostComposer({ onSubmit, isSubmitting }: PostComposerPro
 	};
 
 	return (
-		<form onSubmit={handleSubmit} className="space-y-3">
+		<form
+			onSubmit={event => {
+				void handleSubmit(event);
+			}}
+			className="space-y-3"
+		>
 			<textarea
 				value={content}
 				onChange={event => setContent(event.target.value)}

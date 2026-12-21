@@ -5,6 +5,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { KeyRating } from '@/types/keyRating';
 import { KEY_RATING_REVIEW_MAX_LENGTH, getReviewCharacterCount } from '@/hooks/useKeyRatings';
+import { runAsyncTask } from '@/utils/async.utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 interface RatingFormProps {
 	existingRating: KeyRating | null;
@@ -47,11 +49,14 @@ export default function RatingForm({
 		return null;
 	}, [isConnected, isHolder]);
 
-	const handleSubmit = async (e: React.FormEvent) => {
+	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		setTouched(true);
 		if (!canSubmit) return;
-		await onSubmit({ rating, review: review.trim() });
+		runAsyncTask(
+			() => onSubmit({ rating, review: review.trim() }),
+			'Failed to submit key rating'
+		);
 	};
 
 	return (
@@ -62,9 +67,12 @@ export default function RatingForm({
 		>
 			<div className="flex items-center justify-between gap-3">
 				<div>
-					<h3 className="text-sm font-bold text-white">
-						{existingRating ? 'Edit your review' : 'Rate this key'}
-					</h3>
+					<div className="flex flex-wrap items-center gap-2">
+						<h3 className="text-sm font-bold text-white">
+							{existingRating ? 'Edit your review' : 'Rate this key'}
+						</h3>
+						<DemoDataBadge feature="key-ratings" />
+					</div>
 					<p className="text-xs text-white/50">
 						Share a short review for other holders.
 					</p>

@@ -3,10 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { WagmiProvider } from 'wagmi';
 import { wagmiConfig } from '@/lib/web3/wagmiConfig';
 import { useWalletConnectionLogger } from '@/hooks/useWalletConnectionLogger';
+import { useCrossTabSync } from '@/hooks/useCrossTabSync';
 import { queryClient } from './web3Utils';
+import { XlmFiatRateProvider } from '@/components/common/XlmFiatRateProvider';
 
 interface Web3ProviderProps {
-  children: ReactNode;
+	children: ReactNode;
 }
 
 /**
@@ -15,7 +17,12 @@ interface Web3ProviderProps {
  * reconnect banner, etc.) initiated the connection.
  */
 function WalletConnectionLogger() {
-  useWalletConnectionLogger();
+	useWalletConnectionLogger();
+	return null;
+}
+
+function CrossTabSync() {
+  useCrossTabSync();
   return null;
 }
 
@@ -24,7 +31,8 @@ export default function Web3Provider({ children }: Web3ProviderProps) {
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <WalletConnectionLogger />
-        {children}
+        <CrossTabSync />
+        <XlmFiatRateProvider>{children}</XlmFiatRateProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );

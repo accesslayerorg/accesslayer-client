@@ -71,7 +71,9 @@ export default function StatusSubscribeForm() {
 			</div>
 
 			<form
-				onSubmit={handleSubmit}
+				onSubmit={event => {
+					void handleSubmit(event);
+				}}
 				noValidate
 				className="mt-5 flex flex-col gap-3 sm:flex-row"
 			>

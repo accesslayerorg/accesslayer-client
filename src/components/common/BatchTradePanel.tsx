@@ -7,6 +7,10 @@ import { useConnectedWallet } from '@/hooks/useWatchlist';
 import { courseService, type Course } from '@/services/course.service';
 import { calculateFeeBreakdown } from '@/utils/pricePreview.utils';
 import { formatXlm } from '@/hooks/useFormatXlm';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 type DraftOrder = { id: number; creatorId: string; side: 'buy' | 'sell'; quantity: number; slippageBps: number };
 
@@ -15,6 +19,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	const holdingsQuery = useWalletHoldings(wallet === 'guest' ? '' : wallet);
 	const coursesQuery = useQuery({ queryKey: ['batch-trade-courses'], queryFn: () => courseService.getCourses(), enabled: open });
 	const mutation = useBatchTradeMutation(wallet);
+	const simulatedBatch = getSimulatedActionState('batch-trading');
 	const [orders, setOrders] = useState<DraftOrder[]>([]);
 	const [creatorId, setCreatorId] = useState('');
 	const [side, setSide] = useState<'buy' | 'sell'>('buy');
@@ -59,6 +64,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	return <Dialog open={open} onOpenChange={close}>
 		<DialogContent className="max-w-3xl">
 			<DialogHeader><DialogTitle>Batch Trade</DialogTitle><DialogDescription>Queue buys and sells across creator keys, then submit them together.</DialogDescription></DialogHeader>
+			<DemoDataBanner feature="batch-trading" />
 			{results ? <div className="space-y-3" role="status">
 				<h3 className="font-semibold">Batch results</h3>
 				{results.map((result, index) => <div key={`${result.creatorId}-${index}`} className="rounded-xl border border-white/10 p-3">
@@ -88,8 +94,9 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 				{sellExceeded && <p role="alert" className="text-sm text-red-400">A sell order exceeds the available key balance.</p>}
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees</span><span>{formatXlm(totalFees)} XLM</span></div>
 				<div className="flex justify-between font-semibold"><span>Estimated buy cost</span><span>{formatXlm(totalCost)} XLM</span></div>
+				{orders.length > 0 && <FiatValue xlmAmount={totalCost / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
 			</div>}
-			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || sellExceeded || mutation.isPending}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
+			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || sellExceeded || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
 		</DialogContent>
 	</Dialog>;
 }
