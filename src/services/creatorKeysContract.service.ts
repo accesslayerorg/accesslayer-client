@@ -6,6 +6,9 @@ import type {
 	PermitTransferResult,
 } from '@/types/permit';
 import { env } from '@/utils/env.utils';
+import { executeSigningPipeline } from '@/lib/signing/pipeline';
+import type { Signer } from '@/lib/signing/types';
+import { transactionStatusService } from '@/services/transactionStatus.service';
 import { buildInitiateKeyMergeCall } from '@/utils/keyMerge.utils';
 import {
 	createSimulatedTransactionHash,
@@ -26,6 +29,35 @@ export interface OnChainMetadataResult {
 	avatarUri?: string;
 	avatar_uri?: string;
 	cid?: string;
+}
+
+export interface BatchBuyItemInput {
+	creatorId: string;
+	creatorName: string;
+	priceStroops: number;
+	quantity: number;
+}
+
+export interface BatchBuyItemResult {
+	creatorId: string;
+	creatorName: string;
+	success: boolean;
+	error?: string;
+}
+
+export interface BatchBuyResult {
+	hash: string;
+	results: BatchBuyItemResult[];
+}
+
+export interface TradeKeysInput {
+	trader: string;
+	creatorId: string;
+	amount: number;
+	maxPriceStroops?: number;
+	minPriceStroops?: number;
+	ref?: string | null;
+	signer: Signer;
 }
 
 export type CreatorKeysContractClientFactory = (
@@ -262,6 +294,109 @@ export class CreatorKeysContractService implements PermitService {
 		recipients: Array<{ address: string; quantity: number }>;
 	}): Promise<{ success: true } & OnChainMutationResult> {
 		return this.batch_transfer(args);
+	}
+
+	async batchBuyKeys(args: {
+		buyer: string;
+		items: BatchBuyItemInput[];
+		slippageBps: number;
+		signer: Signer;
+	}): Promise<BatchBuyResult> {
+		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
+			throw new Error('VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.');
+		}
+		if (args.items.length === 0) throw new Error('Batch purchase basket is empty.');
+		const buyerAddress = Address.fromString(args.buyer);
+		const client = this.factory(
+			env.VITE_CREATOR_KEYS_CONTRACT_ID,
+			env.VITE_STELLAR_RPC_URL,
+			getNetworkPassphrase()
+		) as {
+			batch_buy?: (callArgs: {
+				buyer: Address;
+				items: Array<{ creator_id: Address; quantity: bigint; max_price: bigint }>;
+			}) => Promise<{
+				toXDR?: () => string;
+				signAndSend?: () => Promise<{ hash?: string; result?: BatchBuyItemResult[] }>;
+			}>;
+		};
+		if (typeof client.batch_buy !== 'function') {
+			throw new Error('The creator keys client does not support batch_buy.');
+		}
+		const tx = await client.batch_buy({
+			buyer: buyerAddress,
+			items: args.items.map(item => ({
+				creator_id: Address.fromString(item.creatorId),
+				quantity: BigInt(item.quantity),
+				max_price: BigInt(Math.round(item.priceStroops * (1 + args.slippageBps / 10_000))),
+			})),
+		});
+		return executeSigningPipeline({
+			prepare: async () => (typeof tx.toXDR === 'function' ? tx.toXDR() : ''),
+			signer: args.signer,
+			submit: async () => {
+				const res = typeof tx.signAndSend === 'function' ? await tx.signAndSend() : {};
+				const { hash } = requireTransactionHash({ success: true as const, hash: res?.hash });
+				const results = Array.isArray(res?.result)
+					? res.result
+					: args.items.map(i => ({ creatorId: i.creatorId, creatorName: i.creatorName, success: true }));
+				return { hash, results };
+			},
+		});
+	}
+
+	async tradeKeys(args: TradeKeysInput): Promise<{ success: true; txHash: string }> {
+		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
+			throw new Error('VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.');
+		}
+		if (!Number.isFinite(args.amount) || args.amount === 0) {
+			throw new Error('Trade amount must be a non-zero number.');
+		}
+		const traderAddress = Address.fromString(args.trader);
+		const creatorAddress = Address.fromString(args.creatorId);
+		const isBuy = args.amount > 0;
+		const quantity = BigInt(Math.abs(args.amount));
+		const client = this.factory(
+			env.VITE_CREATOR_KEYS_CONTRACT_ID,
+			env.VITE_STELLAR_RPC_URL,
+			getNetworkPassphrase()
+		) as {
+			buy_keys?: (callArgs: { buyer: Address; creator_id: Address; amount: bigint; max_price: bigint }) => Promise<{
+				toXDR?: () => string;
+				signAndSend?: () => Promise<{ hash?: string }>;
+			}>;
+			sell_keys?: (callArgs: { seller: Address; creator_id: Address; amount: bigint; min_price: bigint }) => Promise<{
+				toXDR?: () => string;
+				signAndSend?: () => Promise<{ hash?: string }>;
+			}>;
+		};
+		const tx = isBuy
+			? await client.buy_keys?.({
+					buyer: traderAddress,
+					creator_id: creatorAddress,
+					amount: quantity,
+					max_price: BigInt(args.maxPriceStroops ?? 0),
+				})
+			: await client.sell_keys?.({
+					seller: traderAddress,
+					creator_id: creatorAddress,
+					amount: quantity,
+					min_price: BigInt(args.minPriceStroops ?? 0),
+				});
+		if (!tx) {
+			throw new Error(`The creator keys client does not support ${isBuy ? 'buy_keys' : 'sell_keys'}.`);
+		}
+		return executeSigningPipeline({
+			prepare: async () => (typeof tx.toXDR === 'function' ? tx.toXDR() : ''),
+			signer: args.signer,
+			submit: async () => {
+				const res = typeof tx.signAndSend === 'function' ? await tx.signAndSend() : {};
+				const { hash } = requireTransactionHash({ success: true as const, hash: res?.hash });
+				const status = await transactionStatusService.getStatus(hash);
+				if (status === 'FAILED') throw new Error(`Transaction ${hash} failed on-chain.`);
+				return { success: true as const, txHash: hash };
+			},
+		});
 	}
 
 	/**
