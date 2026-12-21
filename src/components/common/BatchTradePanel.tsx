@@ -6,6 +6,7 @@ import { useBatchTradeMutation, useWalletHoldings, type BatchTradeOrder } from '
 import { useConnectedWallet } from '@/hooks/useWatchlist';
 import { courseService, type Course } from '@/services/course.service';
 import { calculateFeeBreakdown } from '@/utils/pricePreview.utils';
+import { calculateTradePriceImpact, formatPriceImpact } from '@/utils/priceImpact.utils';
 import { formatXlm } from '@/hooks/useFormatXlm';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -35,6 +36,34 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		return order.side === 'buy' ? calculateFeeBreakdown({ quantity: order.quantity, keyPriceStroops: price, currentSupply: course?.creatorShareSupply ?? 0, protocolFeeBps: course?.protocolFeeBps ?? 500, creatorFeeBps: course?.creatorFeeBps ?? 500 }).totalCostStroops : 0;
 	}, [getCourse]);
 	const totalCost = useMemo(() => orders.reduce((sum, order) => sum + orderCost(order), 0), [orders, orderCost]);
+
+	const weightedSlippage = useMemo(() => {
+		let weightedImpact = 0;
+		let totalWeight = 0;
+		let unestimated = 0;
+		for (const order of orders) {
+			const course = getCourse(order.creatorId);
+			const supply = course?.creatorShareSupply;
+			if (supply == null || !Number.isFinite(supply) || supply < 0) {
+				unestimated += 1;
+				continue;
+			}
+			const impact = calculateTradePriceImpact({
+				side: order.side,
+				quantity: order.quantity,
+				currentSupply: supply,
+			});
+			const weight = Math.max(1, order.side === 'buy'
+				? orderCost(order)
+				: (Number(course?.priceStroops) || 0) * order.quantity);
+			weightedImpact += impact * weight;
+			totalWeight += weight;
+		}
+		return {
+			impactPercent: totalWeight > 0 ? weightedImpact / totalWeight : null,
+			unestimated,
+		};
+	}, [orders, getCourse, orderCost]);
 	const totalFees = useMemo(() => orders.reduce((sum, order) => {
 		if (order.side !== 'buy') return sum;
 		const course = getCourse(order.creatorId);
@@ -87,12 +116,13 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 					const course = getCourse(order.creatorId);
 					return <div key={order.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 rounded-xl border border-white/10 p-3 text-sm">
 						<span className="truncate">{course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys</span></span>
-						<span>{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM` : '—'}</span>
+						<span>{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM` : `${formatXlm((Number(course?.priceStroops) || 0) * order.quantity)} XLM est.`}</span>
 						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
 						<Button variant="ghost" onClick={() => setOrders(current => current.filter(item => item.id !== order.id))}>Remove</Button>
 					</div>;
 				})}</div>
 				{sellExceeded && <p role="alert" className="text-sm text-red-400">A sell order exceeds the available key balance.</p>}
+				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Weighted estimated price impact</span><span>{weightedSlippage.impactPercent == null ? 'Unavailable' : formatPriceImpact(weightedSlippage.impactPercent)}{weightedSlippage.unestimated > 0 ? ` · ${weightedSlippage.unestimated} unestimated` : ''}</span></div>
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Shared max slippage</span><span>{slippageBps === "" ? "Required" : `${slippageBps} bps (${(slippageBps / 100).toFixed(2)}%)`}</span></div>
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees</span><span>{formatXlm(totalFees)} XLM</span></div>
 				<div className="flex justify-between font-semibold"><span>Estimated buy cost</span><span>{formatXlm(totalCost)} XLM</span></div>
