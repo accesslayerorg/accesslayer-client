@@ -29,6 +29,7 @@ import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
 import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import {
+	assertSimulatedActionAllowed,
 	assertSimulatedCallAllowed,
 } from '@/utils/demoMode.utils';
 import {
@@ -287,8 +288,8 @@ export function useTradeMutation(address: string) {
 				trader: address,
 				creatorId: variables.creatorId,
 				amount: variables.amount,
-				maxPriceStroops: variables.maxPriceStroops,
-				minPriceStroops: variables.minPriceStroops,
+				maxPriceStroops: variables.maxPriceStroops ?? undefined,
+				minPriceStroops: variables.minPriceStroops ?? undefined,
 				ref: variables.ref,
 				signer: activeSigner,
 			});

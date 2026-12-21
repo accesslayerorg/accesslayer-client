@@ -2,14 +2,9 @@
 export * from './course/course.catalog.types';
 export * from './course/course.config.types';
 export * from './course/course.market.types';
-import { BaseApiService } from './api.service';
 import { courseCatalogMethods } from './course/course.catalog.methods';
 import { courseConfigMethods } from './course/course.config.methods';
 import { courseMarketMethods } from './course/course.market.methods';
-
-class CourseService extends BaseApiService {
-	PROFILE_CACHE_TTL = 30000;
-// src/services/course.service.ts
 import { BaseApiService, ApiError, type APIResponse } from './api.service';
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
