@@ -507,11 +507,38 @@ export class CreatorKeysContractService implements PermitService {
 		return { success: true, address: args.address };
 	}
 
+	/** Sets the minimum transfer lock duration in seconds (#1674). */
+	async set_transfer_lock(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		const normalized =
+			Number.isFinite(args.transferLockSeconds) && args.transferLockSeconds > 0
+				? Math.floor(args.transferLockSeconds)
+				: 0;
+		return { success: true, transfer_lock_seconds: normalized };
+	}
+
+	async setTransferLock(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		return this.set_transfer_lock(args);
+	}
+
 	async removeFromWhitelist(args: {
 		creatorId: string;
 		address: string;
 	}): Promise<{ success: boolean; address: string }> {
 		return this.remove_from_whitelist(args);
+	}
+
+	/** Sets the transfer lock duration in seconds (#1674). */
+	async setTransferLockSeconds(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		return this.set_transfer_lock(args);
 	}
 
 	async send_tip(args: {

@@ -659,6 +659,12 @@ function CreatorDetailPageContent() {
 		}
 	};
 
+	const transferRestrictions = {
+		allowlist_enabled: creator?.allowlist_enabled ?? false,
+		allowlist_size: creator?.allowlist_size ?? creator?.whitelist?.length ?? 0,
+		transfer_lock_seconds: creator?.transfer_lock_seconds ?? 0,
+	};
+
 	const creatorHandle =
 		creator?.socialHandle?.trim() || creator?.instructorId || '';
 	const canonicalUrl = creator
@@ -1001,6 +1007,7 @@ function CreatorDetailPageContent() {
 							avatarUrl={displayAvatar}
 							bio={displayDescription}
 							priceStroops={resolveCreatorKeyPriceStroops(creator)}
+							transferRestrictions={transferRestrictions}
 							showBackButton={hasMounted}
 							isOnChainLoading={isOnChainLoading}
 							onBack={() => {
