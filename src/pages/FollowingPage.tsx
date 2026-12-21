@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Users } from 'lucide-react';
 import CreatorCard from '@/components/common/CreatorCard';
 import { useFollowingCreators } from '@/hooks/useFollowingCreators';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 export default function FollowingPage() {
 	const { data: creators = [], isLoading, isFetched } = useFollowingCreators();
@@ -11,6 +12,8 @@ export default function FollowingPage() {
 			<h1 className="mb-8 font-jakarta text-2xl font-bold text-white">
 				Following
 			</h1>
+
+			<DemoDataBanner feature="key-trading" className="mb-8" />
 
 			{isLoading && (
 				<div

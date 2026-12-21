@@ -4,7 +4,7 @@ import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import Change24hBadge from '@/components/common/Change24hBadge';
 import ReputationScoreBadge from '@/components/common/ReputationScoreBadge';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToCompareButton from '@/components/common/AddToCompareButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import VerifiedBadge from '@/components/common/VerifiedBadge';

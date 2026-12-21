@@ -12,6 +12,8 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { isProposalExpired, canAcceptProposal, canCancelProposal, formatSwapExpiryCountdown } from '@/types/atomicSwap';
 import { cn } from '@/lib/utils';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export const AtomicSwapProposalReview: React.FC = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
@@ -21,6 +23,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
 
   const { data: proposal, isLoading, isError } = useAtomicSwapProposal(proposalId ?? '');
   const acceptMutation = useAcceptAtomicSwapProposal(connectedAddress ?? '');
+  const simulatedSwap = getSimulatedActionState('atomic-swaps');
   const cancelMutation = useCancelAtomicSwapProposal(connectedAddress ?? '');
 
   const handleAccept = async () => {
@@ -110,6 +113,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
 
   return (
     <section className="space-y-6" aria-labelledby="proposal-title">
+      <DemoDataBanner feature="atomic-swaps" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 id="proposal-title" className="text-2xl font-bold text-white">Atomic Swap Proposal</h1>
@@ -259,7 +263,8 @@ export const AtomicSwapProposalReview: React.FC = () => {
               onClick={() => {
                 void handleAccept();
               }}
-              disabled={acceptMutation.isPending}
+              disabled={acceptMutation.isPending || simulatedSwap.isBlocked}
+              title={simulatedSwap.blockedReason ?? undefined}
               className="w-full rounded-xl"
               size="lg"
             >

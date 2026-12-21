@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreatorDetail, usePriceHistory } from '@/hooks/useCreators';
 import { useKeyFreeze } from '@/hooks/useKeyFreeze';
+import { useKeyCircuitBreaker } from '@/hooks/useKeyCircuitBreaker';
+import KeyCircuitBreakerBanner from '@/components/common/KeyCircuitBreakerBanner';
 import {
 	useKeyPriceFloor,
 	resolvePriceFloorStroops,
@@ -20,8 +22,8 @@ import CreatorProfileInfoGrid from '@/components/common/CreatorProfileInfoGrid';
 import CreatorActivityFeed from '@/components/common/CreatorActivityFeed';
 import RelatedKeysCarousel from '@/components/common/RelatedKeysCarousel';
 import AnnouncementFeed from '@/components/common/AnnouncementFeed';
-import SecondaryMarketSellPanel from '@/components/common/SecondaryMarketSellPanel';
-import ActiveAuctionCard from '@/components/common/ActiveAuctionCard';
+import SecondaryMarketSellPanel from '@/components/auction/SecondaryMarketSellPanel';
+import ActiveAuctionCard from '@/components/auction/ActiveAuctionCard';
 import RoyaltyEarningsCard from '@/components/creator/RoyaltyEarningsCard';
 import TipCreatorPanel from '@/components/common/TipCreatorPanel';
 import RecentTipsFeed from '@/components/common/RecentTipsFeed';
@@ -33,6 +35,7 @@ import BuyCooldownCountdown from '@/components/common/BuyCooldownCountdown';
 import KeyHolderList from '@/components/common/KeyHolderList';
 import CommentSection from '@/components/common/CommentSection';
 import KeySocialFeed from '@/components/common/KeySocialFeed';
+import KeyCommunityPollsSection from '@/components/common/KeyCommunityPollsSection';
 import KeyHolderLeaderboard from '@/components/common/KeyHolderLeaderboard';
 import KeyRatingSummary from '@/components/common/KeyRatingSummary';
 import RatingForm from '@/components/common/RatingForm';
@@ -40,6 +43,7 @@ import HolderConcentrationChart from '@/components/common/HolderConcentrationCha
 import HolderConcentrationHeatmap from '@/components/common/HolderConcentrationHeatmap';
 import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
 import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryChart';
+import { KeyPriceChart } from '@/components/common/KeyPriceChart';
 import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
@@ -71,7 +75,8 @@ import {
 import KeyDetailPageErrorBoundary from '@/components/common/KeyDetailPageErrorBoundary';
 import { ApiError } from '@/services/api.service';
 import WatchlistButton from '@/components/common/WatchlistButton';
-import AuctionPhaseSection from '@/components/common/AuctionPhaseSection';
+import AuctionPhaseSection from '@/components/auction/AuctionPhaseSection';
+import KeySpotlightSection from '@/components/common/KeySpotlightSection';
 import { useAuctionPhase } from '@/hooks/useAuctionPhase';
 import CommitRevealPanel from '@/components/common/CommitRevealPanel';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
@@ -91,13 +96,19 @@ import SecondaryMarketPriceChart from '@/components/common/SecondaryMarketPriceC
 import { KeyDepthChart } from '@/components/common/KeyDepthChart';
 import { RevenueSharePanel } from '@/components/common/RevenueSharePanel';
 import EarlyInvestorBonusChip from '@/components/common/EarlyInvestorBonusChip';
+import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
 import PaymentScheduleTimeline from '@/components/common/PaymentScheduleTimeline';
 import { useEarlyIncentive } from '@/hooks/useEarlyIncentive';
+import { useKeyFeeTier, invalidateKeyFeeTier } from '@/hooks/useKeyFeeTier';
 import { useSecondaryPrices } from '@/hooks/useSecondaryPrices';
 import { usePaymentSchedule } from '@/hooks/usePaymentSchedule';
 import type { SecondaryPriceRange } from '@/services/secondaryPrices.service';
 import type { PriceHistoryInterval } from '@/services/course.service';
 import TradeDialog from '@/components/common/TradeDialog';
+import {
+	isStaleNonceError,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
 import OraclePriceIndicator from '@/components/common/OraclePriceIndicator';
 import { useKeyOraclePrice } from '@/hooks/useKeyOraclePrice';
@@ -124,14 +135,15 @@ import SocialShareButton from '@/components/common/SocialShareButton';
 import KeyTradingPausedBanner from '@/components/common/KeyTradingPausedBanner';
 import KeyFreezeStatusBanner from '@/components/common/KeyFreezeStatusBanner';
 import KeySplitBanner from '@/components/common/KeySplitBanner';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import MergeProposalBanner from '@/components/common/MergeProposalBanner';
+import KeyMergingBadge from '@/components/common/KeyMergingBadge';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
-import WhitelistStatusBadge from '@/components/common/WhitelistStatusBadge';
+import WhitelistStatusBadge from '@/components/admin/WhitelistStatusBadge';
 import WhitelistGatedCard from '@/components/common/WhitelistGatedCard';
 import WhitelistAccessModal from '@/components/common/WhitelistAccessModal';
 import {
@@ -145,6 +157,7 @@ import { useKeyFlags, useFlagKeyMutation } from '@/hooks/useKeyFlags';
 import { Flag } from 'lucide-react';
 import ShareModal from '@/components/common/ShareModal';
 import SubscriptionInvestmentPanel from '@/components/common/SubscriptionInvestmentPanel';
+import KeySubscriptionTiersSection from '@/components/common/KeySubscriptionTiersSection';
 import PriceAlertButton from '@/components/common/PriceAlertButton';
 import {
 	useTradeCooldownStatus,
@@ -248,12 +261,17 @@ function CreatorDetailPageContent() {
 	} = useCreatorDetail(id || '');
 
 	const { resolvedTheme } = useTheme();
-	const creatorAccent = creator?.accentColor ?? (creator?.id ? readStoredCreatorAccent(creator.id) : null);
+	const creatorAccent =
+		creator?.accentColor ??
+		(creator?.id ? readStoredCreatorAccent(creator.id) : null);
 	const creatorAccentStyle = useMemo(() => {
 		if (!creatorAccent) return undefined;
 		try {
 			const palette = generatePalette(creatorAccent);
-			return createCreatorAccentStyle(palette, resolvedTheme) as React.CSSProperties;
+			return createCreatorAccentStyle(
+				palette,
+				resolvedTheme
+			) as React.CSSProperties;
 		} catch {
 			return undefined;
 		}
@@ -302,6 +320,9 @@ function CreatorDetailPageContent() {
 	const profile = useProfileStore(state => state.profile);
 	const { address: connectedWalletAddress } = useAccount();
 	const userAddress = connectedWalletAddress ?? profile?.id;
+
+	// Circuit breaker triggered state + admin reset (#1645).
+	const circuitBreaker = useKeyCircuitBreaker(id, userAddress);
 
 	const { data: holdings = [] } = useWalletHoldings(userAddress ?? '');
 
@@ -375,6 +396,11 @@ function CreatorDetailPageContent() {
 
 	const { data: keyConfig, isLoading: isKeyConfigLoading } = useKeyConfig(
 		id || ''
+	);
+
+	const { data: keyFeeTier, isLoading: isKeyFeeTierLoading } = useKeyFeeTier(
+		id || '',
+		userAddress
 	);
 
 	// Configured content gate for the key (#1207). Unconfigured keys keep the
@@ -557,9 +583,18 @@ function CreatorDetailPageContent() {
 		slippage?: {
 			maxPriceStroops?: number | null;
 			minPriceStroops?: number | null;
-		} | null
+		} | null,
+		signedTrade?: SignedTradePayload | null
 	) => {
 		setTradeSubmitting(true);
+		const nonceFields = signedTrade
+			? {
+					nonce: signedTrade.nonce,
+					signature: signedTrade.signature,
+					signedMessage: signedTrade.message,
+					signedPayload: signedTrade,
+				}
+			: {};
 
 		if (tradeSide === 'sell') {
 			try {
@@ -575,6 +610,7 @@ function CreatorDetailPageContent() {
 						: null,
 					price: creator?.price,
 					minPriceStroops: slippage?.minPriceStroops ?? null,
+					...nonceFields,
 				});
 
 				showToast.transactionSuccess(
@@ -584,8 +620,15 @@ function CreatorDetailPageContent() {
 					} from ${creator?.title || 'Creator'}`
 				);
 
+				if (id) {
+					invalidateKeyFeeTier(queryClient, id);
+				}
+
 				setBuyDialogOpen(false);
 			} catch (error) {
+				if (isStaleNonceError(error)) {
+					throw error;
+				}
 				showToast.error(getSignatureErrorMessage(error));
 			} finally {
 				if (id) {
@@ -609,6 +652,7 @@ function CreatorDetailPageContent() {
 					: null,
 				price: creator?.price,
 				maxPriceStroops: slippage?.maxPriceStroops ?? null,
+				...nonceFields,
 			});
 
 			showToast.transactionSuccess(
@@ -618,10 +662,17 @@ function CreatorDetailPageContent() {
 				} from ${creator?.title || 'Creator'}`
 			);
 
+			if (id) {
+				invalidateKeyFeeTier(queryClient, id);
+			}
+
 			setBuyDialogOpen(false);
 			setLastPurchasedAmount(amount);
 			setShareModalOpen(true);
 		} catch (error) {
+			if (isStaleNonceError(error)) {
+				throw error;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		} finally {
 			if (id) {
@@ -646,40 +697,41 @@ function CreatorDetailPageContent() {
 	const productPriceStroops = creator
 		? resolveCreatorKeyPriceStroops(creator)
 		: null;
-	const pageMeta = creator && canonicalUrl ? (
-		<PageMeta
-			title={`${creator.title} — Creator Key | AccessLayer`}
-			description={productDescription}
-			image={shareImage}
-			canonicalUrl={canonicalUrl}
-			noindex={
-				keyFreeze !== null ||
-				creator.isRetiring === true ||
-				Boolean(creator.retirementExecutedAt)
-			}
-			structuredData={{
-				'@context': 'https://schema.org',
-				'@type': 'Product',
-				name: creator.title,
-				description: productDescription,
-				image: shareImage,
-				url: canonicalUrl,
-				offers:
-					productPriceStroops == null
-						? undefined
-						: {
-								'@type': 'Offer',
-								price: (
-									productPriceStroops / STROOPS_PER_XLM
-								).toFixed(7),
-								priceCurrency: 'XLM',
-								url: canonicalUrl,
-							},
-			}}
-		/>
-	) : (
-		<PageMeta />
-	);
+	const pageMeta =
+		creator && canonicalUrl ? (
+			<PageMeta
+				title={`${creator.title} — Creator Key | AccessLayer`}
+				description={productDescription}
+				image={shareImage}
+				canonicalUrl={canonicalUrl}
+				noindex={
+					keyFreeze !== null ||
+					creator.isRetiring === true ||
+					Boolean(creator.retirementExecutedAt)
+				}
+				structuredData={{
+					'@context': 'https://schema.org',
+					'@type': 'Product',
+					name: creator.title,
+					description: productDescription,
+					image: shareImage,
+					url: canonicalUrl,
+					offers:
+						productPriceStroops == null
+							? undefined
+							: {
+									'@type': 'Offer',
+									price: (
+										productPriceStroops / STROOPS_PER_XLM
+									).toFixed(7),
+									priceCurrency: 'XLM',
+									url: canonicalUrl,
+								},
+				}}
+			/>
+		) : (
+			<PageMeta />
+		);
 
 	if (isLoading) {
 		return (
@@ -950,6 +1002,8 @@ function CreatorDetailPageContent() {
 					isConnected={Boolean(userAddress)}
 				/>
 
+				<KeyMergingBadge keyId={id || ''} />
+
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-2">
 						<CreatorProfileStaleIndicator
@@ -1124,7 +1178,9 @@ function CreatorDetailPageContent() {
 								variant="outline"
 								size="sm"
 								className="rounded-xl"
-								disabled={Boolean(userFlag) || flagKeyMutation.isPending}
+								disabled={
+									Boolean(userFlag) || flagKeyMutation.isPending
+								}
 								onClick={() => setFlagModalOpen(true)}
 								data-testid="open-flag-key-modal"
 							>
@@ -1183,6 +1239,12 @@ function CreatorDetailPageContent() {
 						isPending={whitelistApplicationPending}
 						onApply={() => setWhitelistApplyModalOpen(true)}
 					/>
+				) : circuitBreaker.isTriggered && circuitBreaker.status ? (
+					<KeyCircuitBreakerBanner
+						status={circuitBreaker.status}
+						isAdmin={circuitBreaker.isAdmin}
+						onReset={input => circuitBreaker.reset.mutateAsync(input)}
+					/>
 				) : (
 				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
 					<Tabs defaultValue="buy" className="w-full">
@@ -1211,12 +1273,12 @@ function CreatorDetailPageContent() {
 										{autoFrozen
 											? 'Trading is disabled while community flags on this key are reviewed.'
 											: isKeyDeprecated(creator)
-											? 'Key is deprecated. New buys are disabled.'
-											: keyFreeze
-												? keyFreeze.reason
-												: buyDisabledReason
-													? buyDisabledReason
-													: 'Purchase keys for this creator.'}
+												? 'Key is deprecated. New buys are disabled.'
+												: keyFreeze
+													? keyFreeze.reason
+													: buyDisabledReason
+														? buyDisabledReason
+														: 'Purchase keys for this creator.'}
 									</p>
 
 									<SpreadIndicator
@@ -1246,6 +1308,12 @@ function CreatorDetailPageContent() {
 										incentive={earlyIncentive}
 										isLoading={isEarlyIncentiveLoading}
 										className="mt-2"
+									/>
+
+									<KeyFeeTierIndicator
+										feeTier={keyFeeTier}
+										isLoading={isKeyFeeTierLoading}
+										className="mt-3"
 									/>
 
 									{creator.publicLaunchDate &&
@@ -1511,10 +1579,12 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
-				<CommitRevealPanel
-					keyId={creator.id}
+				<KeySpotlightSection
+					creatorId={creator.id}
 					userAddress={userAddress}
 				/>
+
+				<CommitRevealPanel keyId={creator.id} userAddress={userAddress} />
 
 				{userAddress && !isTradeCooldownActive && (
 					<BuyCooldownCountdown nextBuyAllowedAt={nextBuyAllowedAt} />
@@ -1671,6 +1741,7 @@ function CreatorDetailPageContent() {
 					</h2>
 
 					<SectionErrorBoundary sectionName="key analytics history">
+						<KeyPriceChart keyId={creator.id} />
 						<KeyAnalyticsHistoryChart keyId={creator.id} />
 					</SectionErrorBoundary>
 
@@ -1872,6 +1943,20 @@ function CreatorDetailPageContent() {
 					/>
 				</SectionErrorBoundary>
 
+				<KeySubscriptionTiersSection
+					keyId={creator.id}
+					tiers={creator.subscriptionTiers ?? []}
+					walletAddress={userAddress}
+				/>
+
+				<SectionErrorBoundary sectionName="community polls">
+					<KeyCommunityPollsSection
+						keyId={creator.id}
+						creatorAddress={creator.instructorId}
+						userHolding={holdingsCount}
+					/>
+				</SectionErrorBoundary>
+
 				<div className="rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8">
 					<h2 className="mb-6 font-grotesque text-xl font-black tracking-tight text-white">
 						Exclusive Content
@@ -2033,6 +2118,8 @@ function CreatorDetailPageContent() {
 						launchPenaltyBps={creator.launchPenaltyBps}
 						keyConfig={keyConfig}
 						isKeyConfigLoading={isKeyConfigLoading}
+						feeTier={keyFeeTier}
+						isFeeTierLoading={isKeyFeeTierLoading}
 						initialAmount={retirementSellQuantity ?? undefined}
 						onOpenChange={open => {
 							setBuyDialogOpen(open);
@@ -2040,8 +2127,11 @@ function CreatorDetailPageContent() {
 						}}
 						onConfirm={handleConfirmTrade}
 						isSubmitting={tradeSubmitting}
+						walletAddress={connectedWalletAddress ?? undefined}
 						requireConfirmation={true}
-						tradingPaused={creator.tradingPaused}
+						tradingPaused={
+							creator.tradingPaused || circuitBreaker.isTriggered
+						}
 						keyFreeze={keyFreeze}
 						priceFloorStroops={priceFloorStroops}
 						priceFloorActive={isFloorActive}

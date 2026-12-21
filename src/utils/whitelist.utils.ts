@@ -2,6 +2,8 @@
  * Whitelist validation and parsing utilities for early access creator keys (#1031).
  */
 
+import { safeLocalStorage } from '@/lib/storage/safeStorage';
+
 /**
  * Validates whether a given string is a valid Stellar public key (G-address).
  * Stellar public keys are 56 characters long, start with 'G', and are encoded
@@ -108,7 +110,7 @@ export function isWhitelistApplicationPending(
 	if (!keyId || !walletAddress || typeof window === 'undefined') return false;
 	try {
 		return (
-			window.localStorage.getItem(
+			safeLocalStorage.getItem(
 				whitelistApplicationStorageKey(keyId, walletAddress)
 			) === 'pending'
 		);
@@ -124,7 +126,7 @@ export function markWhitelistApplicationPending(
 ): void {
 	if (!keyId || !walletAddress || typeof window === 'undefined') return;
 	try {
-		window.localStorage.setItem(
+		safeLocalStorage.setItem(
 			whitelistApplicationStorageKey(keyId, walletAddress),
 			'pending'
 		);

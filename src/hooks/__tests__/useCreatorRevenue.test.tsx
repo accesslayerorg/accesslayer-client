@@ -1,7 +1,8 @@
+import { queryKeys } from '@/lib/queryKeys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import {
 	useCreatorRevenueSummary,
 	useCreatorRevenueHistory,
@@ -186,6 +187,45 @@ describe('useCreatorRevenue hooks', () => {
 			);
 			expect(mocks.showToastSuccess).toHaveBeenCalled();
 			expect(onSuccessMock).toHaveBeenCalledWith(mockResult);
+		});
+	});
+
+	describe('pending withdrawal', () => {
+		it('leaves balances unchanged until it is confirmed', async () => {
+			const client = new QueryClient();
+			const summaryKey = queryKeys.creatorRevenue.summary(CREATOR_ID);
+			client.setQueryData(summaryKey, {
+				claimableProceeds: 200,
+				totalWithdrawn: 0,
+			});
+			mocks.submitCreatorWithdrawal.mockResolvedValueOnce({
+				success: true,
+				amount: 75,
+				record: { id: 'wd-1', status: 'pending' },
+			});
+
+			const { result } = renderHook(
+				() => useWithdrawCreatorRevenueMutation(CREATOR_ID),
+				{
+					wrapper: ({ children }) => (
+						<QueryClientProvider client={client}>
+							{children}
+						</QueryClientProvider>
+					),
+				}
+			);
+			await act(async () => {
+				result.current.mutate(75);
+			});
+			await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+			expect(client.getQueryData(summaryKey)).toEqual({
+				claimableProceeds: 200,
+				totalWithdrawn: 0,
+			});
+			expect(mocks.showToastSuccess).toHaveBeenCalledWith(
+				'Withdrawal submitted, awaiting confirmation'
+			);
 		});
 	});
 

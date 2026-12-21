@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useMemo, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { courseService, type Course } from '@/services/course.service';
@@ -37,7 +38,7 @@ const PAGE_SIZE = 20;
 
 function loadSavedScreens(): SavedScreen[] {
 	try {
-		const raw = localStorage.getItem(SCREENS_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(SCREENS_STORAGE_KEY);
 		if (!raw) return [];
 		return JSON.parse(raw) as SavedScreen[];
 	} catch {
@@ -47,7 +48,7 @@ function loadSavedScreens(): SavedScreen[] {
 
 function persistScreens(screens: SavedScreen[]): void {
 	try {
-		localStorage.setItem(SCREENS_STORAGE_KEY, JSON.stringify(screens));
+		safeLocalStorage.setItem(SCREENS_STORAGE_KEY, JSON.stringify(screens));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}

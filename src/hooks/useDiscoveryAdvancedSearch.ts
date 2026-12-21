@@ -1,3 +1,4 @@
+import { safeLocalStorage, STORAGE_KEYS } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Course } from '@/services/course.service';
 import { keyReputationService } from '@/services/keyReputation.service';
@@ -72,7 +73,7 @@ export function useDiscoveryAdvancedSearch({
 		};
 		// candidateIds is represented by its stable joined key so a background
 		// refresh that returns the same keys does not refetch every score.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- candidateIdKey tracks candidateIds content changes.
 	}, [needsReputation, candidateIdKey]);
 
 	const filteredTrendingKeys = useMemo(
@@ -94,7 +95,7 @@ export function useDiscoveryAdvancedSearch({
 
 export const MAX_SAVED_VIEWS = 20;
 export const MAX_SAVED_VIEW_NAME_LENGTH = 40;
-const SAVED_VIEWS_STORAGE_KEY = 'discovery:saved-views';
+const SAVED_VIEWS_STORAGE_KEY = STORAGE_KEYS.discoverySavedViews;
 
 export interface SavedViewSort {
 	field: string;
@@ -132,7 +133,7 @@ export type SaveViewResult =
 function readStoredViews(): SavedView[] {
 	if (typeof window === 'undefined') return [];
 	try {
-		const raw = window.localStorage.getItem(SAVED_VIEWS_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(SAVED_VIEWS_STORAGE_KEY);
 		if (!raw) return [];
 		const parsed = JSON.parse(raw);
 		return Array.isArray(parsed) ? (parsed as SavedView[]) : [];
@@ -144,7 +145,7 @@ function readStoredViews(): SavedView[] {
 function writeStoredViews(views: SavedView[]): void {
 	if (typeof window === 'undefined') return;
 	try {
-		window.localStorage.setItem(SAVED_VIEWS_STORAGE_KEY, JSON.stringify(views));
+		safeLocalStorage.setItem(SAVED_VIEWS_STORAGE_KEY, JSON.stringify(views));
 	} catch {
 		// Storage may be unavailable (private mode/quota); views stay in memory.
 	}

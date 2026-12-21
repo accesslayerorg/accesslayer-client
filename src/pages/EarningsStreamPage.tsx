@@ -13,6 +13,8 @@ import { StreamHistoryTable } from '@/components/creator/StreamHistoryTable';
 import { useCreatorStreams, useStream } from '@/hooks/useStream';
 import { formatStreamRate } from '@/utils/stream.utils';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 function StreamCard({ streamId }: { streamId: string }) {
 	const {
@@ -131,6 +133,9 @@ function StreamCard({ streamId }: { streamId: string }) {
 					await withdraw(amount);
 				}}
 				isPending={isWithdrawing}
+				unavailableReason={
+					getSimulatedActionState('earnings-streams').blockedReason
+				}
 			/>
 
 			{/* Withdrawals History Toggle & Table */}
@@ -185,6 +190,8 @@ export default function EarningsStreamPage() {
 						preview protocol fees, and withdraw whenever you choose.
 					</p>
 				</header>
+
+				<DemoDataBanner feature="earnings-streams" />
 
 				{/* Loading skeleton */}
 				{isLoading && (

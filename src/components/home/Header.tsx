@@ -12,6 +12,7 @@ import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
 import { navLinks } from '@/components/home/navigation';
+import PriceTickerBar from '@/components/ticker/PriceTickerBar';
 
 export default function Header() {
 	const [scrolled, setScrolled] = useState(false);
@@ -144,6 +145,8 @@ export default function Header() {
 					<WalletStatusChip />
 				</div>
 			</div>
+			{/* Live price ticker, just below the header (#1483) */}
+			<PriceTickerBar />
 		</header>
 	);
 }

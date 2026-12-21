@@ -30,6 +30,7 @@ import {
 	type SupplyTierFilter,
 } from '@/utils/supplyTier.utils';
 import { buildCanonicalUrl } from '@/utils/seo.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const PAGE_LIMIT = 12;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -190,6 +191,10 @@ export default function MarketplacePage() {
 						milestone, and watch prices refresh automatically — no page
 						reloads.
 					</p>
+					<DemoDataBanner
+						feature="key-trading"
+						className="mx-auto mb-6 max-w-2xl"
+					/>
 					<div className="flex justify-center">
 						<span
 							role="status"

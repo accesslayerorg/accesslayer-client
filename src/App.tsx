@@ -19,6 +19,7 @@ import { useRouteChangeLogging } from './hooks/useRouteChangeLogging';
 import { usePriceAlertMonitor } from './hooks/usePriceAlertMonitor';
 import { usePushSubscription } from './hooks/usePushSubscription';
 import { useWallet } from './hooks/useWallet';
+import { keySplitEventService } from './services/keySplitEvents.service';
 import {
 	useMotionOverrideStore,
 	useReducedMotion,
@@ -27,7 +28,7 @@ import {
 const router = createBrowserRouter(routes);
 
 function App() {
-	useRouteChangeLogging();
+	useRouteChangeLogging(router);
 	usePriceAlertMonitor();
 	const reducedMotion = useReducedMotion();
 	const motionOverride = useMotionOverrideStore(state => state.override);
@@ -58,6 +59,9 @@ function App() {
 			navigator.serviceWorker.removeEventListener('message', onMessage);
 		};
 	}, []);
+
+	// Cache key splits app-wide, even while no split UI is mounted (#1151)
+	useEffect(() => keySplitEventService.connect(), []);
 
 	// Start polling contract pause state on app load (#953)
 	useEffect(() => {

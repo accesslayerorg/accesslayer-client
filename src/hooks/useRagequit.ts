@@ -4,6 +4,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { ragequitService } from '@/services/ragequit.service';
 import type { RagequitState } from '@/types/ragequit';
 import showToast from '@/utils/toast.util';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export interface UseRagequitResult {
 	/** Full ragequit state. */
@@ -99,10 +100,15 @@ export function useRagequit(
 
 	const mutation = useMutation({
 		mutationFn: (keysToBurn: number) =>
-			ragequitService.executeRagequit(proposalId, keysToBurn, userAddress),
+			ragequitService
+				.executeRagequit(proposalId, keysToBurn, userAddress)
+				.then(requireTransactionHash),
 		onSuccess: res => {
-			showToast.success(
-				`Ragequit successful! Burned keys and received ${res.payoutXlm.toFixed(2)} XLM from reserve.`
+			showToast.transactionSuccess(
+				`Ragequit successful! Burned keys and received ${res.payoutXlm.toFixed(2)} XLM from reserve.`,
+				undefined,
+				res.hash,
+				res.explorerUrl
 			);
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.ragequit.all(),

@@ -3,6 +3,7 @@ import { keySubscriptionContractService } from '@/services/keySubscriptionContra
 import { queryKeys } from '@/lib/queryKeys';
 import type { CreateSubscriptionInput, CancelSubscriptionInput } from '@/types/keySubscription';
 import { useAccount } from 'wagmi';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Fetch active subscription for a creator by the connected investor
@@ -38,8 +39,10 @@ export function useCreateSubscription() {
 	const { address } = useAccount();
 
 	return useMutation({
-		mutationFn: (input: CreateSubscriptionInput) =>
-			keySubscriptionContractService.createSubscription(input),
+		mutationFn: async (input: CreateSubscriptionInput) =>
+			requireTransactionHash(
+				await keySubscriptionContractService.createSubscription(input)
+			),
 		onSuccess: (_data, variables) => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.detail(
@@ -62,8 +65,10 @@ export function useCancelSubscription() {
 	const { address } = useAccount();
 
 	return useMutation({
-		mutationFn: (input: CancelSubscriptionInput) =>
-			keySubscriptionContractService.cancelSubscription(input),
+		mutationFn: async (input: CancelSubscriptionInput) =>
+			requireTransactionHash(
+				await keySubscriptionContractService.cancelSubscription(input)
+			),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.keySubscription.detail(
