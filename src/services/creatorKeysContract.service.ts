@@ -493,35 +493,6 @@ export class CreatorKeysContractService implements PermitService {
 		}
 
 		const call = buildInitiateKeyMergeCall(args);
-	 * Reads the contract's `check_access` result for a wallet (#1207).
-	 *
-	 * The access rule itself lives on-chain; the client only renders the
-	 * decision returned here and never derives eligibility for "subscriber"
-	 * gates from local holdings.
-	 */
-	async check_access(args: {
-		creatorId: string;
-		walletAddress: string;
-	}): Promise<ContentAccessResult> {
-		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
-			throw new Error(
-				'VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.'
-			);
-		}
-
-		let creatorAddress: Address;
-		let walletAddress: Address;
-		try {
-			creatorAddress = Address.fromString(args.creatorId);
-		} catch {
-			throw new Error('Invalid creator ID address.');
-		}
-		try {
-			walletAddress = Address.fromString(args.walletAddress);
-		} catch {
-			throw new Error('Invalid wallet address.');
-		}
-
 		const client = this.factory(
 			env.VITE_CREATOR_KEYS_CONTRACT_ID,
 			env.VITE_STELLAR_RPC_URL,
@@ -587,6 +558,43 @@ export class CreatorKeysContractService implements PermitService {
 		migrationWindowEndsAt?: string;
 	}> {
 		return this.initiate_key_merge(args);
+	}
+
+	/**
+	 * Reads the contract's `check_access` result for a wallet (#1207).
+	 *
+	 * The access rule itself lives on-chain; the client only renders the
+	 * decision returned here and never derives eligibility for "subscriber"
+	 * gates from local holdings.
+	 */
+	async check_access(args: {
+		creatorId: string;
+		walletAddress: string;
+	}): Promise<ContentAccessResult> {
+		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
+			throw new Error(
+				'VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.'
+			);
+		}
+
+		let creatorAddress: Address;
+		let walletAddress: Address;
+		try {
+			creatorAddress = Address.fromString(args.creatorId);
+		} catch {
+			throw new Error('Invalid creator ID address.');
+		}
+		try {
+			walletAddress = Address.fromString(args.walletAddress);
+		} catch {
+			throw new Error('Invalid wallet address.');
+		}
+
+		const client = this.factory(
+			env.VITE_CREATOR_KEYS_CONTRACT_ID,
+			env.VITE_STELLAR_RPC_URL,
+			getNetworkPassphrase()
+		) as {
 			check_access?: (callArgs: {
 				creator_id: Address;
 				wallet: Address;
