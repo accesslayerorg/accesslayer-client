@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { Coins, Clock, CheckCircle, Loader2, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/utils/numberFormat.utils';
+import HolderSnapshotHistory from '@/components/common/HolderSnapshotHistory';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface DividendDistribution {
   id: string;
@@ -50,6 +53,8 @@ export default function DividendPoolSection({
     setClaimingKeyId(keyId);
     try {
       await onClaim?.(keyId);
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
     } finally {
       setClaimingKeyId(null);
     }
@@ -146,7 +151,9 @@ export default function DividendPoolSection({
               {dividend.pendingDividends > 0 && (
                 <Button
                   size="sm"
-                  onClick={() => handleClaim(dividend.keyId)}
+                  onClick={() => {
+                    void handleClaim(dividend.keyId);
+                  }}
                   disabled={claimingKeyId === dividend.keyId}
                   className="rounded-lg"
                 >
@@ -161,6 +168,15 @@ export default function DividendPoolSection({
                 </Button>
               )}
             </div>
+
+            <details className='mt-4 border-t border-white/5 pt-3'>
+              <summary className='cursor-pointer text-xs font-semibold text-white/50'>
+                Holder snapshot history
+              </summary>
+              <div className='mt-4'>
+                <HolderSnapshotHistory keyId={dividend.keyId} chartHeight={180} />
+              </div>
+            </details>
 
             {/* Distribution History */}
             {dividend.distributions.length > 0 && (

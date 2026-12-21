@@ -11,6 +11,7 @@ import CircularSpinner from '@/components/common/CircularSpinnerProps';
 import { cn } from '@/lib/utils';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
+import { logger } from '@/utils/logger';
 
 const AUTO_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const TOP_HOLDERS_LIMIT = 100;
@@ -134,7 +135,7 @@ export default function HolderLeaderboardPage() {
 	const queryClient = useQueryClient();
 	const profile = useProfileStore(state => state.profile);
 	const userAddress = profile?.id?.toLowerCase();
-	
+
 	const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
 
 	const {
@@ -157,14 +158,18 @@ export default function HolderLeaderboardPage() {
 	useEffect(() => {
 		if (!id) return;
 
-		const interval = setInterval(async () => {
-			setIsAutoRefreshing(true);
-			try {
-				await queryClient.invalidateQueries({ queryKey: ['creators', 'holders', id] });
-				await queryClient.invalidateQueries({ queryKey: ['creator', id] });
-			} finally {
-				setIsAutoRefreshing(false);
-			}
+		const interval = setInterval(() => {
+			void (async () => {
+				setIsAutoRefreshing(true);
+				try {
+					await queryClient.invalidateQueries({ queryKey: ['creators', 'holders', id] });
+					await queryClient.invalidateQueries({ queryKey: ['creator', id] });
+				} catch (error) {
+					logger.error('Failed to auto-refresh holder leaderboard', { error });
+				} finally {
+					setIsAutoRefreshing(false);
+				}
+			})();
 		}, AUTO_REFRESH_INTERVAL);
 
 		return () => clearInterval(interval);
@@ -172,7 +177,7 @@ export default function HolderLeaderboardPage() {
 
 	// Rank holders and limit to top 100
 	const rankedHolders = rankKeyHolders(holders).slice(0, TOP_HOLDERS_LIMIT);
-	
+
 	// Find connected wallet rank
 	const connectedWalletRank = userAddress
 		? rankedHolders.findIndex(h => h.walletAddress?.toLowerCase() === userAddress)

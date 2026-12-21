@@ -7,13 +7,19 @@ type Props = { creator: Course & { walletAddress: string } };
 import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { cn } from '@/lib/utils';
 import { creatorCardSubtitleClampClass } from '@/utils/lineClamp.utils';
+import { useFormatXlm } from '@/hooks/useFormatXlm';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
 
 export default function TrendingCreatorCard({ creator }: Props) {
 	const name = creator.title || 'Unnamed creator';
 	const avatar = makeBlockie(creator.walletAddress);
+	const { format: formatXlm } = useFormatXlm();
 	const priceXlm = creator.priceStroops
-		? (creator.priceStroops / 1e7).toFixed(2)
+		? formatXlm(creator.priceStroops)
 		: creator.price.toFixed(2);
+	const priceStroops = resolveCreatorKeyPriceStroops(creator);
 
 	return (
 		<article className="group relative overflow-hidden rounded-2xl border border-black/8 bg-white transition-all duration-300 hover:-translate-y-0.5">
@@ -25,13 +31,23 @@ export default function TrendingCreatorCard({ creator }: Props) {
 					className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
 					style={{ imageRendering: 'pixelated' }}
 				/>
-
 			</div>
 
 			{/* Body */}
 			<div className="p-5">
 				<h3 className="truncate font-jakarta text-base font-semibold text-gray-900">
 					{name}
+					{/* Deprecation badge (issue #996): a deprecated key must be
+					    marked in marketplace listings so buyers see its status
+					    before they click through. */}
+					{creator.deprecated && (
+						<span
+							data-testid="deprecation-badge"
+							className="ml-2 inline-flex items-center rounded-full border border-amber-500/40 bg-amber-100 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-700"
+						>
+							Deprecated
+						</span>
+					)}
 				</h3>
 
 				{creator.description && (
@@ -47,11 +63,25 @@ export default function TrendingCreatorCard({ creator }: Props) {
 
 				{/* Stats row */}
 				<div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
-					<div className="flex items-center gap-1.5">
-						<img src="/icons/key.svg" alt="" className="size-3.5 opacity-40 invert" />
-						<span className="font-jakarta text-sm font-semibold text-gray-900">
-							{priceXlm} XLM
-						</span>
+					<div className="flex flex-col items-start">
+						<div className="flex items-center gap-1.5">
+							<img
+								src="/icons/key.svg"
+								alt=""
+								className="size-3.5 opacity-40 invert"
+							/>
+							<span className="font-jakarta text-sm font-semibold text-gray-900">
+								{priceXlm} XLM
+							</span>
+						</div>
+						<FiatValue
+							xlmAmount={
+								priceStroops == null
+									? null
+									: priceStroops / STROOPS_PER_XLM
+							}
+							className="text-gray-500"
+						/>
 					</div>
 					{creator.creatorShareSupply !== undefined && (
 						<div className="flex items-center gap-1.5 text-gray-400">
@@ -72,6 +102,6 @@ export default function TrendingCreatorCard({ creator }: Props) {
 					<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
 				</Link>
 			</div>
-		</article> 
+		</article>
 	);
 }

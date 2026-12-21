@@ -20,6 +20,9 @@ import {
 } from '@/hooks/useKeyBuyback';
 import { CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import showToast from '@/utils/toast.util';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface KeyBuybackModalProps {
 	open: boolean;
@@ -62,6 +65,7 @@ export default function KeyBuybackModal({
 	const terms = explicitTerms ?? contractBuyback?.terms;
 
 	const buybackMutation = useSubmitKeyBuybackMutation(userAddress);
+	const simulatedBuyback = getSimulatedActionState('key-buybacks');
 	const isSubmitting = buybackMutation.isPending;
 
 	useEffect(() => {
@@ -97,9 +101,13 @@ export default function KeyBuybackModal({
 	};
 
 	const handleCopyTx = async (txHash: string) => {
-		await copyTextToClipboard(txHash);
-		setCopiedTx(true);
-		setTimeout(() => setCopiedTx(false), 2000);
+		try {
+			await copyTextToClipboard(txHash);
+			setCopiedTx(true);
+			setTimeout(() => setCopiedTx(false), 2000);
+		} catch {
+			showToast.error('Could not copy the transaction hash. Please copy it manually.');
+		}
 	};
 
 	const handleClose = () => {
@@ -211,7 +219,9 @@ export default function KeyBuybackModal({
 									<span>Transaction Hash</span>
 									<button
 										type="button"
-										onClick={() => handleCopyTx(receipt.txHash)}
+										onClick={() => {
+											void handleCopyTx(receipt.txHash);
+										}}
 										className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium transition-colors"
 										title="Copy transaction hash"
 									>
@@ -264,6 +274,8 @@ export default function KeyBuybackModal({
 								at the guaranteed contract buyback price.
 							</DialogDescription>
 						</DialogHeader>
+
+						<DemoDataBanner feature="key-buybacks" />
 
 						{/* Breakdown Card */}
 						<div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
@@ -331,8 +343,15 @@ export default function KeyBuybackModal({
 							</Button>
 							<Button
 								type="button"
-								onClick={handleConfirmBuyback}
-								disabled={isSubmitting || holdingsCount <= 0}
+								onClick={() => {
+									void handleConfirmBuyback();
+								}}
+								disabled={
+									isSubmitting ||
+									holdingsCount <= 0 ||
+									simulatedBuyback.isBlocked
+								}
+								title={simulatedBuyback.blockedReason ?? undefined}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
 								data-testid="confirm-buyback-button"

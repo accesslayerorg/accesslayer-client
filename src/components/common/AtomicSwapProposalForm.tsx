@@ -16,6 +16,7 @@ import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
 import { useCreateAtomicSwapProposal } from '@/hooks/useAtomicSwap';
 import type { Course } from '@/services/course.service';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface AtomicSwapProposalFormProps {
   open: boolean;
@@ -41,7 +42,8 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
   const [offeredAmount, setOfferedAmount] = useState('1');
   const [desiredKeyId, setDesiredKeyId] = useState('');
   const [desiredAmount, setDesiredAmount] = useState('1');
-  const [expiryHours, setExpiryHours] = useState(24);
+  const [counterpartyAddress, setCounterpartyAddress] = useState('');
+  const [expiryHours, setExpiryHours] = useState(1);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [generatedLink, setGeneratedLink] = useState('');
   const [showLinkDialog, setShowLinkDialog] = useState(false);
@@ -78,15 +80,23 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
     if (touched.expiryHours && (!expiryHours || expiryHours < 1 || expiryHours > MAX_EXPIRY_HOURS)) {
       errors.expiryHours = `Expiry must be between 1 and ${MAX_EXPIRY_HOURS} hours`;
     }
+    if (
+      touched.counterpartyAddress &&
+      counterpartyAddress.trim() &&
+      counterpartyAddress.trim().toLowerCase() === walletAddress.toLowerCase()
+    ) {
+      errors.counterpartyAddress = 'Counterparty cannot be your own wallet address';
+    }
 
     return errors;
-  }, [touched, offeredKeyId, desiredKeyId, offeredAmount, desiredAmount, parsedOfferedAmount, parsedDesiredAmount, offeredHolding, offeredKey?.title, expiryHours]);
+  }, [touched, offeredKeyId, desiredKeyId, offeredAmount, desiredAmount, parsedOfferedAmount, parsedDesiredAmount, offeredHolding, offeredKey?.title, expiryHours, counterpartyAddress, walletAddress]);
 
   const isFormValid = offeredKeyId && desiredKeyId && offeredAmount.trim() && desiredAmount.trim() &&
     Number.isFinite(parsedOfferedAmount) && Number.isFinite(parsedDesiredAmount) &&
     parsedOfferedAmount > 0 && parsedDesiredAmount > 0 &&
     parsedOfferedAmount <= offeredHolding &&
     offeredKeyId !== desiredKeyId &&
+    (!counterpartyAddress.trim() || counterpartyAddress.trim().toLowerCase() !== walletAddress.toLowerCase()) &&
     expiryHours >= 1 && expiryHours <= MAX_EXPIRY_HOURS;
 
   const handleBlur = (field: string) => {
@@ -99,21 +109,31 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
       desiredKey: true,
       offeredAmount: true,
       desiredAmount: true,
+      counterpartyAddress: true,
       expiryHours: true,
     });
 
     if (!isFormValid) return;
 
-    const proposal = await createProposalMutation.mutateAsync({
-      proposerAddress: walletAddress,
-      offeredKeyId,
-      offeredKeyName: offeredKey?.title ?? 'Unknown',
-      offeredAmount: parsedOfferedAmount,
-      desiredKeyId,
-      desiredKeyName: desiredKey?.title ?? 'Unknown',
-      desiredAmount: parsedDesiredAmount,
-      expiryHours,
-    });
+    let proposal;
+    try {
+      proposal = await createProposalMutation.mutateAsync({
+        proposerAddress: walletAddress,
+        offeredKeyId,
+        offeredKeyName: offeredKey?.title ?? 'Unknown',
+        offeredAmount: parsedOfferedAmount,
+        desiredKeyId,
+        desiredKeyName: desiredKey?.title ?? 'Unknown',
+        desiredAmount: parsedDesiredAmount,
+        ...(counterpartyAddress.trim()
+          ? { counterpartyAddress: counterpartyAddress.trim() }
+          : {}),
+        expiryHours,
+      });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+      return;
+    }
 
     if (proposal) {
       const proposalUrl = `${window.location.origin}/swap/${proposal.id}`;
@@ -123,7 +143,8 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
       setOfferedAmount('1');
       setDesiredKeyId('');
       setDesiredAmount('1');
-      setExpiryHours(24);
+      setCounterpartyAddress('');
+      setExpiryHours(1);
       setTouched({});
     }
   };
@@ -153,7 +174,8 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
       setOfferedAmount('1');
       setDesiredKeyId('');
       setDesiredAmount('1');
-      setExpiryHours(24);
+      setCounterpartyAddress('');
+      setExpiryHours(1);
       setTouched({});
       setGeneratedLink('');
       setShowLinkDialog(false);
@@ -322,6 +344,36 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
               </div>
             </fieldset>
 
+            {/* Counterparty Address */}
+            <div className="space-y-2">
+              <label htmlFor="counterparty-address" className="block text-xs font-medium text-white/70 mb-1.5">
+                Counterparty wallet address
+              </label>
+              <input
+                id="counterparty-address"
+                data-testid="swap-counterparty-address"
+                type="text"
+                value={counterpartyAddress}
+                onChange={e => setCounterpartyAddress(e.target.value)}
+                onBlur={() => handleBlur('counterpartyAddress')}
+                disabled={isSubmitting || createProposalMutation.isPending}
+                placeholder="GABC... (target counterparty wallet)"
+                className={cn(
+                  'w-full rounded-xl border bg-white/[0.04] px-3 py-2 font-mono text-xs text-white outline-none transition-colors',
+                  validationErrors.counterpartyAddress
+                    ? 'border-red-500/60'
+                    : 'border-white/10 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/15'
+                )}
+                aria-invalid={!!validationErrors.counterpartyAddress}
+                aria-describedby={validationErrors.counterpartyAddress ? 'counterparty-address-error' : undefined}
+              />
+              {validationErrors.counterpartyAddress && (
+                <p id="counterparty-address-error" className="mt-1 text-xs text-red-300" role="alert">
+                  {validationErrors.counterpartyAddress}
+                </p>
+              )}
+            </div>
+
             {/* Expiry */}
             <div className="space-y-2">
               <label htmlFor="expiry-hours" className="block text-xs font-medium text-white/70 mb-1.5">
@@ -388,7 +440,9 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
             </Button>
             <Button
               type="button"
-              onClick={handleSubmit}
+              onClick={() => {
+                void handleSubmit();
+              }}
               disabled={!isFormValid || isSubmitting || createProposalMutation.isPending}
               aria-busy={createProposalMutation.isPending || undefined}
             >
@@ -426,7 +480,9 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handleCopyLink}
+                  onClick={() => {
+                    void handleCopyLink();
+                  }}
                   className="shrink-0 rounded-xl"
                   aria-label="Copy link to clipboard"
                 >
@@ -443,8 +499,7 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
               type="button"
               variant="ghost"
               onClick={() => {
-                navigator.clipboard.writeText(generatedLink).catch(() => {});
-                handleCopyLink();
+                void handleCopyLink();
               }}
             >
               Copy Again

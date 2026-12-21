@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,6 +7,10 @@ import { useConnectedWallet } from '@/hooks/useWatchlist';
 import { courseService, type Course } from '@/services/course.service';
 import { calculateFeeBreakdown } from '@/utils/pricePreview.utils';
 import { formatXlm } from '@/hooks/useFormatXlm';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 type DraftOrder = { id: number; creatorId: string; side: 'buy' | 'sell'; quantity: number; slippageBps: number };
 
@@ -15,27 +19,28 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	const holdingsQuery = useWalletHoldings(wallet === 'guest' ? '' : wallet);
 	const coursesQuery = useQuery({ queryKey: ['batch-trade-courses'], queryFn: () => courseService.getCourses(), enabled: open });
 	const mutation = useBatchTradeMutation(wallet);
+	const simulatedBatch = getSimulatedActionState('batch-trading');
 	const [orders, setOrders] = useState<DraftOrder[]>([]);
 	const [creatorId, setCreatorId] = useState('');
 	const [side, setSide] = useState<'buy' | 'sell'>('buy');
 	const [quantity, setQuantity] = useState(1);
 	const [slippageBps, setSlippageBps] = useState(500);
 	const [results, setResults] = useState<Awaited<ReturnType<typeof mutation.mutateAsync>>['results'] | null>(null);
-	const courses = coursesQuery.data ?? [];
-	const holdings = holdingsQuery.data ?? [];
-	const getCourse = (id: string) => courses.find(course => course.id === id);
-	const orderCost = (order: DraftOrder) => {
+	const courses = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data]);
+	const holdings = useMemo(() => holdingsQuery.data ?? [], [holdingsQuery.data]);
+	const getCourse = useCallback((id: string) => courses.find(course => course.id === id), [courses]);
+	const orderCost = useCallback((order: DraftOrder) => {
 		const course = getCourse(order.creatorId);
 		const price = Number(order.side === 'buy' ? course?.priceStroops : course?.priceStroops) || 0;
 		return order.side === 'buy' ? calculateFeeBreakdown({ quantity: order.quantity, keyPriceStroops: price, currentSupply: course?.creatorShareSupply ?? 0, protocolFeeBps: course?.protocolFeeBps ?? 500, creatorFeeBps: course?.creatorFeeBps ?? 500 }).totalCostStroops : 0;
-	};
-	const totalCost = useMemo(() => orders.reduce((sum, order) => sum + orderCost(order), 0), [orders, courses]);
+	}, [getCourse]);
+	const totalCost = useMemo(() => orders.reduce((sum, order) => sum + orderCost(order), 0), [orders, orderCost]);
 	const totalFees = useMemo(() => orders.reduce((sum, order) => {
 		if (order.side !== 'buy') return sum;
 		const course = getCourse(order.creatorId);
 		const gross = (Number(course?.priceStroops) || 0) * order.quantity;
 		return sum + Math.round(gross * ((course?.protocolFeeBps ?? 500) + (course?.creatorFeeBps ?? 500)) / 10_000);
-	}, 0), [orders, courses]);
+	}, 0), [orders, getCourse]);
 	const sellExceeded = orders.some(order => order.side === 'sell' && (holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0) < order.quantity);
 	const addOrder = () => {
 		if (!creatorId || quantity < 1 || !Number.isFinite(quantity)) return;
@@ -59,6 +64,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	return <Dialog open={open} onOpenChange={close}>
 		<DialogContent className="max-w-3xl">
 			<DialogHeader><DialogTitle>Batch Trade</DialogTitle><DialogDescription>Queue buys and sells across creator keys, then submit them together.</DialogDescription></DialogHeader>
+			<DemoDataBanner feature="batch-trading" />
 			{results ? <div className="space-y-3" role="status">
 				<h3 className="font-semibold">Batch results</h3>
 				{results.map((result, index) => <div key={`${result.creatorId}-${index}`} className="rounded-xl border border-white/10 p-3">
@@ -88,8 +94,9 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 				{sellExceeded && <p role="alert" className="text-sm text-red-400">A sell order exceeds the available key balance.</p>}
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees</span><span>{formatXlm(totalFees)} XLM</span></div>
 				<div className="flex justify-between font-semibold"><span>Estimated buy cost</span><span>{formatXlm(totalCost)} XLM</span></div>
+				{orders.length > 0 && <FiatValue xlmAmount={totalCost / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
 			</div>}
-			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || sellExceeded || mutation.isPending}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
+			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || sellExceeded || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
 		</DialogContent>
 	</Dialog>;
 }

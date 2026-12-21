@@ -88,7 +88,7 @@ describe('useInfiniteCreatorMarketplace', () => {
 		});
 		await waitFor(() => expect(result.current.isLoadingFirstPage).toBe(false));
 
-		result.current.fetchNextPage();
+		void result.current.fetchNextPage();
 
 		await waitFor(() => expect(mockGetCoursesPage).toHaveBeenCalledTimes(2));
 		expect(mockGetCoursesPage).toHaveBeenNthCalledWith(2, 2, undefined);
@@ -187,7 +187,9 @@ describe('useInfiniteCreatorMarketplace', () => {
 
 			// Force the cached entry to be considered stale, then trigger a
 			// background refetch the way a remount-after-60s would.
-			queryClient.invalidateQueries({ queryKey: queryKeys.creators.infiniteList(undefined) });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.infiniteList(undefined),
+			});
 
 			await waitFor(() => expect(result.current.isRefreshing).toBe(true));
 			// Cached data must remain visible throughout -- no spinner regression.
@@ -222,7 +224,7 @@ describe('useInfiniteCreatorMarketplace', () => {
 				})
 			);
 
-			result.current.fetchNextPage();
+			void result.current.fetchNextPage();
 			await waitFor(() => expect(result.current.isFetchingNextPage).toBe(true));
 			expect(result.current.isRefreshing).toBe(false);
 

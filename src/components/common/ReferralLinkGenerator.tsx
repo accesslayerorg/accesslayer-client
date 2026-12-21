@@ -43,6 +43,7 @@ export const ReferralLinkGenerator: React.FC<ReferralLinkGeneratorProps> = ({
 		try {
 			await copyTextToClipboard(link);
 			setCopied(true);
+			showToast.success('Referral link copied to clipboard');
 			if (timeoutRef.current) clearTimeout(timeoutRef.current);
 			timeoutRef.current = setTimeout(() => {
 				setCopied(false);
@@ -112,7 +113,9 @@ export const ReferralLinkGenerator: React.FC<ReferralLinkGeneratorProps> = ({
 						variant="outline"
 						className="rounded-xl"
 						disabled={!link}
-						onClick={handleCopy}
+						onClick={() => {
+							void handleCopy();
+						}}
 						data-testid="referral-link-copy"
 					>
 						{copied ? (
@@ -135,7 +138,9 @@ export const ReferralLinkGenerator: React.FC<ReferralLinkGeneratorProps> = ({
 						variant="outline"
 						className="rounded-xl"
 						disabled={!link}
-						onClick={handleShare}
+						onClick={() => {
+							void handleShare();
+						}}
 						data-testid="referral-link-share"
 					>
 						<Share2 className="mr-2 size-4" aria-hidden="true" />

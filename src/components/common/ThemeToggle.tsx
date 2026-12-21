@@ -46,6 +46,9 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
 				className="w-40 border-black/5 bg-white/95 p-1 shadow-xl ring-1 ring-black/5 backdrop-blur-md"
 			>
 				<DropdownMenuLabel className="px-2 py-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
+				className="w-40 border-border bg-popover p-1 text-popover-foreground shadow-xl backdrop-blur-md"
+			>
+				<DropdownMenuLabel className="px-2 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 					Theme
 				</DropdownMenuLabel>
 				<DropdownMenuRadioGroup
@@ -58,6 +61,7 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
 							value={value}
 							aria-label={`${label} theme`}
 							className="cursor-pointer rounded-lg px-2 py-2 pl-8 text-gray-700 focus:bg-gray-100"
+							className="cursor-pointer rounded-lg px-2 py-2 pl-8 focus:bg-accent focus:text-accent-foreground"
 						>
 							<Icon className="size-4" aria-hidden="true" />
 							<span className="flex-1">{label}</span>

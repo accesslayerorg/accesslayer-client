@@ -8,6 +8,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import { useWalletHoldings } from '@/hooks/useWallet';
 import { fetchProtocolRevenuePage } from '@/services/stakerRevenue.service';
 import {
@@ -128,7 +129,9 @@ async function submitBatchedClaimRevenue(
 	variables: ClaimRevenueVariables[] | ClaimAllRevenueVariables
 ): Promise<Omit<ClaimRevenueResult, 'claimedAmount' | 'claimedCount'>> {
 	// Production submits a batched `claim_revenue` contract call with every
-	// position's `key_id`. No contract wiring exists yet, so simulate latency.
+	// position's `key_id`. No contract wiring exists yet, so simulate latency,
+	// and only in demo mode (#1559).
+	assertSimulatedActionAllowed('protocol-revenue');
 	void variables;
 	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
 	return {
@@ -204,7 +207,7 @@ export function useClaimRevenueMutation(
 			showToast.success('Revenue claimed');
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},
@@ -279,7 +282,7 @@ export function useClaimAllRevenueMutation(
 			);
 		},
 		onSettled: () => {
-			queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 		},

@@ -1,3 +1,5 @@
+import { decodeContractError } from '@/lib/contractErrors';
+
 /**
  * Wallet and Signature error handling utilities
  */
@@ -9,7 +11,16 @@ export const WALLET_ERROR_COPY = {
 	SIGNATURE_REJECTED: "Signature request was declined. Please try again when you're ready to confirm.",
 	SIGNATURE_FAILED: "The signature request failed. Please ensure your wallet is unlocked and try again.",
 	GENERIC_TRANSACTION_FAILED: "Transaction failed. Please check your balance or connection and try again.",
+	MaxSupplyReached: "Maximum supply reached. No more keys can be minted.",
 };
+
+export const ERROR_CODE_TO_COPY: Record<string, string> = {
+	...WALLET_ERROR_COPY,
+};
+
+export function getErrorMessage(code: string): string {
+	return ERROR_CODE_TO_COPY[code] ?? code;
+}
 
 interface WalletError {
 	message?: string;
@@ -49,7 +60,16 @@ export function getSignatureErrorMessage(error: unknown): string {
 	if (isUserRejection(error)) {
 		return WALLET_ERROR_COPY.SIGNATURE_REJECTED;
 	}
-	
-	// For other failures that aren't explicit rejections
+
+	const decoded = decodeContractError(error);
+	if (decoded.rawCode !== null) {
+		return decoded.entry.message;
+	}
+
+	// A simulated feature blocked outside demo mode (#1559) explains itself.
+	if (error instanceof Error && error.name === 'SimulatedActionBlockedError') {
+		return error.message;
+	}
+
 	return WALLET_ERROR_COPY.SIGNATURE_FAILED;
 }

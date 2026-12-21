@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import BundleDetailPanel from '@/components/common/BundleDetailPanel';
-import BundleSuccessState from '@/components/common/BundleSuccessState';
+import BundleDetailPanel from '@/components/bundle/BundleDetailPanel';
+import BundleSuccessState from '@/components/bundle/BundleSuccessState';
 import EmptyState from '@/components/common/EmptyState';
 import { useMarketplaceBundle, useBuyMarketplaceBundle } from '@/hooks/useBundles';
 import type { BuyMarketplaceBundleResult } from '@/types/bundles';

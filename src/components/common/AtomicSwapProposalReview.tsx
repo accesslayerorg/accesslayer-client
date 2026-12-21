@@ -4,13 +4,16 @@ import { StableButtonContent } from '@/components/ui/stable-button-content';
 import { AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router';
 import { useAccount } from 'wagmi';
-import { useAtomicSwapProposal, useAcceptAtomicSwapProposal } from '@/hooks/useAtomicSwap';
+import { useAtomicSwapProposal, useAcceptAtomicSwapProposal, useCancelAtomicSwapProposal } from '@/hooks/useAtomicSwap';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
 import { formatRelativeTime } from '@/utils/time.utils';
 import { formatNumber } from '@/utils/numberFormat.utils';
-import { isProposalExpired, canAcceptProposal } from '@/types/atomicSwap';
+import { isProposalExpired, canAcceptProposal, canCancelProposal, formatSwapExpiryCountdown } from '@/types/atomicSwap';
 import { cn } from '@/lib/utils';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export const AtomicSwapProposalReview: React.FC = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
@@ -20,6 +23,8 @@ export const AtomicSwapProposalReview: React.FC = () => {
 
   const { data: proposal, isLoading, isError } = useAtomicSwapProposal(proposalId ?? '');
   const acceptMutation = useAcceptAtomicSwapProposal(connectedAddress ?? '');
+  const simulatedSwap = getSimulatedActionState('atomic-swaps');
+  const cancelMutation = useCancelAtomicSwapProposal(connectedAddress ?? '');
 
   const handleAccept = async () => {
     if (!proposal || !connectedAddress) return;
@@ -27,7 +32,24 @@ export const AtomicSwapProposalReview: React.FC = () => {
       showToast.error('Cannot accept');
       return;
     }
-    await acceptMutation.mutateAsync({ proposalId: proposal.id, counterpartyAddress: connectedAddress });
+    try {
+      await acceptMutation.mutateAsync({ proposalId: proposal.id, counterpartyAddress: connectedAddress });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!proposal || !connectedAddress) return;
+    if (!canCancelProposal(proposal, connectedAddress)) {
+      showToast.error('Cannot cancel');
+      return;
+    }
+    try {
+      await cancelMutation.mutateAsync({ proposalId: proposal.id, proposerAddress: connectedAddress });
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
+    }
   };
 
   const handleCopyLink = async () => {
@@ -74,7 +96,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
         <p className="text-white/60 max-w-md">
           This proposal doesn't exist or has been removed. It may have expired or been cancelled.
         </p>
-        <Button variant="outline" onClick={() => navigate('/')}>Back to marketplace</Button>
+        <Button variant="outline" onClick={() => { void navigate('/'); }}>Back to marketplace</Button>
       </div>
     );
   }
@@ -91,6 +113,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
 
   return (
     <section className="space-y-6" aria-labelledby="proposal-title">
+      <DemoDataBanner feature="atomic-swaps" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 id="proposal-title" className="text-2xl font-bold text-white">Atomic Swap Proposal</h1>
@@ -101,7 +124,7 @@ export const AtomicSwapProposalReview: React.FC = () => {
             <status.icon className="size-4" aria-hidden="true" />
             {status.label}
           </span>
-          <Button variant="outline" size="sm" onClick={handleCopyLink} className="rounded-xl">
+          <Button variant="outline" size="sm" onClick={() => { void handleCopyLink(); }} className="rounded-xl">
             {copied ? 'Copied!' : 'Copy link'}
           </Button>
         </div>
@@ -237,8 +260,11 @@ export const AtomicSwapProposalReview: React.FC = () => {
               Accept this proposal to execute the atomic swap.
             </p>
             <Button
-              onClick={handleAccept}
-              disabled={acceptMutation.isPending}
+              onClick={() => {
+                void handleAccept();
+              }}
+              disabled={acceptMutation.isPending || simulatedSwap.isBlocked}
+              title={simulatedSwap.blockedReason ?? undefined}
               className="w-full rounded-xl"
               size="lg"
             >
@@ -256,20 +282,38 @@ export const AtomicSwapProposalReview: React.FC = () => {
         )}
 
         {isProposer && isPending && !isExpired && (
-          <div className="text-center text-white/60">
+          <div className="space-y-3 text-center text-white/60">
             <p>You created this proposal. Share the link above with your counterparty.</p>
-            <p className="text-xs mt-1">Expires {formatRelativeTime(proposal.expiresAt)}</p>
+            <p className="text-xs mt-1" data-testid="review-swap-countdown">
+              Expires in {formatSwapExpiryCountdown(proposal.expiresAt)}
+            </p>
+            <Button
+              variant="outline"
+              data-testid="cancel-proposal-button"
+              onClick={() => {
+                void handleCancel();
+              }}
+              disabled={cancelMutation.isPending}
+              className="rounded-xl border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+            >
+              <StableButtonContent
+                isLoading={cancelMutation.isPending}
+                loadingLabel="Cancelling…"
+              >
+                Cancel Proposal
+              </StableButtonContent>
+            </Button>
           </div>
         )}
 
         {isProposer && (isExpired || isExecuted) && (
-          <Button variant="outline" onClick={() => navigate('/')} className="w-full rounded-xl">
+          <Button variant="outline" onClick={() => { void navigate('/'); }} className="w-full rounded-xl">
             Back to marketplace
           </Button>
         )}
 
         {isCounterparty && isExecuted && (
-          <Button variant="outline" onClick={() => navigate('/')} className="w-full rounded-xl">
+          <Button variant="outline" onClick={() => { void navigate('/'); }} className="w-full rounded-xl">
             Back to marketplace
           </Button>
         )}

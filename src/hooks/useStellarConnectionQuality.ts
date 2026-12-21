@@ -72,7 +72,9 @@ export function useStellarConnectionQuality(
 		};
 
 		void sampleConnection();
-		const intervalId = window.setInterval(sampleConnection, pollIntervalMs);
+		const intervalId = window.setInterval(() => {
+			void sampleConnection();
+		}, pollIntervalMs);
 
 		return () => {
 			isActive = false;

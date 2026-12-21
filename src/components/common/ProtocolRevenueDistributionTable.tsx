@@ -5,6 +5,9 @@ import Skeleton from '@/components/ui/skeleton';
 import { useStakerProtocolRevenue, useClaimRevenueMutation } from '@/hooks/useProtocolRevenue';
 import type { ProtocolRevenueDistribution } from '@/services/stakerRevenue.service';
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 export interface ProtocolRevenueDistributionTableProps {
 	walletAddress: string;
@@ -50,6 +53,7 @@ const ProtocolRevenueDistributionTable: React.FC<
 		isError,
 	} = useStakerProtocolRevenue(walletAddress);
 
+	const simulatedClaim = getSimulatedActionState('protocol-revenue');
 	const claimMutation = useClaimRevenueMutation(walletAddress, {
 		onAppended: () => {
 			// Invalidate to refresh the distribution history
@@ -95,8 +99,6 @@ const ProtocolRevenueDistributionTable: React.FC<
 			amount: distribution.amountReceived,
 		});
 	};
-
-	const STELLAR_EXPLORER_URL = 'https://stellar.expert/explorer/testnet/tx';
 
 	if (isLoading) {
 		return (
@@ -160,6 +162,7 @@ const ProtocolRevenueDistributionTable: React.FC<
 					A history of past protocol revenue distributions and your
 					received share
 				</p>
+				<DemoDataBanner feature="protocol-revenue" className="mt-3" />
 			</div>
 
 			{/* Summary totals */}
@@ -265,7 +268,11 @@ const ProtocolRevenueDistributionTable: React.FC<
 								</span>
 								{dist.claimed ? (
 									<a
-										href={`${STELLAR_EXPLORER_URL}/${dist.transactionHash}`}
+										href={
+											dist.transactionHash
+												? buildStellarExpertTxUrl(dist.transactionHash)
+												: undefined
+										}
 										target="_blank"
 										rel="noopener noreferrer"
 										className="font-mono text-xs text-emerald-400 hover:text-emerald-300 hover:underline"
@@ -278,7 +285,10 @@ const ProtocolRevenueDistributionTable: React.FC<
 										variant="outline"
 										size="sm"
 										onClick={() => handleClaim(dist)}
-										disabled={claimMutation.isPending}
+										disabled={
+											claimMutation.isPending || simulatedClaim.isBlocked
+										}
+										title={simulatedClaim.blockedReason ?? undefined}
 										data-testid="claim-button"
 										className="h-7 rounded-lg border-amber-500/30 bg-amber-500/10 px-3 text-xs text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
 									>
