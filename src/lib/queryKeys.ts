@@ -104,6 +104,13 @@ export const queryKeys = {
 			wallet
 				? (['creators', creatorId, 'trade-cooldown', wallet] as const)
 				: (['creators', creatorId, 'trade-cooldown'] as const),
+		// Active fee tier & 24h volume progress (`GET /keys/:id/fee-tier`).
+		// Optional wallet scopes user volume contribution; omit to invalidate
+		// every wallet's cached entry for the key.
+		feeTier: (creatorId: string, wallet?: string) =>
+			wallet
+				? (['creators', creatorId, 'fee-tier', wallet] as const)
+				: (['creators', creatorId, 'fee-tier'] as const),
 		// Wallet-scoped lock-up status (#1163); invalidate without the wallet
 		// to drop every wallet's entry for the key.
 		lockup: (creatorId: string, wallet?: string) =>
