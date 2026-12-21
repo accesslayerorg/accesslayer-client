@@ -100,6 +100,8 @@ export const queryKeys = {
 			['creators', creatorId, 'snapshot-history', range] as const,
 		reputation: (creatorId: string) =>
 			['creators', creatorId, 'reputation'] as const,
+		holderReputation: (creatorId: string) =>
+			['creators', creatorId, 'holder-reputation'] as const,
 		priceFloor: (creatorId: string) =>
 			['creators', creatorId, 'price-floor'] as const,
 		// Optional wallet scopes the cache per connected wallet (#915); omit it
