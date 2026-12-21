@@ -132,6 +132,12 @@ import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
 import WhitelistStatusBadge from '@/components/common/WhitelistStatusBadge';
+import WhitelistGatedCard from '@/components/common/WhitelistGatedCard';
+import WhitelistAccessModal from '@/components/common/WhitelistAccessModal';
+import {
+	isWhitelistApplicationPending,
+	markWhitelistApplicationPending,
+} from '@/utils/whitelist.utils';
 import FlagKeyModal from '@/components/common/FlagKeyModal';
 import FlagProgress from '@/components/common/FlagProgress';
 import FrozenForReviewBanner from '@/components/common/FrozenForReviewBanner';
@@ -228,6 +234,10 @@ function CreatorDetailPageContent() {
 	const [secondaryRange, setSecondaryRange] =
 		useState<SecondaryPriceRange>('7d');
 	const [qrModalOpen, setQrModalOpen] = useState(false);
+	const [whitelistApplyModalOpen, setWhitelistApplyModalOpen] =
+		useState(false);
+	const [whitelistApplicationPending, setWhitelistApplicationPending] =
+		useState(false);
 
 	const {
 		data: creator,
@@ -426,9 +436,10 @@ function CreatorDetailPageContent() {
 
 	const isWhitelistGateActive = Boolean(
 		creator?.isWhitelistEnabled ??
-		creator?.whitelistEnabled ??
-		creator?.earlyAccessEnabled ??
-		false
+			creator?.whitelistEnabled ??
+			creator?.whitelist_enabled ??
+			creator?.earlyAccessEnabled ??
+			false
 	);
 
 	const whitelistEntries = creator?.whitelist ?? [];
@@ -460,10 +471,21 @@ function CreatorDetailPageContent() {
 		creator?.earlyAccessEnabled === true &&
 		(!hasValidPublicLaunchDate || isPublicLaunchPending);
 
+	const isWhitelistGated = isWhitelistGateActive && !isUserWhitelisted;
+
 	const isLockedOut =
-		isWhitelistGateActive &&
-		!isUserWhitelisted &&
+		isWhitelistGated &&
 		(isEarlyAccessRestricted || !creator?.publicLaunchDate);
+
+	useEffect(() => {
+		if (!id || !userAddress) {
+			setWhitelistApplicationPending(false);
+			return;
+		}
+		setWhitelistApplicationPending(
+			isWhitelistApplicationPending(id, userAddress)
+		);
+	}, [id, userAddress]);
 
 	const buyDisabledReason = !userAddress
 		? 'Connect your wallet to buy this key.'
@@ -941,6 +963,11 @@ function CreatorDetailPageContent() {
 
 						<CreatorProfileHeader
 							name={displayName}
+							whitelistBadge={
+								isWhitelistGateActive ? (
+									<WhitelistStatusBadge />
+								) : undefined
+							}
 							symbol={displaySymbol}
 							handle={creator.socialHandle || creator.instructorId}
 							creatorId={creator.id}
@@ -1150,6 +1177,13 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
+				{isWhitelistGated ? (
+					<WhitelistGatedCard
+						walletAddress={userAddress}
+						isPending={whitelistApplicationPending}
+						onApply={() => setWhitelistApplyModalOpen(true)}
+					/>
+				) : (
 				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
 					<Tabs defaultValue="buy" className="w-full">
 						<TabsList className="grid w-full grid-cols-2 bg-white/5 mb-4">
@@ -1171,8 +1205,6 @@ function CreatorDetailPageContent() {
 										<p className="text-xs font-semibold uppercase tracking-wider text-white/55">
 											Key Purchase
 										</p>
-
-										{isLockedOut && <WhitelistStatusBadge />}
 									</div>
 
 									<p className="mt-0.5 text-sm text-white/80">
@@ -1456,8 +1488,9 @@ function CreatorDetailPageContent() {
 								}
 							/>
 						</TabsContent>
-					</Tabs>
+											</Tabs>
 				</div>
+				)}
 
 				{auctionPhase !== 'inactive' && (
 					<div id="commit-reveal" data-testid="commit-reveal-panel">
@@ -2038,6 +2071,21 @@ function CreatorDetailPageContent() {
 						onOpenChange={setReportKeyModalOpen}
 						keyId={creator.id}
 						keyName={creator.title || creator.name || 'this key'}
+					/>
+				)}
+				{creator && (
+					<WhitelistAccessModal
+						open={whitelistApplyModalOpen}
+						onOpenChange={setWhitelistApplyModalOpen}
+						keyId={creator.id}
+						creatorName={creator.title || creator.name || 'this creator'}
+						walletAddress={userAddress}
+						onSuccess={() => {
+							if (id && userAddress) {
+								markWhitelistApplicationPending(id, userAddress);
+							}
+							setWhitelistApplicationPending(true);
+						}}
 					/>
 				)}
 				{creator && (

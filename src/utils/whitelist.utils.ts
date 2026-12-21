@@ -91,3 +91,44 @@ export function truncateAddress(address: string, start = 6, end = 6): string {
 	if (!address || address.length <= start + end) return address;
 	return `${address.slice(0, start)}…${address.slice(-end)}`;
 }
+
+/** localStorage key for a wallet's pending whitelist application on a key. */
+export function whitelistApplicationStorageKey(
+	keyId: string,
+	walletAddress: string
+): string {
+	return `whitelist-application:${keyId}:${walletAddress.toUpperCase()}`;
+}
+
+/** Returns true when this wallet already has a pending application for this key. */
+export function isWhitelistApplicationPending(
+	keyId: string,
+	walletAddress: string
+): boolean {
+	if (!keyId || !walletAddress || typeof window === 'undefined') return false;
+	try {
+		return (
+			window.localStorage.getItem(
+				whitelistApplicationStorageKey(keyId, walletAddress)
+			) === 'pending'
+		);
+	} catch {
+		return false;
+	}
+}
+
+/** Stores that this wallet has a pending application for this key. */
+export function markWhitelistApplicationPending(
+	keyId: string,
+	walletAddress: string
+): void {
+	if (!keyId || !walletAddress || typeof window === 'undefined') return;
+	try {
+		window.localStorage.setItem(
+			whitelistApplicationStorageKey(keyId, walletAddress),
+			'pending'
+		);
+	} catch {
+		// Ignore storage failures; the in-memory state still shows pending.
+	}
+}

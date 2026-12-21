@@ -25,6 +25,10 @@ vi.mock('wagmi', () => ({
 	useConnect: vi.fn(),
 }));
 
+vi.mock('@/providers/themeContext', () => ({
+	useTheme: () => ({ resolvedTheme: 'dark' }),
+}));
+
 vi.mock('@/services/keyComments.service', () => ({
 	keyCommentsService: {
 		getCommentsPage: vi.fn().mockResolvedValue({
@@ -407,15 +411,12 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(
-			await screen.findByTestId('early-access-badge')
+			await screen.findByTestId('whitelist-status-badge')
 		).toBeInTheDocument();
-		const buyButton =
-			screen.queryByTestId('creator-buy-button') ??
-			screen.getByTestId('key-detail-buy-button');
-		expect(buyButton).toBeDisabled();
-		expect(screen.getByRole('tooltip')).toHaveTextContent(
-			'Your wallet is not on the whitelist'
-		);
+		expect(screen.getByTestId('whitelist-gated-card')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('key-detail-buy-button')
+		).not.toBeInTheDocument();
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -423,7 +424,10 @@ describe('CreatorDetailPage Integration', () => {
 				earlyAccessWhitelist: [walletAddress.toLowerCase()],
 			});
 		});
-		await waitFor(() => expect(buyButton).toBeEnabled());
+		await waitFor(() =>
+			expect(screen.getByTestId('invest-tab-buy')).toBeInTheDocument()
+		);
+		expect(screen.getByTestId('key-detail-buy-button')).toBeEnabled();
 	});
 
 	it('shows the configured public launch date and removes early access badge when disabled', async () => {

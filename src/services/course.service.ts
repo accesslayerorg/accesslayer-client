@@ -184,6 +184,8 @@ export interface Course {
 	isWhitelistEnabled?: boolean;
 	/** Backward-compatible alias for isWhitelistEnabled. */
 	whitelistEnabled?: boolean;
+	/** Snake-case API alias for isWhitelistEnabled (#1591). */
+	whitelist_enabled?: boolean;
 	/** Approved wallet addresses on the early-access whitelist (#1031). */
 	whitelist?: WhitelistEntry[];
 	/** Migration details shown when a deprecated key has a successor. */
