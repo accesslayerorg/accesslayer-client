@@ -12,7 +12,7 @@ import { STROOPS_PER_XLM } from '@/constants/stellar';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
-type DraftOrder = { id: number; creatorId: string; side: 'buy' | 'sell'; quantity: number; slippageBps: number };
+type DraftOrder = { id: number; creatorId: string; side: 'buy' | 'sell'; quantity: number };
 
 export default function BatchTradePanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
 	const wallet = useConnectedWallet(state => state.walletKey);
@@ -24,7 +24,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 	const [creatorId, setCreatorId] = useState('');
 	const [side, setSide] = useState<'buy' | 'sell'>('buy');
 	const [quantity, setQuantity] = useState(1);
-	const [slippageBps, setSlippageBps] = useState(500);
+	const [slippageBps, setSlippageBps] = useState<number | ''>(500);
 	const [results, setResults] = useState<Awaited<ReturnType<typeof mutation.mutateAsync>>['results'] | null>(null);
 	const courses = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data]);
 	const holdings = useMemo(() => holdingsQuery.data ?? [], [holdingsQuery.data]);
@@ -46,17 +46,18 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		if (!creatorId || quantity < 1 || !Number.isFinite(quantity)) return;
 		const held = holdings.find(item => item.creatorId === creatorId)?.quantity ?? 0;
 		if (side === 'sell' && quantity > held) return;
-		setOrders(current => [...current, { id: Date.now(), creatorId, side, quantity, slippageBps }]);
+		if (orders.length >= 20) return;
+		setOrders(current => [...current, { id: Date.now(), creatorId, side, quantity }]);
 		setResults(null);
 	};
 	const execute = async () => {
-		if (!orders.length || sellExceeded || mutation.isPending) return;
+		if (!orders.length || slippageBps === '' || sellExceeded || mutation.isPending) return;
 	const payload: BatchTradeOrder[] = orders.map(order => {
 			const course = getCourse(order.creatorId);
 			const priceStroops = Number(course?.priceStroops) || 0;
-			return { creatorId: order.creatorId, side: order.side, quantity: order.quantity, slippageBps: order.slippageBps, priceStroops };
+			return { creatorId: order.creatorId, side: order.side, quantity: order.quantity, slippageBps, priceStroops };
 		});
-		const response = await mutation.mutateAsync({ orders: payload });
+		const response = await mutation.mutateAsync({ orders: payload, max_total_slippage_bps: slippageBps });
 		setResults(response.results);
 	};
 	const close = (next: boolean) => { onOpenChange(next); if (!next) { setResults(null); setOrders([]); } };
@@ -78,25 +79,26 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 					</select>
 					<select aria-label="Trade side" value={side} onChange={event => setSide(event.target.value as 'buy' | 'sell')} className="rounded-xl bg-slate-900 px-3 py-2 text-white"><option value="buy">Buy</option><option value="sell">Sell</option></select>
 					<input aria-label="Order amount" type="number" min={1} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" />
-					<select aria-label="Slippage tolerance" value={slippageBps} onChange={event => setSlippageBps(Number(event.target.value))} className="rounded-xl bg-slate-900 px-3 py-2 text-white"><option value={100}>1%</option><option value={300}>3%</option><option value={500}>5%</option><option value={1000}>10%</option></select>
-					<Button onClick={addOrder} disabled={!creatorId || quantity < 1}>Add order</Button>
+					<label className="flex items-center gap-2 text-xs text-white/60">Max batch slippage (bps)<input aria-label="Maximum total slippage in basis points" type="number" min={1} max={5000} value={slippageBps} onChange={event => setSlippageBps(event.target.value === "" ? "" : Number(event.target.value))} className="w-24 rounded-xl bg-white/[0.04] px-3 py-2 text-white" /></label>
+					<Button onClick={addOrder} disabled={!creatorId || quantity < 1 || orders.length >= 20}>Add order ({orders.length}/20)</Button>
 				</div>
 				{coursesQuery.isLoading && <p className="text-sm text-white/50">Loading creator keys…</p>}
 				<div className="max-h-64 space-y-2 overflow-y-auto">{orders.map(order => {
 					const course = getCourse(order.creatorId);
 					return <div key={order.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 rounded-xl border border-white/10 p-3 text-sm">
-						<span className="truncate">{course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys · {order.slippageBps / 100}% slippage</span></span>
+						<span className="truncate">{course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys</span></span>
 						<span>{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM` : '—'}</span>
 						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
 						<Button variant="ghost" onClick={() => setOrders(current => current.filter(item => item.id !== order.id))}>Remove</Button>
 					</div>;
 				})}</div>
 				{sellExceeded && <p role="alert" className="text-sm text-red-400">A sell order exceeds the available key balance.</p>}
+				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Shared max slippage</span><span>{slippageBps === "" ? "Required" : `${slippageBps} bps (${(slippageBps / 100).toFixed(2)}%)`}</span></div>
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees</span><span>{formatXlm(totalFees)} XLM</span></div>
 				<div className="flex justify-between font-semibold"><span>Estimated buy cost</span><span>{formatXlm(totalCost)} XLM</span></div>
 				{orders.length > 0 && <FiatValue xlmAmount={totalCost / STROOPS_PER_XLM} className="block text-right text-amber-300/70" />}
 			</div>}
-			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || sellExceeded || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
+			<DialogFooter><div className="flex gap-2"><Button variant="ghost" onClick={() => close(false)}>Close</Button>{results ? <Button onClick={() => setResults(null)}>Edit orders</Button> : <Button onClick={() => void execute()} disabled={!orders.length || slippageBps === '' || !Number.isFinite(slippageBps) || slippageBps <= 0 || slippageBps > 5000 || sellExceeded || mutation.isPending || simulatedBatch.isBlocked} title={simulatedBatch.blockedReason ?? undefined}>{mutation.isPending ? 'Executing batch…' : 'Execute batch'}</Button>}</div></DialogFooter>
 		</DialogContent>
 	</Dialog>;
 }
