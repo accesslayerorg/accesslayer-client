@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreatorDetail, usePriceHistory } from '@/hooks/useCreators';
 import { useKeyFreeze } from '@/hooks/useKeyFreeze';
+import { useKeyCircuitBreaker } from '@/hooks/useKeyCircuitBreaker';
+import KeyCircuitBreakerBanner from '@/components/common/KeyCircuitBreakerBanner';
 import {
 	useKeyPriceFloor,
 	resolvePriceFloorStroops,
@@ -135,6 +137,7 @@ import KeySplitBanner from '@/components/common/KeySplitBanner';
 import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import MergeProposalBanner from '@/components/common/MergeProposalBanner';
+import KeyMergingBadge from '@/components/common/KeyMergingBadge';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
@@ -306,6 +309,9 @@ function CreatorDetailPageContent() {
 	const profile = useProfileStore(state => state.profile);
 	const { address: connectedWalletAddress } = useAccount();
 	const userAddress = connectedWalletAddress ?? profile?.id;
+
+	// Circuit breaker triggered state + admin reset (#1645).
+	const circuitBreaker = useKeyCircuitBreaker(id, userAddress);
 
 	const { data: holdings = [] } = useWalletHoldings(userAddress ?? '');
 
@@ -973,6 +979,8 @@ function CreatorDetailPageContent() {
 					isConnected={Boolean(userAddress)}
 				/>
 
+				<KeyMergingBadge keyId={id || ''} />
+
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-2">
 						<CreatorProfileStaleIndicator
@@ -1197,6 +1205,13 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
+				{circuitBreaker.isTriggered && circuitBreaker.status ? (
+					<KeyCircuitBreakerBanner
+						status={circuitBreaker.status}
+						isAdmin={circuitBreaker.isAdmin}
+						onReset={input => circuitBreaker.reset.mutateAsync(input)}
+					/>
+				) : (
 				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
 					<Tabs defaultValue="buy" className="w-full">
 						<TabsList className="grid w-full grid-cols-2 bg-white/5 mb-4">
@@ -1511,6 +1526,7 @@ function CreatorDetailPageContent() {
 						</TabsContent>
 					</Tabs>
 				</div>
+				)}
 
 				{auctionPhase !== 'inactive' && (
 					<div id="commit-reveal" data-testid="commit-reveal-panel">
@@ -2073,7 +2089,9 @@ function CreatorDetailPageContent() {
 						isSubmitting={tradeSubmitting}
 						walletAddress={connectedWalletAddress ?? undefined}
 						requireConfirmation={true}
-						tradingPaused={creator.tradingPaused}
+						tradingPaused={
+							creator.tradingPaused || circuitBreaker.isTriggered
+						}
 						keyFreeze={keyFreeze}
 						priceFloorStroops={priceFloorStroops}
 						priceFloorActive={isFloorActive}

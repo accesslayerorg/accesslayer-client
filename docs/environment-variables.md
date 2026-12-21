@@ -97,3 +97,25 @@ Use this checklist before opening a PR that adds a new variable:
 - Optional values use `.optional()` or a safe `.default(...)`.
 - Application code reads from `env`, not `import.meta.env`.
 - The variable name starts with `VITE_` if browser code needs it.
+
+## Build version and commit
+
+The build version and commit shown in the footer, debug drawer, error
+boundary, telemetry events and error reports are not environment
+variables you set by hand. They are injected at build time through Vite
+`define` in `vite.config.ts` and read in app code from
+`src/utils/buildInfo.utils.ts`:
+
+- Version: the `version` field in `package.json`.
+- Commit: the first valid commit hash found in `VITE_COMMIT_SHA`,
+  `COMMIT_SHA`, `VERCEL_GIT_COMMIT_SHA`, `GITHUB_SHA` or `COMMIT_REF`,
+  otherwise the local git `HEAD`. Hosting and CI providers usually set
+  one of these for you.
+- Local builds with no commit available show a clear `dev` marker
+  instead of a made-up hash.
+
+Both values are resolved locally during the build, with no network
+access. The build also emits a `version.json` file next to the bundle
+holding the same two values. On load the app fetches that file and logs
+a console warning when the running build differs from the latest
+deployed build, for example when a tab is served from a stale cache.

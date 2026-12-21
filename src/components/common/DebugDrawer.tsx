@@ -25,6 +25,7 @@ import { serializeRedactedDiagnostics } from '@/utils/debugRedaction.utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import { buildInfo } from '@/utils/buildInfo.utils';
 import showToast from '@/utils/toast.util';
 
 export function DebugDrawer() {
@@ -89,14 +90,16 @@ export function DebugDrawer() {
 			? 'https://mainnet.sorobanrpc.com'
 			: 'https://soroban-testnet.stellar.org');
 
-	const buildVersion = '0.0.0';
+	const buildVersion = buildInfo.label;
+	const buildCommit = buildInfo.commit;
 	const appEnvironment = import.meta.env.MODE || 'development';
 
 	const handleCopyDiagnostics = async () => {
 		const diagnosticsData = {
 			timestamp: new Date().toISOString(),
 			build: {
-				version: buildVersion,
+				version: buildInfo.version,
+				commit: buildCommit,
 				mode: appEnvironment,
 			},
 			network: {
@@ -235,6 +238,12 @@ export function DebugDrawer() {
 									<dt className="text-white/60">Build Version</dt>
 									<dd data-testid="debug-version" className="font-mono text-white">
 										{buildVersion}
+									</dd>
+								</div>
+								<div className="flex items-center justify-between">
+									<dt className="text-white/60">Build Commit</dt>
+									<dd data-testid="debug-commit" className="font-mono text-white">
+										{buildCommit}
 									</dd>
 								</div>
 								<div className="flex items-center justify-between">

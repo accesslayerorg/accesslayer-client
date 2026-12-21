@@ -8,6 +8,7 @@ import Web3Provider from './providers/Web3Provider.tsx';
 import { ThemeProvider } from './providers/ThemeProvider.tsx';
 import { PendingTransactionProvider } from './contexts/PendingTransactionContext';
 import { registerUnhandledRejectionLogger } from './utils/unhandledRejectionLogger';
+import { checkLatestDeployedBuild } from './utils/buildInfo.utils';
 import { queryClient } from './providers/web3Utils';
 import {
 	restorePersistedQueries,
@@ -15,6 +16,10 @@ import {
 } from './lib/queryPersistence';
 
 registerUnhandledRejectionLogger();
+
+// Warn in the console if this tab is running an older build than the
+// latest deployed one. Silent for local builds and on any failure.
+void checkLatestDeployedBuild();
 
 // Restore IndexedDB-persisted queries before the first render so the UI
 // has stale data available immediately (#754).

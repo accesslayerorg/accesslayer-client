@@ -50,6 +50,8 @@ export const queryKeys = {
 		stats: (creatorId: string) => ['creators', creatorId, 'stats'] as const,
 		auctionBids: (creatorId: string) =>
 			['creators', creatorId, 'auction-bids'] as const,
+		circuitBreaker: (creatorId: string) =>
+			['creators', creatorId, 'circuit-breaker'] as const,
 		tradeLimits: (creatorId: string) =>
 			['creators', creatorId, 'trade-limits'] as const,
 		spotlightAuction: (creatorId: string) =>
@@ -90,6 +92,8 @@ export const queryKeys = {
 			['creators', keyId, 'related', limit] as const,
 		performanceBond: (creatorId: string) =>
 			['creators', creatorId, 'performance-bond'] as const,
+		bondStatus: (keyId: string) =>
+			['creators', keyId, 'bond-status'] as const,
 		keyFlags: (creatorId: string) =>
 			['creators', creatorId, 'flags'] as const,
 		snapshotHistory: (creatorId: string, range: string) =>
@@ -306,6 +310,13 @@ export const queryKeys = {
 	mergeProposal: {
 		bySourceKey: (sourceKeyId: string) =>
 			['mergeProposal', 'source', sourceKeyId] as const,
+	},
+	keyMerge: {
+		all: () => ['keyMerge'] as const,
+		config: () => ['keyMerge', 'config'] as const,
+		ownedKeys: (wallet: string) =>
+			['keyMerge', 'ownedKeys', wallet] as const,
+		byKey: (keyId: string) => ['keyMerge', 'byKey', keyId] as const,
 	},
 	staker: {
 		protocolRevenue: (wallet: string) =>

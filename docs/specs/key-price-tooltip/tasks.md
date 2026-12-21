@@ -6,7 +6,7 @@ Enhance `KeySupplyBadge` with a rich tooltip showing key price metadata (last-up
 
 ## Tasks
 
-- [x]  1. Extend Tooltip component to accept ReactNode content
+- [x] 1. Extend Tooltip component to accept ReactNode content
    - Widen the `content` prop type from `string` to `React.ReactNode` in `src/components/ui/tooltip.tsx`
    - Add a stable `id` to the overlay `<div>` using `useId`
    - Track visibility in local state so `aria-describedby` can be conditionally applied on the trigger wrapper
@@ -38,10 +38,10 @@ Enhance `KeySupplyBadge` with a rich tooltip showing key price metadata (last-up
       - **Property 10: ReactNode content renders unchanged**
       - **Validates: Requirements 7.1, 7.2**
 
-- [x]  2. Checkpoint — Ensure all Tooltip tests pass
+- [x] 2. Checkpoint — Ensure all Tooltip tests pass
    - Ensure all tests pass, ask the user if questions arise.
 
-- [x]  3. Implement formatRelativeTime utility and KeyPriceTooltipContent component
+- [x] 3. Implement formatRelativeTime utility and KeyPriceTooltipContent component
    - Add `formatRelativeTime(iso: string | null | undefined): string` as a pure function co-located in `src/components/common/KeySupplyBadge.tsx`
       - Returns `"just now"` for < 60 s, `"Updated N min ago"` for minutes, `"Updated N hr ago"` for hours, `"Updated N day(s) ago"` for days
       - Returns `"Last updated: N/A"` for null, undefined, or unparseable input
@@ -67,10 +67,10 @@ Enhance `KeySupplyBadge` with a rich tooltip showing key price metadata (last-up
       - Cover: future date, exactly 0 s, 59 s, 60 s, 59 min, 60 min, 23 hr, 24 hr, invalid string
       - _Requirements: 2.1, 2.2_
 
-- [x]  4. Checkpoint — Ensure all utility and content component tests pass
+- [x] 4. Checkpoint — Ensure all utility and content component tests pass
    - Ensure all tests pass, ask the user if questions arise.
 
-- [x]  5. Wire tooltip into KeySupplyBadge
+- [x] 5. Wire tooltip into KeySupplyBadge
    - Add `TooltipContent` interface and optional `tooltipContent` prop to `KeySupplyBadgeProps` in `src/components/common/KeySupplyBadge.tsx`
    - When `tooltipContent` is provided, wrap the existing badge output in `<Tooltip content={<KeyPriceTooltipContent ... />}>`
    - When `tooltipContent` is absent, render the badge exactly as before (no wrapper, no visual change)
@@ -85,7 +85,7 @@ Enhance `KeySupplyBadge` with a rich tooltip showing key price metadata (last-up
       - Render `<Tooltip content="hello">` and assert the string renders correctly
       - _Requirements: 7.1_
 
-- [x]  6. Final checkpoint — Ensure all tests pass
+- [x] 6. Final checkpoint — Ensure all tests pass
    - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

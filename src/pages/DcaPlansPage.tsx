@@ -8,6 +8,7 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { Link } from 'react-router';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 
 export default function DcaPlansPage() {
 	useDocumentTitle('DCA Recurring Plans — AccessLayer');
@@ -26,6 +27,7 @@ export default function DcaPlansPage() {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const simulatedPlans = getSimulatedActionState('dca-plans');
 	const [selectedPlanForHistory, setSelectedPlanForHistory] = useState<string | null>(null);
+	const { confirm, dialog } = useConfirmDialog();
 
 	const activeSelectedPlan = plans.find((p) => p.id === selectedPlanForHistory) || plans[0] || null;
 
@@ -37,8 +39,15 @@ export default function DcaPlansPage() {
 		resumePlan(planId);
 	};
 
-	const handleCancel = (planId: string) => {
-		if (window.confirm('Are you sure you want to cancel this recurring purchase plan?')) {
+	const handleCancel = async (planId: string) => {
+		const confirmed = await confirm({
+			title: 'Cancel recurring purchase plan',
+			description:
+				'Cancelling this plan stops future scheduled purchases. Completed purchases stay in your history.',
+			confirmLabel: 'Cancel plan',
+			destructive: true,
+		});
+		if (confirmed) {
 			cancelPlan(planId);
 		}
 	};
@@ -237,7 +246,9 @@ export default function DcaPlansPage() {
 												{plan.status !== 'cancelled' && (
 													<button
 														type="button"
-														onClick={() => handleCancel(plan.id)}
+														onClick={() => {
+															void handleCancel(plan.id);
+														}}
 														className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/40 hover:text-rose-400 hover:border-rose-500/30"
 														title="Cancel plan"
 														data-testid={`cancel-plan-btn-${plan.id}`}
@@ -351,6 +362,7 @@ export default function DcaPlansPage() {
 				userWallet={wallet}
 				onCreatePlan={createPlan}
 			/>
+			{dialog}
 		</div>
 	);
 }

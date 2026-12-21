@@ -1,3 +1,14 @@
+// Domain-split course/key API. Existing imports keep working through this barrel.
+export * from './course/course.catalog.types';
+export * from './course/course.config.types';
+export * from './course/course.market.types';
+import { BaseApiService } from './api.service';
+import { courseCatalogMethods } from './course/course.catalog.methods';
+import { courseConfigMethods } from './course/course.config.methods';
+import { courseMarketMethods } from './course/course.market.methods';
+
+class CourseService extends BaseApiService {
+	PROFILE_CACHE_TTL = 30000;
 // src/services/course.service.ts
 import { BaseApiService, ApiError, type APIResponse } from './api.service';
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
@@ -609,6 +620,33 @@ export interface KeyStats {
 
 /** Single bid placed during a key's pre-launch auction window (#924). */
 /** Per-swap buy/sell size caps for a key (#1160). `null` means no limit. */
+/** Circuit breaker state for a key (#1645). */
+export type KeyCircuitBreakerState = 'active' | 'triggered';
+
+/**
+ * Circuit breaker status for a key (#1645).
+ * GET /keys/:keyId/circuit-breaker/status
+ */
+export interface KeyCircuitBreakerStatus {
+	status: KeyCircuitBreakerState;
+	/** ISO timestamp when the breaker tripped; null while active. */
+	triggeredAt?: string | null;
+	/** Observed price velocity (percent) that tripped the breaker. */
+	velocityPct?: number | null;
+	/** Configured velocity threshold (percent). */
+	thresholdPct?: number | null;
+	/** Exact message an authorised wallet must sign to reset the breaker. */
+	resetMessage?: string | null;
+	/** Wallets holding the admin role on this key, when the API reports them. */
+	adminWallets?: string[] | null;
+}
+
+export interface ResetKeyCircuitBreakerInput {
+	signature: string;
+	signer: string;
+	message: string;
+}
+
 export interface KeyTradeLimits {
 	maxBuy: number | null;
 	maxSell: number | null;
@@ -800,6 +838,39 @@ class CourseService extends BaseApiService {
 			);
 
 			return response.data.data ?? [];
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Circuit breaker status for a key (#1645).
+	 * GET /keys/:keyId/circuit-breaker/status
+	 */
+	async getKeyCircuitBreakerStatus(
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
+		try {
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
+
+			return response.data.data ?? { status: 'active' };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Submit a wallet-signed reset for a tripped circuit breaker (#1645).
+	 * POST /keys/:keyId/circuit-breaker/reset
+	 */
+	async resetKeyCircuitBreaker(
+		keyId: string,
+		input: ResetKeyCircuitBreakerInput
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
 		} catch (error) {
 			throw this.handleError(error);
 		}
@@ -1202,5 +1273,6 @@ class CourseService extends BaseApiService {
 		}
 	}
 }
+Object.assign(CourseService.prototype, courseCatalogMethods, courseConfigMethods, courseMarketMethods);
 
-export const courseService = new CourseService();
+export const courseService = new CourseService() as CourseService & typeof courseCatalogMethods & typeof courseConfigMethods & typeof courseMarketMethods;
