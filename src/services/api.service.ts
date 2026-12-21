@@ -279,7 +279,7 @@ apiClient.interceptors.response.use(
 
 // BASE CLASS - All services inherit from this
 export class BaseApiService {
-	protected api: AxiosInstance;
+	public api: AxiosInstance;
 	protected API_URL: string;
 	private ACCESS_TOKEN: string = ACCESS_TOKEN_COOKIE;
 	private REFRESH_TOKEN: string = REFRESH_TOKEN_COOKIE;
@@ -304,7 +304,7 @@ export class BaseApiService {
 	}
 
 	// Common error handler
-	protected handleError(error: unknown): ApiError {
+	public handleError(error: unknown): ApiError {
 		let apiError: ApiError;
 		if (axios.isAxiosError(error)) {
 			const axiosError = error as AxiosError<APIErrorResponse>;

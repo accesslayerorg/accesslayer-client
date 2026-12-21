@@ -25,6 +25,7 @@ export default defineConfig({
 			...configDefaults.exclude,
 			'**/.kilo/**',
 			'**/.kiro/**',
+			'**/.freebuff/**',
 			'**/node_modules/**',
 			'**/dist/**',
 		],
