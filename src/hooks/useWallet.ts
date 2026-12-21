@@ -31,6 +31,10 @@ import {
 	assertSimulatedActionAllowed,
 	assertSimulatedCallAllowed,
 } from '@/utils/demoMode.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 export function useWallet() {
 	return useStellarWallet();
@@ -258,20 +262,6 @@ export function recordTradeCostBasis(
 		.recordSell(address, trade.creatorId, { quantity });
 }
 
-/**
- * Placeholder transaction hash for the stubbed trade submission. The on-chain
- * call that replaces the simulation populates this from
- * `sendTransactionResponse.hash`; until then the pending-transaction tracker
- * needs a 32-byte hash to display and poll.
- */
-function createSubmittedTradeHash(): string {
-	let hash = '';
-	for (let index = 0; index < 64; index += 1) {
-		hash += Math.floor(Math.random() * 16).toString(16);
-	}
-	return hash;
-}
-
 export function useTradeMutation(address: string) {
 	const queryClient = useQueryClient();
 	const addPendingTransaction = usePendingTxStore(
@@ -291,8 +281,10 @@ export function useTradeMutation(address: string) {
 			// (#1559).
 			assertSimulatedActionAllowed('key-trading');
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const, txHash: createSubmittedTradeHash() };
+			return requireTransactionHash({
+				success: true as const,
+				txHash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async ({
 			creatorId,
@@ -511,8 +503,10 @@ async function submitWalletContractCall(
 ) {
 	assertSimulatedCallAllowed(functionName);
 	void args;
-	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-	return { success: true as const };
+	return requireTransactionHash({
+		success: true as const,
+		hash: createSimulatedTransactionHash(),
+	});
 }
 
 export function useSelfFreezeMutation(address: string) {
@@ -614,10 +608,12 @@ export function useReinvestDividendMutation(address: string) {
 		mutationFn: async (variables: ReinvestDividendVariables) => {
 			// In production this submits the on-chain `reinvest_dividend`
 			// contract function with the holder's `key_id` (`variables.keyId`).
-			// Here we simulate latency and accept the payload.
+			// Demo mode returns a transaction receipt for the simulated action.
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async ({ keyId, keys, amount }: ReinvestDividendVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -715,20 +711,27 @@ export function useClaimStakeMutation(address: string) {
 		mutationFn: async (variables: ClaimStakeVariables) => {
 			assertSimulatedActionAllowed('key-staking');
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
-			showToast.success('Stake claimed');
+			showToast.transactionSuccess(
+				'Stake claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }
@@ -750,11 +753,11 @@ export function useRedeemDeprecatedKeyMutation(address: string) {
 	const mutation = useMutation({
 		mutationKey: ['redeem-deprecated-key', address],
 		mutationFn: async (variables: RedeemDeprecatedKeyVariables) => {
-			// In production this would call the on-chain `redeem` contract
-			// function for a deprecated key. Here we simulate latency.
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async ({ creatorId }: RedeemDeprecatedKeyVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -814,8 +817,10 @@ export function useBatchBuyMutation(address?: string) {
 			// Existing recipient batch buy flow (separate from key trading).
 			assertSimulatedActionAllowed('batch-trading');
 			void orders;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async () => {
 			// Optionally optimistic updates to holdings could be applied here.
@@ -843,9 +848,8 @@ export function useBatchTradeMutation(address?: string) {
 		mutationKey: ['batch-trade', address],
 		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
 			assertSimulatedActionAllowed('batch-trading');
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
-			const transactionHash = `batch-${Date.now().toString(16)}`;
-			return {
+			const transactionHash = createSimulatedTransactionHash();
+			return requireTransactionHash({
 				success: true as const,
 				transactionHash,
 				results: orders.map(order => ({
@@ -856,7 +860,7 @@ export function useBatchTradeMutation(address?: string) {
 					transactionHash,
 					error: undefined as string | undefined,
 				})),
-			};
+			});
 		},
 		onSuccess: () => {
 			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
@@ -972,8 +976,10 @@ export function useGiftKeyMutation(address?: string) {
 
 	return useMutation({
 		mutationKey: ['contract', 'gift_key', address],
-		mutationFn: (variables: GiftKeyVariables) =>
-			creatorKeysContractService.giftKey(variables),
+		mutationFn: async (variables: GiftKeyVariables) =>
+			requireTransactionHash(
+				await creatorKeysContractService.giftKey(variables)
+			),
 		onMutate: async ({ keyId, quantity }) => {
 			if (!address) return {};
 			const queryKey = queryKeys.wallet.holdings(address);
