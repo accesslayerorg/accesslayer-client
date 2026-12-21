@@ -50,7 +50,7 @@ export const useStaleData = (
 		() => isStale(lastFetchedAt, thresholdMs),
 		// `tick` is intentionally part of the dep array so a `setTick`
 		// re-evaluates the result without changing `lastFetchedAt`.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- tick intentionally re-evaluates staleness without updating lastFetchedAt.
 		[lastFetchedAt, thresholdMs, tick]
 	);
 
@@ -76,7 +76,7 @@ export const useStaleData = (
 		// `hasFiredForCurrentEpoch` is intentionally checked but not
 		// listed: we never want a state change *here* to re-trigger the
 		// effect — only the `stale` transition does.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Only a stale-state transition should retrigger this effect.
 	}, [result.stale, lastFetchedAt]);
 
 	// Schedule a re-check at the precise moment the data goes stale.

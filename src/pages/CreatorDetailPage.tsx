@@ -93,8 +93,10 @@ import SecondaryMarketPriceChart from '@/components/common/SecondaryMarketPriceC
 import { KeyDepthChart } from '@/components/common/KeyDepthChart';
 import { RevenueSharePanel } from '@/components/common/RevenueSharePanel';
 import EarlyInvestorBonusChip from '@/components/common/EarlyInvestorBonusChip';
+import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
 import PaymentScheduleTimeline from '@/components/common/PaymentScheduleTimeline';
 import { useEarlyIncentive } from '@/hooks/useEarlyIncentive';
+import { useKeyFeeTier, invalidateKeyFeeTier } from '@/hooks/useKeyFeeTier';
 import { useSecondaryPrices } from '@/hooks/useSecondaryPrices';
 import { usePaymentSchedule } from '@/hooks/usePaymentSchedule';
 import type { SecondaryPriceRange } from '@/services/secondaryPrices.service';
@@ -369,6 +371,11 @@ function CreatorDetailPageContent() {
 		id || ''
 	);
 
+	const { data: keyFeeTier, isLoading: isKeyFeeTierLoading } = useKeyFeeTier(
+		id || '',
+		userAddress
+	);
+
 	// Configured content gate for the key (#1207). Unconfigured keys keep the
 	// gated content section hidden.
 	const { config: contentGate } = useContentGateConfig(id || '');
@@ -564,6 +571,10 @@ function CreatorDetailPageContent() {
 					} from ${creator?.title || 'Creator'}`
 				);
 
+				if (id) {
+					invalidateKeyFeeTier(queryClient, id);
+				}
+
 				setBuyDialogOpen(false);
 			} catch (error) {
 				showToast.error(getSignatureErrorMessage(error));
@@ -597,6 +608,10 @@ function CreatorDetailPageContent() {
 					amount === 1 ? '' : 's'
 				} from ${creator?.title || 'Creator'}`
 			);
+
+			if (id) {
+				invalidateKeyFeeTier(queryClient, id);
+			}
 
 			setBuyDialogOpen(false);
 			setLastPurchasedAmount(amount);
@@ -1216,6 +1231,12 @@ function CreatorDetailPageContent() {
 										incentive={earlyIncentive}
 										isLoading={isEarlyIncentiveLoading}
 										className="mt-2"
+									/>
+
+									<KeyFeeTierIndicator
+										feeTier={keyFeeTier}
+										isLoading={isKeyFeeTierLoading}
+										className="mt-3"
 									/>
 
 									{creator.publicLaunchDate &&
@@ -2008,6 +2029,8 @@ function CreatorDetailPageContent() {
 						launchPenaltyBps={creator.launchPenaltyBps}
 						keyConfig={keyConfig}
 						isKeyConfigLoading={isKeyConfigLoading}
+						feeTier={keyFeeTier}
+						isFeeTierLoading={isKeyFeeTierLoading}
 						initialAmount={retirementSellQuantity ?? undefined}
 						onOpenChange={open => {
 							setBuyDialogOpen(open);

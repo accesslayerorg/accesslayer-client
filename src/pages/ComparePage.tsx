@@ -96,7 +96,7 @@ export default function ComparePage() {
 					points: historyQueries[i]?.data,
 				}))
 			),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Query timestamps track updates without depending on unstable query objects.
 		[keyIds, historyQueries.map(q => q.dataUpdatedAt).join(',')]
 	);
 

@@ -61,6 +61,8 @@ import {
 } from '@/utils/dynamicFeeRate.utils';
 import { courseService, type KeyConfig } from '@/services/course.service';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
+import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
+import type { KeyFeeTier } from '@/utils/keyFeeTier.utils';
 import CircuitBreakerStatusIndicator from '@/components/common/CircuitBreakerStatusIndicator';
 import { evaluateCircuitBreakerStatus } from '@/utils/circuitBreaker.utils';
 import {
@@ -148,6 +150,10 @@ export interface TradeDialogProps {
 	keyConfig?: KeyConfig | null;
 	/** Whether the key config query is still loading. */
 	isKeyConfigLoading?: boolean;
+	/** Active fee tier & 24h volume progress for this key. */
+	feeTier?: KeyFeeTier | null;
+	/** Whether the fee tier query is still loading. */
+	isFeeTierLoading?: boolean;
 	/** Optional sell quantity to prefill when opening the dialog. */
 	initialAmount?: number;
 	/** Key-level circuit breaker threshold in percent (defaults to keyConfig or 15%) (#1034). */
@@ -208,6 +214,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 	availableSupply = null,
 	keyConfig,
 	isKeyConfigLoading = false,
+	feeTier = null,
+	isFeeTierLoading = false,
 	initialAmount,
 	circuitBreakerThresholdPercent,
 	circuitBreakerThresholdBps,
@@ -323,7 +331,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 		if (open && side === 'buy' && creatorId && activeAddress) {
 			void fetchCap(creatorId, activeAddress);
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Refresh allowance and cap when the relevant dialog inputs change.
 	}, [open, side, activeAddress, creatorId, initialAmount]);
 
 	// Keyboard shortcuts for amount adjustment.
@@ -1050,6 +1058,11 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 				spreadStroops={keyConfig?.spreadStroops}
 				spreadBps={keyConfig?.spreadBps}
 				isLoading={isKeyConfigLoading}
+			/>
+
+			<KeyFeeTierIndicator
+				feeTier={feeTier}
+				isLoading={isFeeTierLoading}
 			/>
 
 			{side === 'sell' && (
