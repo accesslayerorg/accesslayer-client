@@ -395,6 +395,13 @@ export const queryKeys = {
 		stakes: (wallet: string, keyId: string) =>
 			['staking-vault', 'stakes', wallet, keyId] as const,
 	},
+	keyStaking: {
+		/** Pool-level rate + total staked for a key (#1593). */
+		pool: (keyId: string) => ['key-staking', keyId, 'pool'] as const,
+		/** Wallet-scoped staking position for a key (#1593). */
+		position: (keyId: string, wallet: string) =>
+			['key-staking', keyId, 'position', wallet] as const,
+	},
 	milestoneRewards: {
 		byWallet: (wallet: string) => ['milestone-rewards', wallet] as const,
 	},

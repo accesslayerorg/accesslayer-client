@@ -44,6 +44,7 @@ import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPan
 import GraduationCelebration from '@/components/common/GraduationCelebration';
 import StakingRewardsSection from '@/components/common/StakingRewardsSection';
 import StakingVaultPanel from '@/components/common/StakingVaultPanel';
+import KeyStakingPanel from '@/components/common/KeyStakingPanel';
 import DeprecationNotice from '@/components/common/DeprecationNotice';
 import DeprecationBanner from '@/components/common/DeprecationBanner';
 import SubscriptionAccessGate from '@/components/common/SubscriptionAccessGate';
@@ -1539,6 +1540,13 @@ function CreatorDetailPageContent() {
 					availableBalance={tradableHoldingsCount}
 					rewardPoolBalance={stakingStats.stakingPoolBalance ?? 0}
 					isLoading={isLoading}
+				/>
+
+				{/* Key staking — rate display, stake/unstake/claim (#1593) */}
+				<KeyStakingPanel
+					keyId={id ?? ''}
+					userAddress={userAddress}
+					availableBalance={tradableHoldingsCount}
 				/>
 
 				<SectionErrorBoundary sectionName="graduation">
