@@ -7,7 +7,6 @@ export interface KeyHolderSnapshot {
   total_supply: string | number;
   merkle_root: string;
   created_at?: string;
-  [key: string]: unknown;
 }
 
 export interface KeyHolderSnapshotPage {
