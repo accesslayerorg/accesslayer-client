@@ -28,6 +28,8 @@ export default defineConfig({
 			'**/.freebuff/**',
 			'**/node_modules/**',
 			'**/dist/**',
+			// Playwright smoke tests run with `pnpm test:e2e` (#1529).
+			'e2e/**',
 		],
 	},
 	resolve: {

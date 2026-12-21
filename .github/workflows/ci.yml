@@ -43,11 +43,62 @@ jobs:
                 src/hooks/__tests__/useAutoInvest.test.tsx \
                 src/test/__tests__/renderWithProviders.test.tsx
 
-         - name: Lint
+         - name: Lint (includes the safe-storage rule)
            run: pnpm lint
+
+         - name: Block mock data in production code
+           run: pnpm check:mock-data
 
          - name: Test contract services
            run: pnpm vitest run src/services/__tests__/*Contract.service.test.ts
 
          - name: Build
            run: pnpm build
+
+   e2e:
+      name: Playwright smoke tests
+      runs-on: ubuntu-latest
+      timeout-minutes: 15
+
+      steps:
+         - name: Checkout
+           uses: actions/checkout@v4
+
+         - name: Setup Node.js
+           uses: actions/setup-node@v4
+           with:
+              node-version-file: .nvmrc
+
+         - name: Setup pnpm
+           run: |
+              corepack enable
+              corepack prepare pnpm@10.6.5 --activate
+
+         - name: Install dependencies
+           run: pnpm install --frozen-lockfile
+
+         - name: Install Playwright browser
+           run: pnpm test:e2e:install
+
+         - name: Build
+           run: pnpm build
+           env:
+              # Simulated trades only; no real network or wallet (#1529).
+              VITE_DEMO_MODE: 'true'
+              VITE_STELLAR_NETWORK: testnet
+
+         - name: Run smoke tests
+           run: pnpm test:e2e
+           timeout-minutes: 10
+           env:
+              CI: 'true'
+
+         - name: Upload traces on failure
+           if: failure()
+           uses: actions/upload-artifact@v4
+           with:
+              name: playwright-traces
+              path: |
+                 test-results/
+                 playwright-report/
+              retention-days: 7
