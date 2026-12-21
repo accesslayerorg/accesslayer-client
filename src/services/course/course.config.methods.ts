@@ -3,20 +3,20 @@ import type { ContractDynamicFeeRate } from '@/utils/dynamicFeeRate.utils';
 import type { CourseServiceHost } from '../serviceHost';
 import type { Course } from './course.catalog.types';
 import type {
-	GraduatedCurveConfig,
-	TradeCooldownInfo,
-	KeyLockupInfo,
-	KeyPriceFloor,
-	KeyConfig,
-	KeyVestingSchedule,
-	KeyVestingClaim,
-	KeyOraclePrice,
-	PerformanceBond,
-	KeyFlagReasonCode,
-	KeyFlagsStatus,
-	KeyFlagReceipt,
-	KeyCircuitBreakerStatus,
-	ResetKeyCircuitBreakerInput,
+  GraduatedCurveConfig,
+  TradeCooldownInfo,
+  KeyLockupInfo,
+  KeyPriceFloor,
+  KeyConfig,
+  KeyVestingSchedule,
+  KeyVestingClaim,
+  KeyOraclePrice,
+  PerformanceBond,
+  KeyFlagReasonCode,
+  KeyFlagsStatus,
+  KeyFlagReceipt,
+  KeyCircuitBreakerStatus,
+  ResetKeyCircuitBreakerInput
 } from './course.config.types';
 import type { KeyBuybackInfo } from './course.market.types';
 
@@ -336,6 +336,41 @@ export const courseConfigMethods = {
 				return null;
 			}
 
+			throw this.handleError(error);
+		}
+	},
+
+	/**
+	 * Circuit breaker status for a key (#1645).
+	 * GET /keys/:keyId/circuit-breaker/status
+	 */
+	async getKeyCircuitBreakerStatus(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
+		try {
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
+
+			return response.data.data ?? { status: 'active' };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	},
+
+	/**
+	 * Submit a wallet-signed reset for a tripped circuit breaker (#1645).
+	 * POST /keys/:keyId/circuit-breaker/reset
+	 */
+	async resetKeyCircuitBreaker(
+		this: CourseServiceHost,
+		keyId: string,
+		input: ResetKeyCircuitBreakerInput
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
+		} catch (error) {
 			throw this.handleError(error);
 		}
 	},

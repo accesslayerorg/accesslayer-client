@@ -7,8 +7,8 @@ import { courseCatalogMethods } from './course/course.catalog.methods';
 import { courseConfigMethods } from './course/course.config.methods';
 import { courseMarketMethods } from './course/course.market.methods';
 
-class CourseService extends BaseApiService {
-	readonly PROFILE_CACHE_TTL = 30000;
+export class CourseService extends BaseApiService {
+	PROFILE_CACHE_TTL = 30000;
 }
 
 Object.assign(

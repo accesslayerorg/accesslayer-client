@@ -278,9 +278,13 @@ export interface KeyFlagReceipt {
 	createdAt: string;
 }
 
+/** Circuit breaker state for a key (#1645). */
 export type KeyCircuitBreakerState = 'active' | 'triggered';
 
-/** Circuit breaker status for a key (#1645). */
+/**
+ * Circuit breaker status for a key (#1645).
+ * GET /keys/:keyId/circuit-breaker/status
+ */
 export interface KeyCircuitBreakerStatus {
 	status: KeyCircuitBreakerState;
 	/** ISO timestamp when the breaker tripped; null while active. */
@@ -300,3 +304,4 @@ export interface ResetKeyCircuitBreakerInput {
 	signer: string;
 	message: string;
 }
+

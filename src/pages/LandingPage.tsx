@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -119,6 +120,8 @@ import BatchBuyBasket from '@/components/common/BatchBuyBasket';
 import BatchBuyConfirmDialog from '@/components/common/BatchBuyConfirmDialog';
 import BatchBuyBasketTrigger from '@/components/common/BatchBuyBasketTrigger';
 import { useBatchBuyStore, selectItemCount } from '@/hooks/useBatchBuyStore';
+import { useStellarWallet } from '@/hooks/useStellarWallet';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
 import SharePortfolioModal from '@/components/common/SharePortfolioModal';
@@ -311,7 +314,10 @@ function LandingPage() {
 	const [batchSubmitting, setBatchSubmitting] = useState(false);
 	const batchItemCount = useBatchBuyStore(selectItemCount);
 	const clearBasket = useBatchBuyStore(s => s.clearBasket);
+	const removeItem = useBatchBuyStore(s => s.removeItem);
 	const batchItems = useBatchBuyStore(s => s.items);
+	const slippageBps = useBatchBuyStore(s => s.slippageBps);
+	const { address: stellarAddress, activeSigner } = useStellarWallet();
 
 	const handleBatchCheckout = () => {
 		setBatchBasketOpen(false);
@@ -319,35 +325,49 @@ function LandingPage() {
 	};
 
 	const handleBatchConfirm = async () => {
+		const buyer = stellarAddress || connectedAddress;
+		if (!buyer || !activeSigner) {
+			showToast.error('Connect an active Stellar wallet to submit batch purchase.');
+			return;
+		}
 		setBatchSubmitting(true);
 		try {
 			showToast.loading(
 				`Submitting batch purchase of ${batchItemCount} creator key${batchItemCount !== 1 ? 's' : ''}...`
 			);
-			// Simulated batch transaction — mirrors the existing stub pattern.
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1800));
+			const { hash, results } = await creatorKeysContractService.batchBuyKeys({
+				buyer,
+				items: batchItems,
+				slippageBps,
+				signer: activeSigner,
+			});
 			toast.remove();
-			const fakeTxHash =
-				'0xbatch' +
-				Math.random().toString(16).slice(2, 14).padEnd(12, '0') +
-				'deadbeef';
-			const creatorNames = batchItems
-				.map(i => i.creatorName)
-				.slice(0, 3)
-				.join(', ');
-			const extraCount =
-				batchItems.length > 3 ? ` +${batchItems.length - 3} more` : '';
+			const succeeded = results.filter(r => r.success);
+			const failed = results.filter(r => !r.success);
+			if (succeeded.length === 0) {
+				showToast.error('Batch purchase failed for all selected keys. Basket retained.');
+				return;
+			}
+			const names = succeeded.map(i => i.creatorName).slice(0, 3).join(', ');
+			const extraCount = succeeded.length > 3 ? ` +${succeeded.length - 3} more` : '';
+			if (failed.length > 0) {
+				succeeded.forEach(item => removeItem(item.creatorId));
+				showToast.error(
+					`Partial batch success: purchased ${names}${extraCount}; ${failed.length} failed and kept in basket.`
+				);
+				return;
+			}
 			showToast.transactionSuccess(
 				'Batch purchase confirmed!',
-				`Purchased keys for ${creatorNames}${extraCount}.`,
-				fakeTxHash,
-				buildStellarExpertTxUrl(fakeTxHash)
+				`Purchased keys for ${names}${extraCount}.`,
+				hash,
+				buildStellarExpertTxUrl(hash)
 			);
 			clearBasket();
 			setBatchConfirmOpen(false);
-		} catch {
+		} catch (error) {
 			toast.remove();
-			showToast.error('Batch purchase failed. Please try again.');
+			showToast.error(error instanceof Error ? error.message : 'Batch purchase failed. Please try again.');
 		} finally {
 			setBatchSubmitting(false);
 		}
@@ -378,7 +398,7 @@ function LandingPage() {
 	const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
 	const [page, setPage] = useState(() => {
 		if (typeof window === 'undefined') return 0;
-		const saved = window.sessionStorage.getItem(CREATOR_PAGE_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_PAGE_KEY);
 		const parsed = saved ? Number(saved) : 0;
 		return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 	});
@@ -386,14 +406,14 @@ function LandingPage() {
 	// creator list; the chosen mode is remembered across visits.
 	const [listMode, setListMode] = useState<CreatorListMode>(() => {
 		if (typeof window === 'undefined') return 'pagination';
-		const saved = window.localStorage.getItem(CREATOR_LIST_MODE_KEY);
+		const saved = safeLocalStorage.getItem(CREATOR_LIST_MODE_KEY);
 		return saved === 'infinite' ? 'infinite' : 'pagination';
 	});
 	// Persisted like `page` so infinite-scroll progress survives navigating
 	// away and back (#639) instead of resetting to the first page.
 	const [visibleCount, setVisibleCount] = useState(() => {
 		if (typeof window === 'undefined') return PAGE_SIZE;
-		const saved = window.sessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
 		const parsed = saved ? Number(saved) : PAGE_SIZE;
 		return Number.isFinite(parsed) && parsed >= PAGE_SIZE
 			? parsed
@@ -488,12 +508,12 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
+		safeSessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
 	}, [page]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(
+		safeSessionStorage.setItem(
 			CREATOR_VISIBLE_COUNT_KEY,
 			String(visibleCount)
 		);
@@ -501,13 +521,13 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.localStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
+		safeLocalStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
 	}, [listMode]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
 		const handleScroll = () => {
-			window.sessionStorage.setItem(
+			safeSessionStorage.setItem(
 				CREATOR_SCROLL_KEY,
 				String(window.scrollY)
 			);
@@ -518,7 +538,7 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		const savedScroll = window.sessionStorage.getItem(CREATOR_SCROLL_KEY);
+		const savedScroll = safeSessionStorage.getItem(CREATOR_SCROLL_KEY);
 		if (!savedScroll) return;
 		const parsed = Number(savedScroll);
 		if (!Number.isFinite(parsed)) return;

@@ -201,7 +201,7 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 	'creator-tips': {
 		label: 'Tips',
 		description:
-			'Tips are simulated, and the tip feed starts with sample tips.',
+			'Tips are simulated and are not sent to the network.',
 		movesFunds: true,
 		simulatedCalls: ['send_tip'],
 		stubbedIn: ['src/services/tip.service.ts', 'src/hooks/useTips.ts'],
@@ -272,13 +272,6 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 			'Guardians and recovery requests are stored in this browser only and are not sent to the network.',
 		movesFunds: false,
 		stubbedIn: ['src/hooks/useSocialRecovery.ts'],
-	},
-	'trending-creators': {
-		label: 'Trending creators',
-		description:
-			'The trending creators on the home page are sample profiles.',
-		movesFunds: false,
-		stubbedIn: ['src/components/home/TrendingCreators.tsx'],
 	},
 	'profile-sample-data': {
 		label: 'Sample profile',

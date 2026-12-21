@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import {
 	createJSONStorage,
@@ -80,10 +81,10 @@ const memoryOnlyStorage: StateStorage = {
 
 function resolveStorage(): StateStorage {
 	try {
-		if (typeof window === 'undefined' || !window.sessionStorage) {
+		if (typeof window === 'undefined' || !safeSessionStorage) {
 			return memoryOnlyStorage;
 		}
-		return window.sessionStorage;
+		return safeSessionStorage;
 	} catch {
 		// jsdom (and some privacy modes) throw when storage is unavailable.
 		return memoryOnlyStorage;

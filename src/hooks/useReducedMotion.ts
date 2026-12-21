@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -24,7 +25,7 @@ export const useMotionOverrideStore = create<MotionOverrideState>()(
 		}),
 		{
 			name: REDUCED_MOTION_STORAGE_KEY,
-			storage: createJSONStorage(() => localStorage),
+			storage: createJSONStorage(() => safeLocalStorage),
 		}
 	)
 );

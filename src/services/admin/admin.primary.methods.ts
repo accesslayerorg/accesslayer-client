@@ -243,62 +243,83 @@ export const adminPrimaryMethods = {
 	},
 
 
+	/**
+	 * Upgrade proxy endpoints (#1032). The backend does not serve them yet, so
+	 * these reject with 404 or 501, which the panel shows as unavailable (#1557).
+	 */
 	async getUpgradeProxyStatus(this: ServiceHost): Promise<UpgradeProxyStatus> {
-		// TODO(#1032): Backend endpoint GET /admin/proxy/status is not yet implemented.
-		// When the endpoint exists, call `this.api.get<APIResponse<UpgradeProxyStatus>>('/admin/proxy/status')`
-		// and return the parsed status. Until then, return a safe empty state so the
-		// panel renders without fake data.
-		return { logicAddress: null, isFrozen: false };
+		try {
+			const response = await this.api.get<APIResponse<UpgradeProxyStatus>>(
+				'/admin/proxy/status'
+			);
+			const status = response.data.data;
+			if (!status) throw new ApiError('Proxy status response was empty', 502);
+			return status;
+		} catch (error) {
+			throw error instanceof ApiError ? error : this.handleError(error);
+		}
 	},
 
 
 	async getPendingUpgrade(this: ServiceHost): Promise<PendingUpgrade | null> {
-		// TODO(#1032): Backend endpoint GET /admin/proxy/pending-upgrade is not yet implemented.
-		// When the endpoint exists, call `this.api.get<APIResponse<PendingUpgrade>>('/admin/proxy/pending-upgrade')`
-		// and return the parsed proposal. Until then, return null (no pending upgrade).
-		return null;
+		try {
+			const response = await this.api.get<APIResponse<PendingUpgrade | null>>(
+				'/admin/proxy/pending-upgrade'
+			);
+			return response.data.data ?? null;
+		} catch (error) {
+			throw this.handleError(error);
+		}
 	},
 
 
-	async executeUpgrade(this: ServiceHost, 
+	async executeUpgrade(this: ServiceHost,
 		signature: string,
 		signer: string
 	): Promise<UpgradeHistoryEvent | null> {
-		// TODO(#1032): Backend endpoint POST /admin/proxy/execute is not yet implemented.
-		// When the endpoint exists, call `this.api.post('/admin/proxy/execute', { signature, signer })`
-		// and return the parsed result. Until then, throw so the UI can surface the error.
-		void signature;
-		void signer;
-		throw new ApiError(
-			'Upgrade execution is not yet available — the backend endpoint POST /admin/proxy/execute has not been implemented.',
-			501
-		);
+		try {
+			const response = await this.api.post<
+				APIResponse<UpgradeHistoryEvent | null>
+			>('/admin/proxy/execute', { signature, signer });
+			return response.data.data ?? null;
+		} catch (error) {
+			throw this.handleError(error);
+		}
 	},
 
 
-	async toggleEmergencyFreeze(this: ServiceHost, 
+	async toggleEmergencyFreeze(this: ServiceHost,
 		isFrozen: boolean,
 		signature: string,
 		signer: string
 	): Promise<UpgradeProxyStatus> {
-		// TODO(#1032): Backend endpoint POST /admin/proxy/freeze is not yet implemented.
-		// When the endpoint exists, call `this.api.post('/admin/proxy/freeze', { isFrozen, signature, signer })`
-		// and return the updated status. Until then, throw so the UI can surface the error.
-		void isFrozen;
-		void signature;
-		void signer;
-		throw new ApiError(
-			'Emergency freeze toggle is not yet available — the backend endpoint POST /admin/proxy/freeze has not been implemented.',
-			501
-		);
+		try {
+			const response = await this.api.post<APIResponse<UpgradeProxyStatus>>(
+				'/admin/proxy/freeze',
+				{ isFrozen, signature, signer }
+			);
+			const status = response.data.data;
+			if (!status) throw new ApiError('Proxy status response was empty', 502);
+			return status;
+		} catch (error) {
+			throw error instanceof ApiError ? error : this.handleError(error);
+		}
 	},
 
 
 	async getUpgradeHistory(this: ServiceHost): Promise<UpgradeHistoryEvent[]> {
-		// TODO(#1032): Backend endpoint GET /admin/proxy/history is not yet implemented.
-		// When the endpoint exists, call `this.api.get<APIResponse<UpgradeHistoryEvent[]>>('/admin/proxy/history')`
-		// and return the parsed history. Until then, return an empty array.
-		return [];
+		try {
+			const response = await this.api.get<APIResponse<UpgradeHistoryEvent[]>>(
+				'/admin/proxy/history'
+			);
+			const events = response.data.data;
+			if (!Array.isArray(events)) {
+				throw new ApiError('Upgrade history response was not a list', 502);
+			}
+			return events;
+		} catch (error) {
+			throw error instanceof ApiError ? error : this.handleError(error);
+		}
 	},
 
 

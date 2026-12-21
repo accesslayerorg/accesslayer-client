@@ -1,9 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-const { mockGet, mockPost, mockSubmitCreatorContractCall } = vi.hoisted(() => ({
+const {
+	mockGet,
+	mockPost,
+	mockSubmitCreatorContractCall,
+	mockGetTransactionStatus,
+} = vi.hoisted(() => ({
 	mockGet: vi.fn(),
 	mockPost: vi.fn(),
 	mockSubmitCreatorContractCall: vi.fn(),
+	mockGetTransactionStatus: vi.fn(),
 }));
 
 vi.mock('axios', () => ({
@@ -31,10 +37,17 @@ vi.mock('@/hooks/useCreatorContractActions', () => ({
 	submitCreatorContractCall: mockSubmitCreatorContractCall,
 }));
 
+vi.mock('@/lib/stellar/horizonClient', () => ({
+	getTransactionStatus: mockGetTransactionStatus,
+}));
+
 import { cacheManager } from '@/utils/cache.utils';
 import {
 	loadCreatorDistributionHistory,
 	getCreatorDistributionStorageKey,
+	getCreatorWithdrawalStorageKey,
+	loadCreatorWithdrawalHistory,
+	saveCreatorWithdrawalHistory,
 } from '@/utils/creatorRevenue.utils';
 import {
 	creatorRevenueService,
@@ -63,6 +76,8 @@ describe('creatorRevenueService', () => {
 			getCreatorDistributionStorageKey(CREATOR_ID)
 		);
 		cacheManager.invalidateAll();
+		mockGetTransactionStatus.mockReset();
+		window.localStorage.clear();
 	});
 
 	it('fetches creator revenue summary from GET /creators/:id/revenue/summary', async () => {
@@ -127,8 +142,19 @@ describe('creatorRevenueService', () => {
 		expect(result.length).toBeGreaterThan(0);
 	});
 
-	it('submits withdrawal claim transaction via POST /creators/:id/revenue/withdraw', async () => {
-		mockPost.mockResolvedValueOnce(fakeApiResponse({ status: 'confirmed' }));
+	const TX = 'a'.repeat(64);
+	const storageKey = getCreatorWithdrawalStorageKey(CREATOR_ID);
+	const serverRecord = (status: 'pending' | 'confirmed' | 'failed') => ({
+		id: 'wd-1',
+		creatorId: CREATOR_ID,
+		amount: 150,
+		timestamp: 1700000000000,
+		transactionHash: TX,
+		status,
+	});
+
+	it('records the withdrawal returned by the server as pending', async () => {
+		mockPost.mockResolvedValueOnce(fakeApiResponse(serverRecord('pending')));
 
 		const result = await creatorRevenueService.withdrawCreatorRevenue(
 			CREATOR_ID,
@@ -136,11 +162,75 @@ describe('creatorRevenueService', () => {
 			'GWALLET01'
 		);
 
-		expect(result.success).toBe(true);
-		expect(result.amount).toBe(150);
-		expect(result.record.creatorId).toBe(CREATOR_ID);
-		expect(result.record.status).toBe('confirmed');
-		expect(result.transactionHash).toHaveLength(64);
+		expect(result.transactionHash).toBe(TX);
+		expect(result.record.status).toBe('pending');
+		expect(loadCreatorWithdrawalHistory(CREATOR_ID)).toHaveLength(1);
+	});
+
+	it.each([
+		[
+			'the request fails',
+			() => mockPost.mockRejectedValueOnce(new Error('500')),
+		],
+		[
+			'the server reports failure',
+			() =>
+				mockPost.mockResolvedValueOnce(
+					fakeApiResponse(serverRecord('failed'))
+				),
+		],
+		[
+			'the response has no transaction',
+			() => mockPost.mockResolvedValueOnce(fakeApiResponse({})),
+		],
+	])('rejects and records nothing when %s', async (_case, arrange) => {
+		arrange();
+
+		await expect(
+			creatorRevenueService.withdrawCreatorRevenue(CREATOR_ID, 150)
+		).rejects.toThrow();
+		expect(loadCreatorWithdrawalHistory(CREATOR_ID)).toEqual([]);
+	});
+
+	it.each([
+		['confirmed', 'confirmed'],
+		['failed', 'pending'],
+		['pending', 'pending'],
+	])(
+		'shows an unlisted withdrawal Horizon calls %s as %s',
+		async (horizon, shown) => {
+			saveCreatorWithdrawalHistory(CREATOR_ID, [serverRecord('pending')]);
+			mockGetTransactionStatus.mockResolvedValueOnce({ status: horizon });
+			mockGet.mockRejectedValueOnce(new Error('offline'));
+
+			const result = await fetchCreatorWithdrawals(CREATOR_ID);
+
+			expect(result.map(r => r.status)).toEqual([shown]);
+		}
+	);
+
+	it('takes the server record over the local one', async () => {
+		saveCreatorWithdrawalHistory(CREATOR_ID, [serverRecord('pending')]);
+		mockGetTransactionStatus.mockResolvedValueOnce({ status: 'pending' });
+		mockGet.mockResolvedValueOnce(fakeApiResponse([serverRecord('failed')]));
+
+		const result = await fetchCreatorWithdrawals(CREATOR_ID);
+
+		expect(result.map(r => r.status)).toEqual(['failed']);
+		expect(loadCreatorWithdrawalHistory(CREATOR_ID)).toEqual([]);
+	});
+
+	it('discards history saved by the old fallback', async () => {
+		const legacyKey = `accesslayer:creator_withdrawals:${CREATOR_ID}`;
+		window.localStorage.setItem(
+			legacyKey,
+			JSON.stringify([serverRecord('confirmed')])
+		);
+		mockGet.mockResolvedValueOnce(fakeApiResponse([]));
+
+		expect(await fetchCreatorWithdrawals(CREATOR_ID)).toEqual([]);
+		expect(window.localStorage.getItem(legacyKey)).toBeNull();
+		expect(window.localStorage.getItem(storageKey)).toBe('[]');
 	});
 
 	it('fetches withdrawals and combines with local storage records', async () => {
@@ -184,7 +274,9 @@ describe('creatorRevenueService', () => {
 		const withdrawals = await fetchCreatorWithdrawals(CREATOR_ID);
 		expect(Array.isArray(withdrawals)).toBe(true);
 
-		mockPost.mockResolvedValueOnce(fakeApiResponse({}));
+		mockPost.mockResolvedValueOnce(
+			fakeApiResponse(serverRecord('confirmed'))
+		);
 		const claim = await submitCreatorWithdrawal(CREATOR_ID, 10);
 		expect(claim.success).toBe(true);
 	});

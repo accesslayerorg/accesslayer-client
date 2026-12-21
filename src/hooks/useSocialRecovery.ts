@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import {
 	RECOVERY_DELAY_MS,
@@ -38,7 +39,7 @@ export type SaveGuardiansResult =
 function readStored(): PersistedState {
 	const empty: PersistedState = { configs: {}, requests: [] };
 	try {
-		const raw = window.localStorage.getItem(SOCIAL_RECOVERY_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(SOCIAL_RECOVERY_STORAGE_KEY);
 		if (!raw) return empty;
 		const parsed = JSON.parse(raw) as Partial<PersistedState> | null;
 		if (!parsed || typeof parsed !== 'object') return empty;
@@ -56,7 +57,7 @@ function readStored(): PersistedState {
 
 function persist(state: PersistedState) {
 	try {
-		window.localStorage.setItem(
+		safeLocalStorage.setItem(
 			SOCIAL_RECOVERY_STORAGE_KEY,
 			JSON.stringify(state)
 		);

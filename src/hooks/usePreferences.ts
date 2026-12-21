@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -57,7 +58,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 
 function readFromStorage(): UserPreferences {
 	try {
-		const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(PREFS_STORAGE_KEY);
 		if (!raw) return DEFAULT_PREFERENCES;
 		return { ...DEFAULT_PREFERENCES, ...(JSON.parse(raw) as Partial<UserPreferences>) };
 	} catch {
@@ -67,7 +68,7 @@ function readFromStorage(): UserPreferences {
 
 function writeToStorage(prefs: UserPreferences): void {
 	try {
-		localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+		safeLocalStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}

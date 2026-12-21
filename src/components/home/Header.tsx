@@ -13,6 +13,7 @@ import PrefetchLink from '@/components/common/PrefetchLink';
 import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
+import PriceTickerBar from '@/components/ticker/PriceTickerBar';
 
 const navLinks = [
 	{ labelKey: 'nav.marketplace', href: '/marketplace', external: false },
@@ -166,6 +167,8 @@ export default function Header() {
 					<WalletStatusChip />
 				</div>
 			</div>
+			{/* Live price ticker, just below the header (#1483) */}
+			<PriceTickerBar />
 		</header>
 	);
 }
