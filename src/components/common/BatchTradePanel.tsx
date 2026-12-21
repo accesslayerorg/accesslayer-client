@@ -36,10 +36,16 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		return order.side === 'buy' ? calculateFeeBreakdown({ quantity: order.quantity, keyPriceStroops: price, currentSupply: course?.creatorShareSupply ?? 0, protocolFeeBps: course?.protocolFeeBps ?? 500, creatorFeeBps: course?.creatorFeeBps ?? 500 }).totalCostStroops : 0;
 	}, [getCourse]);
 	const totalBuyCost = useMemo(() => orders.filter(order => order.side === 'buy').reduce((sum, order) => sum + orderCost(order), 0), [orders, orderCost]);
-	const totalSellProceeds = useMemo(() => orders.filter(order => order.side === 'sell').reduce((sum, order) => {
+	const orderSellProceeds = useCallback((order: DraftOrder) => {
 		const course = getCourse(order.creatorId);
-		return sum + (Number(course?.priceStroops) || 0) * order.quantity;
-	}, 0), [orders, getCourse]);
+		const gross = (Number(course?.priceStroops) || 0) * order.quantity;
+		const feeBps = (course?.protocolFeeBps ?? 500) + (course?.creatorFeeBps ?? 500);
+		return Math.max(0, gross - Math.round(gross * feeBps / 10_000));
+	}, [getCourse]);
+	const totalSellProceeds = useMemo(
+		() => orders.filter(order => order.side === 'sell').reduce((sum, order) => sum + orderSellProceeds(order), 0),
+		[orders, orderSellProceeds]
+	);
 	const netEstimatedCost = totalBuyCost - totalSellProceeds;
 	const hasUnpricedOrder = orders.some(order => {
 		const price = Number(getCourse(order.creatorId)?.priceStroops);
@@ -64,7 +70,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 			});
 			const weight = Math.max(1, order.side === 'buy'
 				? orderCost(order)
-				: (Number(course?.priceStroops) || 0) * order.quantity);
+				: orderSellProceeds(order));
 			weightedImpact += impact * weight;
 			totalWeight += weight;
 		}
@@ -72,12 +78,12 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 			impactPercent: totalWeight > 0 ? weightedImpact / totalWeight : null,
 			unestimated,
 		};
-	}, [orders, getCourse, orderCost]);
+	}, [orders, getCourse, orderCost, orderSellProceeds]);
 	const totalFees = useMemo(() => orders.reduce((sum, order) => {
-		if (order.side !== 'buy') return sum;
 		const course = getCourse(order.creatorId);
 		const gross = (Number(course?.priceStroops) || 0) * order.quantity;
-		return sum + Math.round(gross * ((course?.protocolFeeBps ?? 500) + (course?.creatorFeeBps ?? 500)) / 10_000);
+		const feeBps = (course?.protocolFeeBps ?? 500) + (course?.creatorFeeBps ?? 500);
+		return sum + Math.round(gross * feeBps / 10_000);
 	}, 0), [orders, getCourse]);
 	const sellExceeded = orders.some(order => order.side === 'sell' && (holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0) < order.quantity);
 	const addOrder = () => {
@@ -87,7 +93,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		const held = holdings.find(item => item.creatorId === creatorId)?.quantity ?? 0;
 		if (side === 'sell' && quantity > held) return;
 		if (orders.length >= 20) return;
-		setOrders(current => [...current, { id: Date.now(), creatorId, side, quantity }]);
+		setOrders(current => [...current, { id: crypto.randomUUID(), creatorId, side, quantity }]);
 		setResults(null);
 	};
 	const execute = async () => {
@@ -132,7 +138,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 					const course = getCourse(order.creatorId);
 					return <div key={order.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3 rounded-xl border border-white/10 p-3 text-sm">
 						<span className="min-w-0 truncate">{index + 1}. {course?.title ?? order.creatorId} <span className="text-white/50">{order.side} · {order.quantity} keys · {formatXlm(Number(course?.priceStroops) || 0)} XLM/key</span></span>
-						<span className="whitespace-nowrap">{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM total` : `${formatXlm((Number(course?.priceStroops) || 0) * order.quantity)} XLM proceeds est.`}</span>
+						<span className="whitespace-nowrap">{order.side === 'buy' ? `${formatXlm(orderCost(order))} XLM total` : `${formatXlm(orderSellProceeds(order))} XLM net proceeds est.`}</span>
 						{order.side === 'sell' && <span className="text-xs text-white/50">Available: {holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0}</span>}
 						<Button variant="ghost" onClick={() => setOrders(current => current.filter(item => item.id !== order.id))}>Remove</Button>
 					</div>;
