@@ -1,4 +1,5 @@
 ﻿import { env } from '@/utils/env.utils';
+import { safeLocalStorage } from '@/lib/storage';
 import { recordRecentError } from '@/utils/recentErrors.utils';
 import axios, {
 	type AxiosInstance,
@@ -211,7 +212,7 @@ let refreshEpoch = 0;
 function clearSession(): void {
 	Cookies.remove(ACCESS_TOKEN_COOKIE);
 	Cookies.remove(REFRESH_TOKEN_COOKIE);
-	localStorage.removeItem(USER_PROFILE_KEY);
+	safeLocalStorage.removeItem(USER_PROFILE_KEY);
 }
 
 // Join the in-flight refresh, or start one. A 401 for a request sent before

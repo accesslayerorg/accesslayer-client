@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
 import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
@@ -239,7 +240,7 @@ class AtomicSwapService extends BaseApiService {
     cacheManager.set(cacheKey, proposal, PROPOSAL_CACHE_TTL_MS);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(`atomic_swap_proposal_${proposal.id}`, JSON.stringify(proposal));
+        safeLocalStorage.setItem(`atomic_swap_proposal_${proposal.id}`, JSON.stringify(proposal));
       } catch {
         // Ignore storage errors
       }
@@ -249,7 +250,7 @@ class AtomicSwapService extends BaseApiService {
   private getStoredProposal(proposalId: string): AtomicSwapProposal | null {
     if (typeof window === 'undefined') return null;
     try {
-      const stored = localStorage.getItem(`atomic_swap_proposal_${proposalId}`);
+      const stored = safeLocalStorage.getItem(`atomic_swap_proposal_${proposalId}`);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -259,11 +260,11 @@ class AtomicSwapService extends BaseApiService {
   private getStoredUserProposals(address: string, status?: AtomicSwapProposal['status']): AtomicSwapProposal[] {
     if (typeof window === 'undefined') return [];
     try {
-      const allKeys = Object.keys(localStorage);
+      const allKeys = safeLocalStorage.keys();
       const proposalKeys = allKeys.filter(k => k.startsWith('atomic_swap_proposal_'));
       const proposals: AtomicSwapProposal[] = [];
       for (const key of proposalKeys) {
-        const stored = localStorage.getItem(key);
+        const stored = safeLocalStorage.getItem(key);
         if (stored) {
           const proposal = JSON.parse(stored) as AtomicSwapProposal;
           if (
@@ -284,7 +285,7 @@ class AtomicSwapService extends BaseApiService {
     if (typeof window === 'undefined') return;
     try {
       const historyKey = `atomic_swap_history_${proposal.proposerAddress}`;
-      const existing = localStorage.getItem(historyKey);
+      const existing = safeLocalStorage.getItem(historyKey);
       const history: SwapHistoryEntry[] = existing ? JSON.parse(existing) : [];
 
       const entry: SwapHistoryEntry = {
@@ -306,7 +307,7 @@ class AtomicSwapService extends BaseApiService {
       };
 
       history.unshift(entry);
-      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 100)));
+      safeLocalStorage.setItem(historyKey, JSON.stringify(history.slice(0, 100)));
     } catch {
       // Ignore storage errors
     }
@@ -320,7 +321,7 @@ class AtomicSwapService extends BaseApiService {
     if (typeof window === 'undefined') return { swaps: [], nextCursor: null };
     try {
       const historyKey = `atomic_swap_history_${address}`;
-      const stored = localStorage.getItem(historyKey);
+      const stored = safeLocalStorage.getItem(historyKey);
       const allSwaps: SwapHistoryEntry[] = stored ? JSON.parse(stored) : [];
 
       let startIndex = 0;

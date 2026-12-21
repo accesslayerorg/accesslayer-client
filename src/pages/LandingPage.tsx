@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -378,7 +379,7 @@ function LandingPage() {
 	const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
 	const [page, setPage] = useState(() => {
 		if (typeof window === 'undefined') return 0;
-		const saved = window.sessionStorage.getItem(CREATOR_PAGE_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_PAGE_KEY);
 		const parsed = saved ? Number(saved) : 0;
 		return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 	});
@@ -386,14 +387,14 @@ function LandingPage() {
 	// creator list; the chosen mode is remembered across visits.
 	const [listMode, setListMode] = useState<CreatorListMode>(() => {
 		if (typeof window === 'undefined') return 'pagination';
-		const saved = window.localStorage.getItem(CREATOR_LIST_MODE_KEY);
+		const saved = safeLocalStorage.getItem(CREATOR_LIST_MODE_KEY);
 		return saved === 'infinite' ? 'infinite' : 'pagination';
 	});
 	// Persisted like `page` so infinite-scroll progress survives navigating
 	// away and back (#639) instead of resetting to the first page.
 	const [visibleCount, setVisibleCount] = useState(() => {
 		if (typeof window === 'undefined') return PAGE_SIZE;
-		const saved = window.sessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
 		const parsed = saved ? Number(saved) : PAGE_SIZE;
 		return Number.isFinite(parsed) && parsed >= PAGE_SIZE
 			? parsed
@@ -488,12 +489,12 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
+		safeSessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
 	}, [page]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(
+		safeSessionStorage.setItem(
 			CREATOR_VISIBLE_COUNT_KEY,
 			String(visibleCount)
 		);
@@ -501,13 +502,13 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.localStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
+		safeLocalStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
 	}, [listMode]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
 		const handleScroll = () => {
-			window.sessionStorage.setItem(
+			safeSessionStorage.setItem(
 				CREATOR_SCROLL_KEY,
 				String(window.scrollY)
 			);
@@ -518,7 +519,7 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		const savedScroll = window.sessionStorage.getItem(CREATOR_SCROLL_KEY);
+		const savedScroll = safeSessionStorage.getItem(CREATOR_SCROLL_KEY);
 		if (!savedScroll) return;
 		const parsed = Number(savedScroll);
 		if (!Number.isFinite(parsed)) return;
