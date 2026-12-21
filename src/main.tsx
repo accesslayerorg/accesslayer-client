@@ -30,13 +30,6 @@ if ('serviceWorker' in navigator) {
 }
 
 createRoot(document.getElementById('root')!).render(
-	<StrictMode>
-		<Web3Provider>
-			<ThemeProvider>
-				<App />
-			</ThemeProvider>
-		</Web3Provider>
-	</StrictMode>
 	<HelmetProvider>
 		<StrictMode>
 			<Web3Provider>

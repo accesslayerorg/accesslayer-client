@@ -56,9 +56,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 		persistTheme(next);
 	}, []);
 
-	const value = useMemo<ThemeContextValue>(
-		() => ({ theme, resolvedTheme, setTheme }),
-		[theme, resolvedTheme, setTheme]
 	const setAccentColor = useCallback((nextColor: string): boolean => {
 		const validation = validateAccentColor(nextColor);
 		if (!validation.isValid) {

@@ -4,7 +4,6 @@ import WalletStatusChip from '@/components/common/WalletStatusChip';
 import NotificationBell from '@/components/common/NotificationBell';
 import PendingTransactionsDrawer from '@/components/common/PendingTransactionsDrawer';
 import GlobalSearch from '@/components/common/GlobalSearch';
-import ThemeToggle from '@/components/common/ThemeToggle';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import ThemeToggle from '@/components/common/ThemeToggle';
 import { Link } from 'react-router';
@@ -130,13 +129,6 @@ export default function Header() {
 						Batch Trade
 					</button>
 					<BatchTradePanel open={batchOpen} onOpenChange={setBatchOpen} />
-				<ThemeToggle
-					className={
-						scrolled
-							? 'text-gray-600 hover:bg-black/5 hover:text-gray-900'
-							: 'text-white/60 hover:text-white/90'
-					}
-				/>
 					<ThemeToggle
 						className={
 							scrolled
