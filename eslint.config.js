@@ -117,4 +117,46 @@ export default tseslint.config([
 			],
 		},
 	},
+	{
+		// Safe storage (#1528): all Web Storage access must go through
+		// src/lib/storage so quota errors, disabled storage and malformed
+		// JSON can never break a page.
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: [
+			'src/lib/storage/**',
+			'src/test/**',
+			'src/**/__tests__/**',
+			'src/**/*.test.{ts,tsx}',
+		],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{
+					name: 'localStorage',
+					message:
+						'Use safeLocalStorage or getStoredValue/setStoredValue from @/lib/storage.',
+				},
+				{
+					name: 'sessionStorage',
+					message:
+						'Use safeSessionStorage or getStoredValue/setStoredValue from @/lib/storage.',
+				},
+			],
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self'].flatMap(object => [
+					{
+						object,
+						property: 'localStorage',
+						message: 'Use safeLocalStorage from @/lib/storage.',
+					},
+					{
+						object,
+						property: 'sessionStorage',
+						message: 'Use safeSessionStorage from @/lib/storage.',
+					},
+				]),
+			],
+		},
+	},
 ]);

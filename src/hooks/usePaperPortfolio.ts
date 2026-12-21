@@ -1,8 +1,10 @@
 // #1459: Paper trading practice mode with simulated balance and separate portfolio
+import { getStoredValue, setStoredValue, STORAGE_KEYS } from '@/lib/storage';
 import { useState, useCallback } from 'react';
+import { z } from 'zod';
 
 const STARTING_BALANCE = 10_000;
-const STORAGE_KEY = 'paper_portfolio';
+const STORAGE_KEY = STORAGE_KEYS.paperPortfolio;
 
 export interface PaperTrade {
   keyId: string;
@@ -18,18 +20,31 @@ export interface PaperPortfolio {
   holdings: Record<string, number>;
 }
 
+const paperPortfolioSchema: z.ZodType<PaperPortfolio> = z.object({
+  balance: z.number(),
+  trades: z.array(
+    z.object({
+      keyId: z.string(),
+      action: z.enum(['buy', 'sell']),
+      amount: z.number(),
+      price: z.number(),
+      timestamp: z.number(),
+    })
+  ),
+  holdings: z.record(z.string(), z.number()),
+});
+
 function load(): PaperPortfolio {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // Ignore unreadable or corrupted storage and fall back to a fresh portfolio.
-  }
-  return { balance: STARTING_BALANCE, trades: [], holdings: {} };
+  // Malformed or outdated data falls back to a fresh portfolio (#1528).
+  return getStoredValue(STORAGE_KEY, paperPortfolioSchema, {
+    balance: STARTING_BALANCE,
+    trades: [],
+    holdings: {},
+  });
 }
 
 function save(p: PaperPortfolio) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+  setStoredValue(STORAGE_KEY, p);
 }
 
 export function usePaperPortfolio() {

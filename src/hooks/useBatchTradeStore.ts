@@ -13,6 +13,7 @@
  *    can trigger the Batch Trade drawer cleanly.
  */
 
+import { safeSessionStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { BATCH_BUY, BUY_QUANTITY_BOUNDS } from '@/constants/fees';
@@ -127,7 +128,7 @@ export const useBatchTradeStore = create<BatchTradeState>()(
 		}),
 		{
 			name: BATCH_TRADE_STORAGE_KEY,
-			storage: createJSONStorage(() => sessionStorage),
+			storage: createJSONStorage(() => safeSessionStorage),
 			partialize: state => ({ items: state.items }),
 		}
 	)

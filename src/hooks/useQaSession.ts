@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -45,7 +46,7 @@ function votesKey(sessionId: string, wallet: string) {
 
 function readSession(sessionId: string): QaSession | null {
 	try {
-		const raw = localStorage.getItem(sessionKey(sessionId));
+		const raw = safeLocalStorage.getItem(sessionKey(sessionId));
 		return raw ? (JSON.parse(raw) as QaSession) : null;
 	} catch {
 		return null;
@@ -54,7 +55,7 @@ function readSession(sessionId: string): QaSession | null {
 
 function readQuestions(sessionId: string): QaQuestion[] {
 	try {
-		const raw = localStorage.getItem(questionsKey(sessionId));
+		const raw = safeLocalStorage.getItem(questionsKey(sessionId));
 		return raw ? (JSON.parse(raw) as QaQuestion[]) : [];
 	} catch {
 		return [];
@@ -63,7 +64,7 @@ function readQuestions(sessionId: string): QaQuestion[] {
 
 function writeQuestions(sessionId: string, questions: QaQuestion[]) {
 	try {
-		localStorage.setItem(questionsKey(sessionId), JSON.stringify(questions));
+		safeLocalStorage.setItem(questionsKey(sessionId), JSON.stringify(questions));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}
@@ -71,7 +72,7 @@ function writeQuestions(sessionId: string, questions: QaQuestion[]) {
 
 function readVotes(sessionId: string, wallet: string): Set<string> {
 	try {
-		const raw = localStorage.getItem(votesKey(sessionId, wallet));
+		const raw = safeLocalStorage.getItem(votesKey(sessionId, wallet));
 		return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
 	} catch {
 		return new Set();
@@ -80,7 +81,7 @@ function readVotes(sessionId: string, wallet: string): Set<string> {
 
 function writeVotes(sessionId: string, wallet: string, votes: Set<string>) {
 	try {
-		localStorage.setItem(votesKey(sessionId, wallet), JSON.stringify([...votes]));
+		safeLocalStorage.setItem(votesKey(sessionId, wallet), JSON.stringify([...votes]));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}

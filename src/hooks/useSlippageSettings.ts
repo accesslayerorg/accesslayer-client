@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	DEFAULT_SLIPPAGE,
@@ -10,7 +11,7 @@ export const SLIPPAGE_STORAGE_KEY = 'al:slippage';
 function readPersistedSlippage(defaultFallback = DEFAULT_SLIPPAGE): number {
 	if (typeof window === 'undefined') return defaultFallback;
 	try {
-		const raw = window.localStorage.getItem(SLIPPAGE_STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(SLIPPAGE_STORAGE_KEY);
 		if (raw == null) return defaultFallback;
 		const parsed = Number(raw);
 		if (
@@ -70,7 +71,7 @@ export function useSlippageSettings(
 			setToleranceState(parsed);
 			try {
 				if (typeof window !== 'undefined') {
-					window.localStorage.setItem(
+					safeLocalStorage.setItem(
 						SLIPPAGE_STORAGE_KEY,
 						String(parsed)
 					);
