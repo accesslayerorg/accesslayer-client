@@ -15,7 +15,7 @@ import { STROOPS_PER_XLM } from '@/constants/stellar';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
-type DraftOrder = { id: number; creatorId: string; side: 'buy' | 'sell'; quantity: number };
+type DraftOrder = { id: string; creatorId: string; side: 'buy' | 'sell'; quantity: number };
 
 export default function BatchTradePanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
 	const wallet = useConnectedWallet(state => state.walletKey);
@@ -81,7 +81,13 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 		const feeBps = (course?.protocolFeeBps ?? 500) + (course?.creatorFeeBps ?? 500);
 		return sum + Math.round(gross * feeBps / 10_000);
 	}, 0), [orders, getCourse]);
-	const sellExceeded = orders.some(order => order.side === 'sell' && (holdings.find(item => item.creatorId === order.creatorId)?.quantity ?? 0) < order.quantity);
+	const sellTotals = orders.filter(order => order.side === 'sell').reduce((totals, order) => {
+		totals.set(order.creatorId, (totals.get(order.creatorId) ?? 0) + order.quantity);
+		return totals;
+	}, new Map<string, number>());
+	const sellExceeded = [...sellTotals].some(([id, quantity]) =>
+		quantity > (holdings.find(item => item.creatorId === id)?.quantity ?? 0)
+	);
 	const addOrder = () => {
 		if (!creatorId || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(quantity)) return;
 		const selectedPrice = Number(getCourse(creatorId)?.priceStroops);
@@ -143,7 +149,7 @@ export default function BatchTradePanel({ open, onOpenChange }: { open: boolean;
 				{hasUnpricedOrder && <p role="alert" className="text-sm text-red-400">One or more selected keys have no valid price quote. Refresh market data before submitting.</p>}
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Weighted estimated price impact</span><span>{weightedSlippage.impactPercent == null ? 'Unavailable' : formatPriceImpact(weightedSlippage.impactPercent)}{weightedSlippage.unestimated > 0 ? ` · ${weightedSlippage.unestimated} unestimated` : ''}</span></div>
 				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Shared max slippage</span><span>{slippageBps === "" ? "Required" : `${slippageBps} bps (${(slippageBps / 100).toFixed(2)}%)`}</span></div>
-				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated fees (buys)</span><span>{formatXlm(totalFees)} XLM</span></div>
+				<div className="flex justify-between border-t border-white/10 pt-3 text-sm"><span>Estimated total fees</span><span>{formatXlm(totalFees)} XLM</span></div>
 				<div className="flex justify-between text-sm"><span>Estimated buy cost</span><span>{formatXlm(totalBuyCost)} XLM</span></div>
 				<div className="flex justify-between text-sm"><span>Estimated sell proceeds</span><span>{formatXlm(totalSellProceeds)} XLM</span></div>
 				<div className="flex justify-between font-semibold"><span>Estimated net cost</span><span>{formatXlm(netEstimatedCost)} XLM</span></div>
