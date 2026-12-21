@@ -311,6 +311,13 @@ export const queryKeys = {
 		bySourceKey: (sourceKeyId: string) =>
 			['mergeProposal', 'source', sourceKeyId] as const,
 	},
+	keyMerge: {
+		all: () => ['keyMerge'] as const,
+		config: () => ['keyMerge', 'config'] as const,
+		ownedKeys: (wallet: string) =>
+			['keyMerge', 'ownedKeys', wallet] as const,
+		byKey: (keyId: string) => ['keyMerge', 'byKey', keyId] as const,
+	},
 	staker: {
 		protocolRevenue: (wallet: string) =>
 			['staker', wallet, 'protocol-revenue'] as const,
