@@ -839,7 +839,7 @@ export function useBatchTradeMutation(address?: string) {
 		mutationKey: ['batch-trade', address],
 		mutationFn: async ({ orders, max_total_slippage_bps }: { orders: BatchTradeOrder[]; max_total_slippage_bps: number }) => {
 			assertSimulatedActionAllowed('batch-trading');
-			if (!Number.isFinite(max_total_slippage_bps) || max_total_slippage_bps <= 0 || max_total_slippage_bps > 5000) throw new Error('Maximum batch slippage must be between 1 and 5000 basis points.');
+			if (!Number.isInteger(max_total_slippage_bps) || max_total_slippage_bps <= 0 || max_total_slippage_bps > 5000) throw new Error('Maximum batch slippage must be between 1 and 5000 basis points.');
 			if (orders.length < 1 || orders.length > 20) throw new Error('A batch must contain between 1 and 20 orders.');
 			for (const [index, order] of orders.entries()) {
 				if (!order.creatorId.trim()) throw new Error(`Order ${index + 1} is missing a creator key.`);
