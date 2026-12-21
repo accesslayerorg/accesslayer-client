@@ -1,41 +1,71 @@
-import { describe, it, expect } from 'vitest';
-import {
-	generateTimeSeriesSummary,
-	type TimeSeriesPoint,
-} from '@/utils/accessibleChart.utils';
+import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import AccessibleChart from '../AccessibleChart';
 
-describe('generateTimeSeriesSummary', () => {
-	it('returns no data message for empty array', () => {
-		expect(generateTimeSeriesSummary([], 'price')).toBe('No data available.');
+const rows = [
+	{ day: 'Sep 1', value: 10 },
+	{ day: 'Sep 2', value: 20 },
+];
+
+function renderChart(tableData = rows) {
+	render(
+		<AccessibleChart
+			title="Price History"
+			summary="Trending up."
+			tableHeaders={['Date', 'Price']}
+			tableData={tableData}
+			getRowValues={row => [String(row.day), String(row.value)]}
+		>
+			<span>plot</span>
+		</AccessibleChart>
+	);
+}
+
+describe('AccessibleChart', () => {
+	it('names the chart and describes it with the summary', () => {
+		renderChart();
+
+		expect(
+			screen.getByRole('img', { name: 'Price History' })
+		).toHaveAccessibleDescription('Trending up.');
 	});
 
-	it('returns high, low, latest and trend for a rising series', () => {
-		const data: TimeSeriesPoint[] = [
-			{ timestamp: '2026-01-01T00:00:00Z', price: 10 },
-			{ timestamp: '2026-01-02T00:00:00Z', price: 15 },
-			{ timestamp: '2026-01-03T00:00:00Z', price: 20 },
-		];
-		const summary = generateTimeSeriesSummary(data, 'price', 'price');
-		expect(summary).toContain('20');
-		expect(summary).toContain('10');
-		expect(summary).toContain('Trending up');
+	it('offers no table view without data', () => {
+		renderChart([]);
+
+		expect(screen.queryByRole('button')).not.toBeInTheDocument();
 	});
 
-	it('returns trend down for a declining series', () => {
-		const data: TimeSeriesPoint[] = [
-			{ timestamp: '2026-01-01T00:00:00Z', price: 100 },
-			{ timestamp: '2026-01-02T00:00:00Z', price: 50 },
-		];
-		const summary = generateTimeSeriesSummary(data, 'price', 'price');
-		expect(summary).toContain('Trending down');
+	it('shows and hides the data table', async () => {
+		const user = userEvent.setup();
+		renderChart();
+		expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'View as table' }));
+
+		expect(
+			screen.getByRole('table', { name: 'Price History data table' })
+		).toBeInTheDocument();
+		expect(screen.getByRole('cell', { name: 'Sep 2' })).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Hide table view' }));
+
+		expect(screen.queryByRole('table')).not.toBeInTheDocument();
 	});
 
-	it('returns flat trend when first equals last', () => {
-		const data: TimeSeriesPoint[] = [
-			{ timestamp: '2026-01-01T00:00:00Z', price: 42 },
-			{ timestamp: '2026-01-02T00:00:00Z', price: 42 },
-		];
-		const summary = generateTimeSeriesSummary(data, 'price', 'price');
-		expect(summary).toContain('Flat');
+	it('moves through rows with the arrow keys and stops at the ends', async () => {
+		const user = userEvent.setup();
+		renderChart();
+		await user.click(screen.getByRole('button', { name: 'View as table' }));
+		const [, first, second] = screen.getAllByRole('row');
+		expect(first).toHaveFocus();
+
+		await user.keyboard('{ArrowDown}{ArrowDown}');
+		expect(second).toHaveFocus();
+		expect(screen.getByText('Date: Sep 2, Price: 20')).toBeInTheDocument();
+
+		await user.keyboard('{ArrowUp}{ArrowUp}');
+		expect(first).toHaveFocus();
 	});
 });
