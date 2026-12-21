@@ -5,6 +5,7 @@ import type { Course } from './course.catalog.types';
 import type {
   GraduatedCurveConfig,
   TradeCooldownInfo,
+  KeyWalletCooldownInfo,
   KeyLockupInfo,
   KeyPriceFloor,
   KeyConfig,
@@ -180,6 +181,28 @@ export const courseConfigMethods = {
 			if (error instanceof ApiError && error.status === 404) {
 				// No cooldown concept deployed for this key yet.
 				// Treat as no cooldown data so trade buttons stay enabled.
+				return null;
+			}
+
+			throw this.handleError(error);
+		}
+	},
+
+
+	// Get per-wallet trade cooldown - GET /keys/:keyId/cooldown/:wallet (#1653)
+	async getKeyWalletCooldown(this: CourseServiceHost, 
+		keyId: string,
+		wallet: string
+	): Promise<KeyWalletCooldownInfo | null> {
+		try {
+			const response = await this.api.get<APIResponse<KeyWalletCooldownInfo>>(
+				`/keys/${encodeURIComponent(keyId)}/cooldown/${encodeURIComponent(wallet)}`
+			);
+
+			return response.data.data;
+		} catch (error: unknown) {
+			if (error instanceof ApiError && error.status === 404) {
+				// No cooldown record for this wallet: trading is allowed.
 				return null;
 			}
 
