@@ -6,27 +6,24 @@ import { useWalletHoldings } from '@/hooks/useWallet';
 import ProposalCard from '@/components/common/ProposalCard';
 import ProposalVoteModal from '@/components/common/ProposalVoteModal';
 import CreateProposalDialog from '@/components/common/CreateProposalDialog';
+import GovernanceVotedHistory from '@/components/common/GovernanceVotedHistory';
 import { Button } from '@/components/ui/button';
 import type { Proposal, ProposalStatus } from '@/types/governance';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Filter } from 'lucide-react';
 
-const STATUS_FILTERS: Array<{ label: string; value: ProposalStatus | 'all' }> =
-	[
-		{ label: 'All', value: 'all' },
-		{ label: 'Active', value: 'active' },
-		{ label: 'Passed', value: 'passed' },
-		{ label: 'Failed', value: 'failed' },
-		{ label: 'Executed', value: 'executed' },
-	];
+const STATUS_FILTERS: Array<{ label: string; value: ProposalStatus | 'all' }> = [
+	{ label: 'All', value: 'all' },
+	{ label: 'Active', value: 'active' },
+	{ label: 'Passed', value: 'passed' },
+	{ label: 'Failed', value: 'failed' },
+	{ label: 'Executed', value: 'executed' },
+];
 
 function GovernancePageContent() {
 	const { data: proposals, isLoading, error } = useGovernanceProposals();
 	const { address } = useAccount();
 	const { data: holdings = [] } = useWalletHoldings(address ?? '');
-	const [statusFilter, setStatusFilter] = useState<ProposalStatus | 'all'>(
-		'all'
-	);
+	const [statusFilter, setStatusFilter] = useState<ProposalStatus | 'all'>('all');
 	const [votingProposal, setVotingProposal] = useState<Proposal | null>(null);
 	const [searchParams] = useSearchParams();
 	const targetProposalId = searchParams.get('proposal');
@@ -65,139 +62,58 @@ function GovernancePageContent() {
 		proposals?.filter(p => p.status === 'active').length ?? 0;
 
 	return (
-		<main className="min-h-screen bg-[#06111f] px-4 py-8 text-white sm:px-6 lg:px-8">
-			<div className="mx-auto max-w-4xl">
-				{/* Back nav */}
-				<Link
-					to="/"
-					className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/40 transition-colors hover:text-white/70"
-				>
-					<ArrowLeft className="size-4" aria-hidden="true" />
-					Back to marketplace
-				</Link>
+		<div className="space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<h1 className="text-2xl font-bold">Governance</h1>
+				<CreateProposalDialog />
+			</div>
 
-				{/* Header */}
-				<div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-					<div>
-						<p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-400/80">
-							Governance
-						</p>
-						<h1 className="mt-1 font-jakarta text-3xl font-black tracking-tight sm:text-4xl">
-							Proposals
-						</h1>
-						<p className="mt-2 max-w-lg text-sm text-white/50">
-							{activeCount > 0
-								? `${activeCount} active proposal${activeCount === 1 ? '' : 's'} require${activeCount === 1 ? 's' : ''} your vote.`
-								: 'No active proposals at the moment.'}
-						</p>
-						<Link
-							to="/governance/activity"
-							className="mt-2 inline-block text-xs font-semibold text-amber-300/80 hover:text-amber-200 hover:underline"
-						>
-							View admin & privileged change activity
-						</Link>
-					</div>
-					<CreateProposalDialog
-						trigger={
-							<Button
-								type="button"
-								size="sm"
-								data-testid="governance-create-proposal"
-								className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 font-bold text-amber-300 hover:bg-amber-400/20"
-							>
-								Create Proposal
-							</Button>
-						}
-					/>
-				</div>
-
-				{/* Filters */}
-				<div className="mb-6 flex flex-wrap items-center gap-2">
-					<Filter className="size-3.5 text-white/30" aria-hidden="true" />
-					{STATUS_FILTERS.map(f => (
-						<button
-							key={f.value}
-							type="button"
-							data-testid={`status-filter-${f.value}`}
-							onClick={() => setStatusFilter(f.value)}
-							className={cn(
-								'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-								statusFilter === f.value
-									? 'border-amber-500/40 bg-amber-500/15 text-amber-400'
-									: 'border-white/10 bg-white/[0.04] text-white/50 hover:border-white/20 hover:text-white/70'
-							)}
-						>
-							{f.label}
-						</button>
-					))}
-				</div>
-
-				{/* Loading skeleton */}
-				{isLoading && (
-					<div className="space-y-4">
-						{Array.from({ length: 3 }).map((_, i) => (
-							<div
-								key={i}
-								className="h-48 animate-pulse rounded-2xl border border-white/[0.06] bg-white/[0.03]"
-							/>
-						))}
-					</div>
-				)}
-
-				{/* Error state */}
-				{error && (
-					<div className="rounded-2xl border border-dashed border-red-500/30 p-8 text-center">
-						<p className="text-sm text-red-400">
-							Unable to load proposals. Please try again.
-						</p>
-					</div>
-				)}
-
-				{/* Empty state */}
-				{!isLoading && !error && filtered && filtered.length === 0 && (
-					<div
-						data-testid="governance-empty-state"
-						className="rounded-2xl border border-dashed border-white/10 p-8 text-center"
+			<div className="flex flex-wrap gap-2">
+				{STATUS_FILTERS.map(filter => (
+					<Button
+						key={filter.value}
+						variant={statusFilter === filter.value ? 'default' : 'outline'}
+						size="sm"
+						onClick={() => setStatusFilter(filter.value)}
 					>
-						<p className="text-sm text-white/40">
-							{statusFilter === 'all'
-								? 'No proposals yet.'
-								: `No ${statusFilter} proposals.`}
-						</p>
-					</div>
-				)}
+						{filter.label}
+					</Button>
+				))}
+			</div>
 
-				{/* Proposal cards */}
-				{!isLoading && !error && filtered && filtered.length > 0 && (
-					<div className="space-y-4" data-testid="governance-proposal-list">
-						{filtered.map(proposal => (
-							<div
-								key={proposal.id}
-								id={`proposal-${proposal.id}`}
-								className={cn(
-									'rounded-2xl transition-all duration-300',
-									targetProposalId === proposal.id &&
-										'ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(251,191,36,0.15)]'
-								)}
-							>
+			{isLoading && <p>Loading proposals...</p>}
+			{error && <p className="text-red-500">Failed to load proposals.</p>}
+
+			{!isLoading && !error && (
+				<div className="space-y-4">
+					{filtered && filtered.length > 0 ? (
+						filtered.map(proposal => (
+							<div key={proposal.id} id={`proposal-${proposal.id}`}>
 								<ProposalCard
 									proposal={proposal}
-									onVoteClick={p => setVotingProposal(p)}
+									onVote={() => setVotingProposal(proposal)}
 								/>
 							</div>
-						))}
-					</div>
-				)}
+						))
+					) : (
+						<p className="text-muted-foreground">No proposals found.</p>
+					)}
+				</div>
+			)}
 
-				<ProposalVoteModal
-					open={Boolean(votingProposal)}
-					onOpenChange={open => !open && setVotingProposal(null)}
-					proposal={votingProposal}
-					voterAddress={address}
-					voteWeight={activeProposalVoteWeight}
-				/>
+			<div className="space-y-4">
+				<h2 className="text-xl font-semibold">Voted History</h2>
+				<GovernanceVotedHistory />
 			</div>
-		</main>
+
+			{votingProposal && (
+				<ProposalVoteModal
+					proposal={votingProposal}
+					weight={activeProposalVoteWeight}
+					onClose={() => setVotingProposal(null)}
+				/>
+			)}
+		</div>
 	);
 }
 

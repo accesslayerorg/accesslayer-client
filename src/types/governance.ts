@@ -91,6 +91,31 @@ export interface Proposal {
 	timelockExpiresAt?: string;
 }
 
+/** Outcome filter for the governance voted history page. */
+export type VotedHistoryOutcomeFilter = 'all' | 'passed' | 'failed' | 'pending';
+
+/** Display state of a proposal's final outcome for voted history entries. */
+export type VotedHistoryOutcome = 'passed' | 'failed' | 'pending';
+
+/** Whether the connected wallet voted on the winning side of a proposal. */
+export type VotedHistoryWinState = 'won' | 'lost' | 'pending';
+
+/** A single entry in the governance voted history page. */
+export interface VotedHistoryEntry {
+	/** Proposal the wallet voted on. */
+	proposal: Proposal;
+	/** Vote cast by the connected wallet. */
+	vote: Vote;
+	/** Vote choice as displayed in the UI. */
+	choice: 'for' | 'against' | 'abstain';
+	/** Weight used for the wallet's vote. */
+	weight: number;
+	/** Normalized final outcome chip state. */
+	outcome: VotedHistoryOutcome;
+	/** Whether the wallet voted on the winning side. */
+	winState: VotedHistoryWinState;
+}
+
 /** Props accepted by the QuorumIndicator component. */
 export interface QuorumIndicatorProps {
 	/** Quorum threshold in basis points. */
@@ -99,6 +124,18 @@ export interface QuorumIndicatorProps {
 	totalVotingWeight: number;
 	/** Total circulating supply of the key. */
 	totalCirculatingSupply: number;
+	/** Optional extra class names. */
+	className?: string;
+}
+
+/** Props accepted by the VotedHistory component. */
+export interface VotedHistoryProps {
+	/** Entries to display after filtering. */
+	entries: VotedHistoryEntry[];
+	/** Currently selected outcome filter. */
+	filter: VotedHistoryOutcomeFilter;
+	/** Called when the outcome filter changes. */
+	onFilterChange: (filter: VotedHistoryOutcomeFilter) => void;
 	/** Optional extra class names. */
 	className?: string;
 }
