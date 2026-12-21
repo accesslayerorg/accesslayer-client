@@ -853,23 +853,44 @@ export function useBatchBuyMutation(address?: string) {
 
 export function useBatchTradeMutation(address?: string) {
 	const queryClient = useQueryClient();
+
 	return useMutation({
 		mutationKey: ['batch-trade', address],
-		mutationFn: async ({ orders, max_total_slippage_bps }: { orders: BatchTradeOrder[]; max_total_slippage_bps: number }) => {
-			assertSimulatedActionAllowed('batch-trading');
-			if (!Number.isInteger(max_total_slippage_bps) || max_total_slippage_bps <= 0 || max_total_slippage_bps > 5000) throw new Error('Maximum batch slippage must be between 1 and 5000 basis points.');
-			if (orders.length < 1 || orders.length > 20) throw new Error('A batch must contain between 1 and 20 orders.');
-			for (const [index, order] of orders.entries()) {
-				if (!order.creatorId.trim()) throw new Error(`Order ${index + 1} is missing a creator key.`);
-				if (!Number.isInteger(order.quantity) || order.quantity < 1) throw new Error(`Order ${index + 1} must have a positive whole-key quantity.`);
-				if (!Number.isFinite(order.priceStroops) || order.priceStroops <= 0) throw new Error(`Order ${index + 1} is missing a valid price quote.`);
-				if (order.slippageBps !== max_total_slippage_bps) throw new Error('Every order must use the shared batch slippage envelope.');
-			}
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
-			const transactionHash = `batch-${Date.now().toString(16)}`;
-			return {
-		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
+		mutationFn: async ({
+			orders,
+			max_total_slippage_bps,
+		}: {
+			orders: BatchTradeOrder[];
+			max_total_slippage_bps: number;
+		}) => {
 			assertSimulatedCallAllowed('batch-trading');
+
+			if (
+				!Number.isInteger(max_total_slippage_bps) ||
+				max_total_slippage_bps <= 0 ||
+				max_total_slippage_bps > 5000
+			) {
+				throw new Error('Maximum batch slippage must be between 1 and 5000 basis points.');
+			}
+			if (orders.length < 1 || orders.length > 20) {
+				throw new Error('A batch must contain between 1 and 20 orders.');
+			}
+
+			for (const [index, order] of orders.entries()) {
+				if (!order.creatorId.trim()) {
+					throw new Error(`Order ${index + 1} is missing a creator key.`);
+				}
+				if (!Number.isInteger(order.quantity) || order.quantity < 1) {
+					throw new Error(`Order ${index + 1} must have a positive whole-key quantity.`);
+				}
+				if (!Number.isFinite(order.priceStroops) || order.priceStroops <= 0) {
+					throw new Error(`Order ${index + 1} is missing a valid price quote.`);
+				}
+				if (order.slippageBps !== max_total_slippage_bps) {
+					throw new Error('Every order must use the shared batch slippage envelope.');
+				}
+			}
+
 			const transactionHash = createSimulatedTransactionHash();
 			return requireTransactionHash({
 				success: true as const,
@@ -887,14 +908,13 @@ export function useBatchTradeMutation(address?: string) {
 			});
 		},
 		onSuccess: () => {
-			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void void queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({
 				queryKey: ['wallet', 'holdings'],
 			});
 		},
 	});
 }
-
 export interface BatchTransferRecipient {
 	address: string;
 	quantity: number;
