@@ -4,9 +4,24 @@ import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
 import { globalIgnores } from 'eslint/config';
 
+const jsxA11yRules = Object.fromEntries(
+	Object.entries(jsxA11y.flatConfigs.recommended.rules).map(
+		([rule, options]) => [
+			rule,
+			Array.isArray(options)
+				? options[0] === 'off'
+					? options
+					: ['warn', ...options.slice(1)]
+				: options === 'off'
+					? options
+					: 'warn',
+		]
+	)
+);
 const featureDirectories = ['auction', 'bundle', 'airdrop', 'admin'];
 
 const featureImportRestriction = feature => {
@@ -41,6 +56,7 @@ export default tseslint.config([
 			tseslint.configs.recommended,
 			reactHooks.configs['recommended-latest'],
 			reactRefresh.configs.vite,
+			jsxA11y.flatConfigs.recommended,
 		],
 		languageOptions: {
 			ecmaVersion: 2020,
@@ -50,7 +66,23 @@ export default tseslint.config([
 				tsconfigRootDir: __dirname,
 			},
 		},
+		settings: {
+			'jsx-a11y': {
+				components: {
+					AsyncButton: 'button',
+					Button: 'button',
+					Checkbox: 'input',
+					Input: 'input',
+					Label: 'label',
+					RadioGroupItem: 'input',
+					Switch: 'button',
+					Textarea: 'textarea',
+				},
+			},
+		},
 		rules: {
+			// Existing JSX accessibility findings are ratcheted by the lint warning cap.
+			...jsxA11yRules,
 			'@typescript-eslint/no-unused-vars': [
 				'error',
 				{

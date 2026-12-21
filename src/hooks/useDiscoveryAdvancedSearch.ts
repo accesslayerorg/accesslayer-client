@@ -72,7 +72,7 @@ export function useDiscoveryAdvancedSearch({
 		};
 		// candidateIds is represented by its stable joined key so a background
 		// refresh that returns the same keys does not refetch every score.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- candidateIdKey tracks candidateIds content changes.
 	}, [needsReputation, candidateIdKey]);
 
 	const filteredTrendingKeys = useMemo(
