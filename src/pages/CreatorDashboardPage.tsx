@@ -52,6 +52,7 @@ import DistributeRevenuePanel from '@/components/common/DistributeRevenuePanel';
 import CreatorAnnouncementsPanel from '@/components/common/CreatorAnnouncementsPanel';
 import CreatorEventsPanel from '@/components/events/CreatorEventsPanel';
 import CreatorBroadcastsPanel from '@/components/broadcasts/CreatorBroadcastsPanel';
+import KeyHolderSnapshotHistoryPanel from '@/components/creator/KeyHolderSnapshotHistoryPanel';
 import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer';
 import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
@@ -65,6 +66,7 @@ const TABS = [
 	{ label: 'Revenue', value: 'revenue' },
 	{ label: 'Settings', value: 'settings' },
 	{ label: 'Governance', value: 'governance' },
+	{ label: 'Snapshots', value: 'snapshots' },
 ];
 
 const CARD_CLASS =
@@ -797,6 +799,12 @@ export default function CreatorDashboardPage() {
 								/>
 							</section>
 						)}
+					</div>
+				)}
+
+				{activeTab === 'snapshots' && (
+					<div id="profile-panel-snapshots" role="tabpanel" aria-labelledby="profile-tab-snapshots" data-testid="dashboard-snapshots-panel">
+						<KeyHolderSnapshotHistoryPanel keyId={id} canTakeSnapshot={isKeyCreator} />
 					</div>
 				)}
 
