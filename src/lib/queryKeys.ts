@@ -407,6 +407,11 @@ export const queryKeys = {
 		distributions: (creatorId: string) =>
 			['creatorRevenue', creatorId, 'distributions'] as const,
 	},
+	// Creator-side dividend declarations with holder pro-rata preview (#1657).
+	keyDividends: {
+		all: () => ['keyDividends'] as const,
+		byKey: (keyId: string) => ['keyDividends', keyId] as const,
+	},
 	// Holder-facing distribution history, running total and 12-month chart (#1259).
 	distributions: {
 		all: () => ['distributions'] as const,
