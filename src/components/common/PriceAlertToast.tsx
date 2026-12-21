@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { Link } from 'react-router';
 import { TrendingUp, TrendingDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -50,9 +51,13 @@ export default function PriceAlertToast({
 					<p className="text-sm font-bold leading-tight text-white">
 						Price alert triggered
 					</p>
-					<p className="mt-1 truncate text-xs text-white/70">
+					<Link
+						to={`/creator/${alert.creatorId}`}
+						onClick={() => toast.dismiss(t.id)}
+						className="mt-1 block truncate text-xs font-medium text-white/80 underline-offset-2 hover:underline"
+					>
 						{alert.creatorTitle}
-					</p>
+					</Link>
 					<p className="mt-1 text-xs text-white/50">
 						Price is now{' '}
 						<span className={cn('font-semibold', colorClass)}>

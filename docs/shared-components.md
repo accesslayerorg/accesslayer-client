@@ -6,6 +6,16 @@ Refer to the [Adding a New Page Route Guide](file:///Users/marvellous/Desktop/ac
 
 ---
 
+## Component Folder Rules
+
+- `src/components/common/` contains reusable primitives shared by multiple features. It must not own feature-specific behavior or domain data.
+- Feature components belong in a domain folder such as `src/components/auction/`, `src/components/bundle/`, `src/components/airdrop/`, or `src/components/admin/`.
+- Keep a component's tests beside it under the feature folder's `__tests__/` directory.
+- Import component modules through the `@/components/...` path alias. Do not use paths relative to `common` or another feature folder.
+- Feature folders must not import components from another feature folder. Reuse a primitive from `common` or `ui`, or extract shared behavior into a reusable module when needed.
+
+---
+
 ## Shared Components List
 
 ### 1. Button (`Button` & `AsyncButton`)
@@ -90,12 +100,13 @@ Follow these conventions when contributing a new shared component:
 
 ### 1. Naming & File Location Conventions
 
-- Place generic primitive UI elements under `src/components/ui/` (e.g. inputs, drawers, tooltips).
-- Place feature-rich common components under `src/components/common/` (e.g. search bars, fee badges, creator avatars).
+- Place low-level visual primitives under `src/components/ui/` (e.g. inputs, drawers, tooltips).
+- Place cross-feature reusable primitives under `src/components/common/`.
+- Place domain-specific components under their feature folder (for example, `src/components/auction/` or `src/components/bundle/`).
 - Component files must use PascalCase naming matching the exported component, for example `src/components/ui/Switch.tsx`.
 - Use a single default export or clean named exports where appropriate.
 
 ### 2. Naming Tests
 
-- Every new shared component must have a corresponding unit or integration test file under `src/components/ui/__tests__/` or `src/components/common/__tests__/`.
+- Every new component must have a corresponding unit or integration test file beside it under its folder's `__tests__/` directory.
 - Name the test file using the component name followed by `.test.tsx`, e.g., `src/components/ui/__tests__/Switch.test.tsx`.

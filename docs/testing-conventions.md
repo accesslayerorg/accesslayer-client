@@ -65,6 +65,17 @@ Options:
 Tests still call `cleanup` in `afterEach` where needed; the helper does not
 share query caches between renders.
 
+For hook tests, use `renderHookWithProviders` from `@/test`. It wraps
+`renderHook` in the same provider stack, applies the same theme/wallet options,
+and returns the fresh `queryClient` alongside the `renderHook` result:
+
+```ts
+const { result, queryClient } = renderHookWithProviders(
+	() => useVaultPosition(wallet),
+	{ wallet: { address: TEST_WALLET_ADDRESS } }
+);
+```
+
 ## Mocking React Query responses
 
 There are two established patterns — pick based on what the test is about.
@@ -141,9 +152,9 @@ vi.mock('@/hooks/useWallet', () => ({
 For full-flow tests, prefer **not** mocking `useWallet` at all: the demo
 wallet seeds the featured creator with 3 held keys, and the real
 `useTradeMutation` exercises the optimistic-update and invalidation paths
-(see `LandingPage.sellFlow.integration.test.tsx`). Trade submissions resolve
-on real timers (~1.2s), so assert with
-`waitFor(…, { timeout: 5000 })` rather than fake timers.
+(see `LandingPage.sellFlow.integration.test.tsx`). Demo trade submissions
+resolve immediately with a transaction hash; do not rely on timers to simulate
+a successful on-chain mutation.
 
 ## Integration test setup
 
@@ -176,6 +187,8 @@ Shared helpers are exported from `@/test` (`src/test/index.ts`):
 | Utility                                                                                                        | What it does                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `renderWithProviders(ui, options?)`                                                                            | fresh query client + router + theme + wallet seams               |
+| `renderHookWithProviders(hook, options?)`                                                                      | same provider stack for hooks, plus the fresh `queryClient`      |
+| `createDeferred<T>()`                                                                                          | manually resolve/reject a promise in pending-state tests         |
 | `createTestQueryClient(defaultOptions?)`                                                                       | fresh `QueryClient` with retries disabled                        |
 | `buildCreator`, `buildHeldKeyPosition`, `buildWalletActivityTrade`, `buildProposalVote`, `buildKeyBuybackInfo` | domain fixtures with sensible defaults and overrides             |
 | `installStorageStub(property)`                                                                                 | Node-version-proof `localStorage`/`sessionStorage` stub          |
@@ -231,3 +244,8 @@ Current marketplace action ids:
 - Error paths deserve their own tests — see
   [Error Handling in Hooks](./error-handling-in-hooks.md) for the expected
   failure behaviour to pin down.
+- On-chain mutations must pass results through `requireTransactionHash`.
+  Results without a non-empty transaction hash reject rather than report
+  success; assert both the returned hash and its explorer URL in mutation
+  tests. Do not use `setTimeout` in a mutation function to simulate a
+  successful submission.

@@ -11,6 +11,7 @@ import {
 	normalizeAddress,
 	requestsForGuardian,
 } from '@/utils/socialRecovery.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 /**
  * Guardian approvals (#1382) at `/settings/recovery/approve`.
@@ -52,6 +53,8 @@ export default function GuardianApprovePage() {
 					Back to social recovery
 				</Link>
 			</p>
+
+			<DemoDataBanner feature="social-recovery" className="mb-8" />
 
 			{loading ? (
 				<p className="text-sm text-muted-foreground" role="status">

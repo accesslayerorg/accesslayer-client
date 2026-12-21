@@ -1,7 +1,8 @@
+import { safeLocalStorage, STORAGE_KEYS } from '@/lib/storage';
 import { create } from 'zustand';
 import { useProfileStore } from '@/hooks/useProfileStore';
 
-const STORAGE_KEY = 'accesslayer-timezone-preference';
+const STORAGE_KEY = STORAGE_KEYS.timezone;
 
 export function getBrowserTimezone(): string {
 	try {
@@ -62,7 +63,7 @@ function loadSavedPreference(): { timezone: string; isAuto: boolean } {
 		return { timezone: 'UTC', isAuto: true };
 	}
 	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
+		const raw = safeLocalStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw);
 			if (parsed.isAuto) {
@@ -96,7 +97,7 @@ export const useTimezone = create<TimezoneState>((set, get) => {
 			});
 
 			try {
-				localStorage.setItem(
+				safeLocalStorage.setItem(
 					STORAGE_KEY,
 					JSON.stringify({ timezone: newZone, isAuto: false })
 				);
@@ -125,7 +126,7 @@ export const useTimezone = create<TimezoneState>((set, get) => {
 			});
 
 			try {
-				localStorage.setItem(
+				safeLocalStorage.setItem(
 					STORAGE_KEY,
 					JSON.stringify({ timezone: browserZone, isAuto: true })
 				);

@@ -6,6 +6,9 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { DcaPlanModal } from '@/components/common/DcaPlanModal';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { Link } from 'react-router';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 
 export default function DcaPlansPage() {
 	useDocumentTitle('DCA Recurring Plans — AccessLayer');
@@ -22,7 +25,9 @@ export default function DcaPlansPage() {
 	} = useDcaPlans(wallet);
 
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const simulatedPlans = getSimulatedActionState('dca-plans');
 	const [selectedPlanForHistory, setSelectedPlanForHistory] = useState<string | null>(null);
+	const { confirm, dialog } = useConfirmDialog();
 
 	const activeSelectedPlan = plans.find((p) => p.id === selectedPlanForHistory) || plans[0] || null;
 
@@ -34,8 +39,15 @@ export default function DcaPlansPage() {
 		resumePlan(planId);
 	};
 
-	const handleCancel = (planId: string) => {
-		if (window.confirm('Are you sure you want to cancel this recurring purchase plan?')) {
+	const handleCancel = async (planId: string) => {
+		const confirmed = await confirm({
+			title: 'Cancel recurring purchase plan',
+			description:
+				'Cancelling this plan stops future scheduled purchases. Completed purchases stay in your history.',
+			confirmLabel: 'Cancel plan',
+			destructive: true,
+		});
+		if (confirmed) {
 			cancelPlan(planId);
 		}
 	};
@@ -67,13 +79,17 @@ export default function DcaPlansPage() {
 					<button
 						type="button"
 						onClick={() => setIsModalOpen(true)}
-						className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-all hover:bg-amber-300"
+						disabled={simulatedPlans.isBlocked}
+						title={simulatedPlans.blockedReason ?? undefined}
+						className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-all hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
 						data-testid="create-dca-plan-btn"
 					>
 						<Plus className="h-4 w-4" />
 						Create DCA Plan
 					</button>
 				</header>
+
+				<DemoDataBanner feature="dca-plans" />
 
 				{/* Plans List */}
 				{isLoading ? (
@@ -90,7 +106,9 @@ export default function DcaPlansPage() {
 						<button
 							type="button"
 							onClick={() => setIsModalOpen(true)}
-							className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+							disabled={simulatedPlans.isBlocked}
+							title={simulatedPlans.blockedReason ?? undefined}
+							className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							<Plus className="h-4 w-4" /> Start your first DCA plan
 						</button>
@@ -216,7 +234,9 @@ export default function DcaPlansPage() {
 													<button
 														type="button"
 														onClick={() => handleResume(plan.id)}
-														className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+														disabled={simulatedPlans.isBlocked}
+														title={simulatedPlans.blockedReason ?? undefined}
+														className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
 														data-testid={`resume-plan-btn-${plan.id}`}
 													>
 														<Play className="inline h-3 w-3 mr-1" /> Resume
@@ -226,7 +246,9 @@ export default function DcaPlansPage() {
 												{plan.status !== 'cancelled' && (
 													<button
 														type="button"
-														onClick={() => handleCancel(plan.id)}
+														onClick={() => {
+															void handleCancel(plan.id);
+														}}
 														className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/40 hover:text-rose-400 hover:border-rose-500/30"
 														title="Cancel plan"
 														data-testid={`cancel-plan-btn-${plan.id}`}
@@ -340,6 +362,7 @@ export default function DcaPlansPage() {
 				userWallet={wallet}
 				onCreatePlan={createPlan}
 			/>
+			{dialog}
 		</div>
 	);
 }

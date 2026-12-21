@@ -4,6 +4,7 @@ import { env } from '@/utils/env.utils';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { priceAlertStorage } from '@/lib/priceAlertStorage';
 import PriceAlertToast from '@/components/common/PriceAlertToast';
+import { socketClient } from '@/services/socketClient';
 
 // ---------------------------------------------------------------------------
 // WebSocket price message shape
@@ -37,7 +38,7 @@ export function usePriceAlertMonitor(): UsePriceAlertMonitorResult {
 	const [isConnected, setIsConnected] = useState(false);
 
 	// Keep alertsRef current so the WebSocket message handler always sees the
-	// latest alerts without needing to close/reopen the socket on every change.
+	// latest alerts without resubscribing on every change.
 	useEffect(() => {
 		alertsRef.current = alerts;
 	}, [alerts]);
@@ -46,22 +47,12 @@ export function usePriceAlertMonitor(): UsePriceAlertMonitorResult {
 		const wsBase = env.VITE_BACKEND_URL.replace(/^http/, 'ws');
 		const url = `${wsBase}/ws/prices`;
 
-		let ws: WebSocket | null = null;
-		let isMounted = true;
-
-		function handleMessage(event: MessageEvent) {
-			let data: unknown;
-			try {
-				data = JSON.parse(event.data as string);
-			} catch {
-				return;
-			}
-
+		function handleMessage(data: unknown) {
 			if (!isPriceMessage(data)) return;
 
 			const { creatorId, priceStroops } = data;
 			const relevantAlerts = alertsRef.current.filter(
-				a => a.creatorId === creatorId
+				a => a.creatorId === creatorId && a.active !== false
 			);
 
 			for (const alert of relevantAlerts) {
@@ -99,31 +90,21 @@ export function usePriceAlertMonitor(): UsePriceAlertMonitorResult {
 			}
 		}
 
-		ws = new WebSocket(url);
-
-		ws.addEventListener('open', () => {
-			if (isMounted) setIsConnected(true);
+		const unsubscribeStatus = socketClient.subscribeStatus(url, status =>
+			setIsConnected(status === 'connected')
+		);
+		// Not paused while hidden: alerts matter most when the tab is in the
+		// background, and a missed crossing is never replayed.
+		const unsubscribe = socketClient.subscribe(url, {
+			onMessage: handleMessage,
 		});
-
-		ws.addEventListener('close', () => {
-			if (isMounted) setIsConnected(false);
-		});
-
-		ws.addEventListener('error', () => {
-			if (isMounted) setIsConnected(false);
-		});
-
-		ws.addEventListener('message', handleMessage);
 
 		return () => {
-			isMounted = false;
-			if (ws) {
-				ws.removeEventListener('message', handleMessage);
-				ws.close();
-			}
+			unsubscribeStatus();
+			unsubscribe();
 		};
 		// Intentionally runs once: alertsRef keeps the alert snapshot fresh
-		// without reopening the socket on every change.
+		// without resubscribing on every change.
 	}, []);
 
 	return { isConnected };

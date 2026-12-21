@@ -1,5 +1,7 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import type {
   AtomicSwapProposal,
   CreateProposalInput,
@@ -13,6 +15,9 @@ import {
   canAcceptProposal,
   canCancelProposal,
 } from '@/types/atomicSwap';
+import {
+	createSimulatedTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 const PROPOSAL_CACHE_PREFIX = 'atomic_swap_proposal_';
 const PROPOSALS_LIST_CACHE_PREFIX = 'atomic_swap_proposals_';
@@ -128,7 +133,8 @@ class AtomicSwapService extends BaseApiService {
       this.cacheProposal(response.data.data.proposal);
       return response.data.data;
     } catch {
-      // Mock implementation
+      // Mock implementation, which only runs in demo mode (#1559).
+      assertSimulatedActionAllowed('atomic-swaps');
       const proposal = await this.getProposal({ proposalId: params.proposalId });
       if (!proposal) throw new Error('Proposal not found');
       if (isProposalExpired(proposal)) throw new Error('Proposal has expired');
@@ -154,15 +160,16 @@ class AtomicSwapService extends BaseApiService {
     return this.acceptProposal(params);
   }
 
-  async cancelProposal(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+  async cancelProposal(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
     try {
-      const response = await this.api.post<APIResponse<{ proposal: AtomicSwapProposal }>>(
+      const response = await this.api.post<APIResponse<{ transactionHash: string; proposal: AtomicSwapProposal }>>(
         `/atomic-swaps/proposals/${params.proposalId}/cancel`,
         { proposerAddress: params.proposerAddress }
       );
       this.cacheProposal(response.data.data.proposal);
       return response.data.data;
     } catch {
+      assertSimulatedActionAllowed('atomic-swaps');
       const proposal = await this.getProposal({ proposalId: params.proposalId });
       if (!proposal) throw new Error('Proposal not found');
       if (!canCancelProposal(proposal, params.proposerAddress)) {
@@ -172,13 +179,17 @@ class AtomicSwapService extends BaseApiService {
       const updatedProposal: AtomicSwapProposal = {
         ...proposal,
         status: 'cancelled',
+        transactionHash: createSimulatedTransactionHash(),
       };
       this.cacheProposal(updatedProposal);
-      return { proposal: updatedProposal };
+      return {
+        transactionHash: updatedProposal.transactionHash!,
+        proposal: updatedProposal,
+      };
     }
   }
 
-  async cancel_swap(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+  async cancel_swap(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
     return this.cancelProposal(params);
   }
 
@@ -229,7 +240,7 @@ class AtomicSwapService extends BaseApiService {
     cacheManager.set(cacheKey, proposal, PROPOSAL_CACHE_TTL_MS);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(`atomic_swap_proposal_${proposal.id}`, JSON.stringify(proposal));
+        safeLocalStorage.setItem(`atomic_swap_proposal_${proposal.id}`, JSON.stringify(proposal));
       } catch {
         // Ignore storage errors
       }
@@ -239,7 +250,7 @@ class AtomicSwapService extends BaseApiService {
   private getStoredProposal(proposalId: string): AtomicSwapProposal | null {
     if (typeof window === 'undefined') return null;
     try {
-      const stored = localStorage.getItem(`atomic_swap_proposal_${proposalId}`);
+      const stored = safeLocalStorage.getItem(`atomic_swap_proposal_${proposalId}`);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -249,11 +260,11 @@ class AtomicSwapService extends BaseApiService {
   private getStoredUserProposals(address: string, status?: AtomicSwapProposal['status']): AtomicSwapProposal[] {
     if (typeof window === 'undefined') return [];
     try {
-      const allKeys = Object.keys(localStorage);
+      const allKeys = safeLocalStorage.keys();
       const proposalKeys = allKeys.filter(k => k.startsWith('atomic_swap_proposal_'));
       const proposals: AtomicSwapProposal[] = [];
       for (const key of proposalKeys) {
-        const stored = localStorage.getItem(key);
+        const stored = safeLocalStorage.getItem(key);
         if (stored) {
           const proposal = JSON.parse(stored) as AtomicSwapProposal;
           if (
@@ -274,7 +285,7 @@ class AtomicSwapService extends BaseApiService {
     if (typeof window === 'undefined') return;
     try {
       const historyKey = `atomic_swap_history_${proposal.proposerAddress}`;
-      const existing = localStorage.getItem(historyKey);
+      const existing = safeLocalStorage.getItem(historyKey);
       const history: SwapHistoryEntry[] = existing ? JSON.parse(existing) : [];
 
       const entry: SwapHistoryEntry = {
@@ -296,7 +307,7 @@ class AtomicSwapService extends BaseApiService {
       };
 
       history.unshift(entry);
-      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 100)));
+      safeLocalStorage.setItem(historyKey, JSON.stringify(history.slice(0, 100)));
     } catch {
       // Ignore storage errors
     }
@@ -310,7 +321,7 @@ class AtomicSwapService extends BaseApiService {
     if (typeof window === 'undefined') return { swaps: [], nextCursor: null };
     try {
       const historyKey = `atomic_swap_history_${address}`;
-      const stored = localStorage.getItem(historyKey);
+      const stored = safeLocalStorage.getItem(historyKey);
       const allSwaps: SwapHistoryEntry[] = stored ? JSON.parse(stored) : [];
 
       let startIndex = 0;
@@ -366,7 +377,7 @@ export async function acceptAtomicSwapProposal(params: AcceptProposalParams): Pr
   return atomicSwapService.accept_swap(params);
 }
 
-export async function cancelAtomicSwapProposal(params: CancelProposalParams): Promise<{ proposal: AtomicSwapProposal }> {
+export async function cancelAtomicSwapProposal(params: CancelProposalParams): Promise<{ transactionHash: string; proposal: AtomicSwapProposal }> {
   return atomicSwapService.cancel_swap(params);
 }
 

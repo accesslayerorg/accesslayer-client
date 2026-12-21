@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { SoulboundBadge } from '@/types/badge.types';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 interface BadgeShowcaseProps {
 	wallet: string;
@@ -121,6 +122,7 @@ export function BadgeShowcase({ wallet, className }: BadgeShowcaseProps) {
 								Non-transferable
 							</span>
 						</Tooltip>
+						<DemoDataBadge feature="wallet-badges" />
 					</div>
 					<p className="mt-1 text-xs text-white/60">
 						Non-transferable credentials and verifiable achievements issued to this wallet.

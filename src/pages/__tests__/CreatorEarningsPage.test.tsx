@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import CreatorEarningsPage from '../CreatorEarningsPage';
 import { aggregateEarningsSummary } from '@/utils/creatorEarnings.utils';
 import type { CreatorEarningsRecord } from '@/types/creatorEarnings';

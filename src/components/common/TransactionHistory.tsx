@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
@@ -27,76 +28,20 @@ interface TransactionHistoryProps {
 
 const COMPACT_VIEW_KEY = 'accesslayer.transaction-compact-view';
 
-const SAMPLE_TRANSACTIONS: Transaction[] = [
-	{
-		id: '1',
-		type: 'buy',
-		creatorId: '1',
-		creatorHandle: 'arivers',
-		amount: 5,
-		price: 0.05,
-		timestamp: Date.now() - 1000 * 60 * 30,
-		txHash: '0x1234...abcd',
-		status: 'completed',
-	},
-	{
-		id: '2',
-		type: 'sell',
-		creatorId: '2',
-		creatorHandle: 'schen_dev',
-		amount: 3,
-		price: 0.12,
-		timestamp: Date.now() - 1000 * 60 * 60 * 2,
-		txHash: '0x5678...efgh',
-		status: 'completed',
-	},
-	{
-		id: '3',
-		type: 'buy',
-		creatorId: '3',
-		creatorHandle: 'mthorne',
-		amount: 10,
-		price: 0.08,
-		timestamp: Date.now() - 1000 * 60 * 60 * 5,
-		txHash: '0x9abc...def0',
-		status: 'completed',
-	},
-	{
-		id: '4',
-		type: 'buy',
-		creatorId: '4',
-		creatorHandle: 'evance_design',
-		amount: 2,
-		price: 0.04,
-		timestamp: Date.now() - 1000 * 60 * 60 * 24,
-		txHash: '0x1357...2468',
-		status: 'completed',
-	},
-	{
-		id: '5',
-		type: 'sell',
-		creatorId: '5',
-		creatorHandle: 'dkojo_beats',
-		amount: 7,
-		price: 0.15,
-		timestamp: Date.now() - 1000 * 60 * 60 * 48,
-		txHash: '0x2468...1357',
-		status: 'completed',
-	},
-];
+const NO_TRANSACTIONS: Transaction[] = [];
 
 const TransactionHistory: React.FC<TransactionHistoryProps> = ({
-	transactions = SAMPLE_TRANSACTIONS,
+	transactions = NO_TRANSACTIONS,
 }) => {
 	const [isCompact, setIsCompact] = useState(() => {
 		if (typeof window === 'undefined') return false;
-		const saved = localStorage.getItem(COMPACT_VIEW_KEY);
+		const saved = safeLocalStorage.getItem(COMPACT_VIEW_KEY);
 		return saved === 'true';
 	});
 	const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
 	useEffect(() => {
-		localStorage.setItem(COMPACT_VIEW_KEY, String(isCompact));
+		safeLocalStorage.setItem(COMPACT_VIEW_KEY, String(isCompact));
 	}, [isCompact]);
 
 	const sortedTransactions = [...transactions].sort((left, right) => {
@@ -154,6 +99,16 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
 					{isCompact ? 'Expand View' : 'Compact View'}
 				</Button>
 			</div>
+
+			{sortedTransactions.length === 0 && (
+				<p
+					role="status"
+					data-testid="transaction-history-empty"
+					className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-white/60"
+				>
+					No transactions yet.
+				</p>
+			)}
 
 			<div className="space-y-2">
 				{sortedTransactions.map(tx => {

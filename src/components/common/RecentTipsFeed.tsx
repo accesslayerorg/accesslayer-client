@@ -6,6 +6,7 @@ import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import { useRelativeTime } from '@/hooks/useRelativeTime';
 import { cn } from '@/lib/utils';
 import type { Tip } from '@/types/tip.types';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 export interface RecentTipsFeedProps {
 	creatorId: string;
@@ -103,6 +104,7 @@ export const RecentTipsFeed: React.FC<RecentTipsFeedProps> = ({
 					<div>
 						<h3 className="font-grotesque text-lg font-black tracking-tight text-white flex items-center gap-2">
 							Recent Tips
+							<DemoDataBadge feature="creator-tips" />
 							{recentTips.length > 0 && (
 								<span
 									data-testid="recent-tips-count"

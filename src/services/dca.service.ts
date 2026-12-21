@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService } from './api.service';
 import type { CreateDcaPlanInput, DcaExecutionRun, DcaPlan } from '@/types/dca.types';
 import {
@@ -7,99 +8,46 @@ import {
 	checkConsecutiveFailureAutoPause,
 } from '@/utils/dca.utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 const STORAGE_KEY = 'accesslayer_dca_plans';
 
-const MOCK_INITIAL_PLANS: DcaPlan[] = [
-	{
-		id: 'dca-plan-1',
-		creatorKeyId: 'alice-key',
-		creatorName: 'Alice Stellar',
-		creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
-		wallet: 'GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI',
-		amountPerPurchaseXlm: 25,
-		amountPerPurchaseStroops: 25 * STROOPS_PER_XLM,
-		frequency: 'daily',
-		startDate: new Date(Date.now() - 7 * 86400000).toISOString(),
-		endDate: null,
-		totalCapXlm: 500,
-		maxSlippagePercent: 1.0,
-		approvedBudgetXlm: 500,
-		status: 'active',
-		nextRunTime: calculateNextRunTime('daily'),
-		consecutiveFailures: 0,
-		totalInvestedXlm: 150,
-		totalQuantityBought: 12,
-		averagePriceXlm: 12.5,
-		runs: [
-			{
-				id: 'run-1',
-				planId: 'dca-plan-1',
-				timestamp: new Date(Date.now() - 6 * 86400000).toISOString(),
-				status: 'success',
-				priceXlm: 12.0,
-				priceStroops: 12 * STROOPS_PER_XLM,
-				quantity: 2,
-				spentXlm: 24.0,
-				spentStroops: 24 * STROOPS_PER_XLM,
-				txHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-			},
-			{
-				id: 'run-2',
-				planId: 'dca-plan-1',
-				timestamp: new Date(Date.now() - 5 * 86400000).toISOString(),
-				status: 'success',
-				priceXlm: 12.5,
-				priceStroops: 12.5 * STROOPS_PER_XLM,
-				quantity: 2,
-				spentXlm: 25.0,
-				spentStroops: 25 * STROOPS_PER_XLM,
-				txHash: 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0',
-			},
-			{
-				id: 'run-3',
-				planId: 'dca-plan-1',
-				timestamp: new Date(Date.now() - 4 * 86400000).toISOString(),
-				status: 'skipped',
-				skipReason: 'Insufficient balance: 14 XLM available, 25 XLM required',
-			},
-			{
-				id: 'run-4',
-				planId: 'dca-plan-1',
-				timestamp: new Date(Date.now() - 3 * 86400000).toISOString(),
-				status: 'success',
-				priceXlm: 13.0,
-				priceStroops: 13 * STROOPS_PER_XLM,
-				quantity: 8,
-				spentXlm: 101.0,
-				spentStroops: 101 * STROOPS_PER_XLM,
-				txHash: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
-			},
-		],
-		createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-		updatedAt: new Date().toISOString(),
-	},
-];
+/**
+ * Ids of the sample plans that earlier builds seeded into storage (#1527).
+ * They are stripped from stored plans so users never see invented plans.
+ */
+export const LEGACY_MOCK_DCA_PLAN_IDS: readonly string[] = ['dca-plan-1'];
 
 export class DcaService extends BaseApiService {
+	/** Plans the user created on this device; never seeded with samples. */
 	private loadStoredPlans(): DcaPlan[] {
-		if (typeof window === 'undefined') return MOCK_INITIAL_PLANS;
+		if (typeof window === 'undefined') return [];
 		try {
-			const item = localStorage.getItem(STORAGE_KEY);
-			if (!item) {
-				localStorage.setItem(STORAGE_KEY, JSON.stringify(MOCK_INITIAL_PLANS));
-				return MOCK_INITIAL_PLANS;
+			const item = safeLocalStorage.getItem(STORAGE_KEY);
+			if (!item) return [];
+			const parsed: unknown = JSON.parse(item);
+			if (!Array.isArray(parsed)) {
+				safeLocalStorage.removeItem(STORAGE_KEY);
+				return [];
 			}
-			return JSON.parse(item);
+			const plans = parsed as DcaPlan[];
+			const real = plans.filter(
+				plan => !LEGACY_MOCK_DCA_PLAN_IDS.includes(plan.id)
+			);
+			if (real.length !== plans.length) {
+				// Clear sample plans persisted by earlier builds.
+				this.savePlans(real);
+			}
+			return real;
 		} catch {
-			return MOCK_INITIAL_PLANS;
+			return [];
 		}
 	}
 
 	private savePlans(plans: DcaPlan[]): void {
 		if (typeof window === 'undefined') return;
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
+			safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
 		} catch {
 			// silent fallback
 		}
@@ -112,6 +60,9 @@ export class DcaService extends BaseApiService {
 	}
 
 	async createPlan(input: CreateDcaPlanInput): Promise<DcaPlan> {
+		// Plans never reach the network yet, so new ones only start in demo
+		// mode (#1559).
+		assertSimulatedActionAllowed('dca-plans');
 		const { approvedBudgetXlm } = calculateApprovedBudget({
 			amountPerPurchaseXlm: input.amountPerPurchaseXlm,
 			frequency: input.frequency,
@@ -165,6 +116,7 @@ export class DcaService extends BaseApiService {
 	}
 
 	async resumePlan(planId: string): Promise<DcaPlan> {
+		assertSimulatedActionAllowed('dca-plans');
 		const plans = this.loadStoredPlans();
 		const index = plans.findIndex(p => p.id === planId);
 		if (index === -1) throw new Error(`Plan ${planId} not found`);

@@ -10,10 +10,11 @@ import {
 	useCreatorBundles,
 } from '@/hooks/useBundles';
 import { CreatorDashboardSkeleton } from '@/components/common/CreatorSkeleton';
-import BundleCreateForm from '@/components/common/BundleCreateForm';
-import ActiveBundlesList from '@/components/common/ActiveBundlesList';
-import ExpiredBundlesArchive from '@/components/common/ExpiredBundlesArchive';
+import BundleCreateForm from '@/components/bundle/BundleCreateForm';
+import ActiveBundlesList from '@/components/bundle/ActiveBundlesList';
+import ExpiredBundlesArchive from '@/components/bundle/ExpiredBundlesArchive';
 import { partitionBundlesByStatus } from '@/utils/bundle.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const CARD_CLASS =
 	'rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8';
@@ -102,6 +103,8 @@ export default function BundleManagementPage() {
 						how each bundle sells.
 					</p>
 				</div>
+
+				<DemoDataBanner feature="key-bundles" />
 
 				<section className={CARD_CLASS} data-testid="bundle-create-section">
 					<h2 className="mb-1 font-grotesque text-xl font-black tracking-tight">

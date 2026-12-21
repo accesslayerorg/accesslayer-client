@@ -20,6 +20,7 @@
  */
 
 import { create } from 'zustand';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 export type AllowanceStatus =
 	| 'idle'
@@ -62,6 +63,8 @@ async function simulateAllowanceCheck(walletAddress: string): Promise<boolean> {
 async function simulateApproveTransaction(
 	walletAddress: string
 ): Promise<void> {
+	// The approval is simulated, so it only runs in demo mode (#1559).
+	assertSimulatedActionAllowed('key-staking');
 	if (!isTestEnv) {
 		await new Promise<void>(r => window.setTimeout(r, 600));
 	}

@@ -4,6 +4,7 @@ import type { Course } from '@/services/course.service';
 import { useDiscoveryFeed } from '@/hooks/useKeyDiscovery';
 import CreatorCard from '@/components/common/CreatorCard';
 import { formatNumber } from '@/utils/numberFormat.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const GRADUATION_SUPPLY = 1000;
 
@@ -113,6 +114,8 @@ export default function DiscoveryFeed() {
 						</div>
 					)}
 				</div>
+
+				<DemoDataBanner feature="key-trading" />
 
 				{/* Trending Section */}
 				<div

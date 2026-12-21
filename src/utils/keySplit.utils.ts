@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import type { SplitExecutedEvent } from '@/types/keySplit';
 
 /** Duration for which split notifications and portfolio badges remain active (#1151). */
@@ -138,15 +139,15 @@ export function isSplitDismissedForSession(
 	keyId: string,
 	executedAt?: string | number
 ): boolean {
-	if (typeof window === 'undefined' || !window.sessionStorage) return false;
+	if (typeof window === 'undefined' || !safeSessionStorage) return false;
 
 	try {
 		const specificKey = getSplitDismissalKey(keyId, executedAt);
-		if (window.sessionStorage.getItem(specificKey) === 'true') return true;
+		if (safeSessionStorage.getItem(specificKey) === 'true') return true;
 
 		// Fallback check by keyId alone
 		const generalKey = `${DISMISSAL_STORAGE_PREFIX}${keyId}`;
-		return window.sessionStorage.getItem(generalKey) === 'true';
+		return safeSessionStorage.getItem(generalKey) === 'true';
 	} catch {
 		return false;
 	}
@@ -159,12 +160,12 @@ export function dismissSplitForSession(
 	keyId: string,
 	executedAt?: string | number
 ): void {
-	if (typeof window === 'undefined' || !window.sessionStorage) return;
+	if (typeof window === 'undefined' || !safeSessionStorage) return;
 
 	try {
 		const specificKey = getSplitDismissalKey(keyId, executedAt);
-		window.sessionStorage.setItem(specificKey, 'true');
-		window.sessionStorage.setItem(`${DISMISSAL_STORAGE_PREFIX}${keyId}`, 'true');
+		safeSessionStorage.setItem(specificKey, 'true');
+		safeSessionStorage.setItem(`${DISMISSAL_STORAGE_PREFIX}${keyId}`, 'true');
 	} catch {
 		// Ignore session storage errors (e.g. private browsing quota)
 	}
@@ -174,18 +175,18 @@ export function dismissSplitForSession(
  * Clears session dismissal for testing or session reset.
  */
 export function clearSplitDismissal(keyId?: string): void {
-	if (typeof window === 'undefined' || !window.sessionStorage) return;
+	if (typeof window === 'undefined' || !safeSessionStorage) return;
 
 	try {
 		const targetPrefix = keyId ? `${DISMISSAL_STORAGE_PREFIX}${keyId}` : DISMISSAL_STORAGE_PREFIX;
 		const keysToRemove: string[] = [];
-		for (let i = 0; i < window.sessionStorage.length; i++) {
-			const key = window.sessionStorage.key(i);
+		for (let i = 0; i < safeSessionStorage.length; i++) {
+			const key = safeSessionStorage.key(i);
 			if (key?.startsWith(targetPrefix)) {
 				keysToRemove.push(key);
 			}
 		}
-		keysToRemove.forEach(k => window.sessionStorage.removeItem(k));
+		keysToRemove.forEach(k => safeSessionStorage.removeItem(k));
 	} catch {
 		// Ignore session storage errors
 	}

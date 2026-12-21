@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -28,7 +29,7 @@ function storageKey(keyId: string) {
 
 function readPerks(keyId: string): KeyPerk[] {
 	try {
-		const raw = localStorage.getItem(storageKey(keyId));
+		const raw = safeLocalStorage.getItem(storageKey(keyId));
 		if (!raw) return [];
 		return JSON.parse(raw) as KeyPerk[];
 	} catch {
@@ -38,7 +39,7 @@ function readPerks(keyId: string): KeyPerk[] {
 
 function writePerks(keyId: string, perks: KeyPerk[]): void {
 	try {
-		localStorage.setItem(storageKey(keyId), JSON.stringify(perks));
+		safeLocalStorage.setItem(storageKey(keyId), JSON.stringify(perks));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}
@@ -50,7 +51,7 @@ function claimsKey(keyId: string, wallet: string) {
 
 function readClaims(keyId: string, wallet: string): Set<string> {
 	try {
-		const raw = localStorage.getItem(claimsKey(keyId, wallet));
+		const raw = safeLocalStorage.getItem(claimsKey(keyId, wallet));
 		if (!raw) return new Set();
 		return new Set(JSON.parse(raw) as string[]);
 	} catch {
@@ -60,7 +61,7 @@ function readClaims(keyId: string, wallet: string): Set<string> {
 
 function writeClaims(keyId: string, wallet: string, claims: Set<string>): void {
 	try {
-		localStorage.setItem(claimsKey(keyId, wallet), JSON.stringify([...claims]));
+		safeLocalStorage.setItem(claimsKey(keyId, wallet), JSON.stringify([...claims]));
 	} catch {
 		// Storage unavailable — silent degradation.
 	}

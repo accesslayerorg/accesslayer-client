@@ -1,9 +1,14 @@
 import { BaseApiService } from './api.service';
 import type { EarningsStream, StreamWithdrawal } from '@/types/stream';
 import { calculateClaimableBalance, calculateWithdrawalFee } from '@/utils/stream.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 const NOW = Date.now();
 const ONE_DAY_MS = 24 * 3600 * 1000;
+
+// Demo fixtures only. Explorer URLs are derived from VITE_STELLAR_NETWORK,
+// never hard-coded, so the links follow the configured network.
 
 const DEFAULT_STREAMS: EarningsStream[] = [
 	{
@@ -27,7 +32,9 @@ const DEFAULT_STREAMS: EarningsStream[] = [
 				feeXlm: 3.5,
 				netAmountXlm: 696.5,
 				timestamp: new Date(NOW - 3 * ONE_DAY_MS).toISOString(),
-				explorerUrl: 'https://stellar.expert/explorer/public/tx/a1b2c3d4e5f6789012345678abcdef0123456789abcdef0123456789abcdef01',
+				explorerUrl: buildStellarExpertTxUrl(
+					'a1b2c3d4e5f6789012345678abcdef0123456789abcdef0123456789abcdef01'
+				),
 			},
 			{
 				id: 'w-2',
@@ -36,7 +43,9 @@ const DEFAULT_STREAMS: EarningsStream[] = [
 				feeXlm: 2.5,
 				netAmountXlm: 497.5,
 				timestamp: new Date(NOW - ONE_DAY_MS).toISOString(),
-				explorerUrl: 'https://stellar.expert/explorer/public/tx/b2c3d4e5f6a1789012345678abcdef0123456789abcdef0123456789abcdef02',
+				explorerUrl: buildStellarExpertTxUrl(
+					'b2c3d4e5f6a1789012345678abcdef0123456789abcdef0123456789abcdef02'
+				),
 			},
 		],
 	},
@@ -62,7 +71,9 @@ const DEFAULT_STREAMS: EarningsStream[] = [
 				feeXlm: 4.0,
 				netAmountXlm: 796.0,
 				timestamp: new Date(NOW - 2 * ONE_DAY_MS).toISOString(),
-				explorerUrl: 'https://stellar.expert/explorer/public/tx/c3d4e5f6a1b2789012345678abcdef0123456789abcdef0123456789abcdef03',
+				explorerUrl: buildStellarExpertTxUrl(
+					'c3d4e5f6a1b2789012345678abcdef0123456789abcdef0123456789abcdef03'
+				),
 			},
 		],
 	},
@@ -85,6 +96,8 @@ class CreatorStreamContractService extends BaseApiService {
 		amount: number,
 		_creatorAddress?: string
 	): Promise<StreamWithdrawal> {
+		// Withdrawals are simulated, so they only run in demo mode (#1559).
+		assertSimulatedActionAllowed('earnings-streams');
 		const stream = this.streams.find(s => s.id === streamId);
 		if (!stream) {
 			throw new Error(`Stream ${streamId} not found`);
@@ -110,7 +123,7 @@ class CreatorStreamContractService extends BaseApiService {
 			feeXlm,
 			netAmountXlm,
 			timestamp: new Date().toISOString(),
-			explorerUrl: `https://stellar.expert/explorer/public/tx/${txHash}`,
+			explorerUrl: buildStellarExpertTxUrl(txHash),
 		};
 
 		stream.withdrawnAmount += amount;

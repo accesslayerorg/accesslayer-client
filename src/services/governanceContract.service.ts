@@ -19,6 +19,21 @@ export interface VoteTransactionResult {
 	hash: string | null;
 }
 
+export interface CreateContractProposalInput {
+	creator: string;
+	title: string;
+	description: string;
+	parameterTarget: string;
+	proposedValue: string;
+	discussionLink?: string;
+	signer: Signer;
+}
+
+export interface CreateContractProposalResult {
+	proposalId: string | null;
+	hash: string | null;
+}
+
 export interface CastVoteInput {
 	proposal: Proposal;
 	voter: string;
@@ -48,6 +63,14 @@ export interface CreatorKeysContractClient {
 		support: boolean;
 		weight?: number;
 	}) => Promise<{ hash?: string | null }>;
+	create_proposal?: (args: {
+		creator: Address;
+		title: string;
+		description: string;
+		parameter_target: string;
+		proposed_value: string;
+		discussion_link?: string;
+	}) => Promise<AssembledTransaction<string | number | void>>;
 }
 
 export type CreatorKeysContractClientFactory = (
@@ -212,6 +235,37 @@ export class GovernanceContractService {
 		const result = await transaction.signAndSend();
 
 		return {
+			hash: result.sendTransactionResponse?.hash ?? null,
+		};
+	}
+
+	async createProposal({
+		creator,
+		title,
+		description,
+		parameterTarget,
+		proposedValue,
+		discussionLink,
+		signer,
+	}: CreateContractProposalInput): Promise<CreateContractProposalResult> {
+		const creatorAddress = parseAddress(creator, 'Connected Stellar address');
+		const client = await this.clientFactory(creator, signer);
+		if (!client.create_proposal) {
+			return { proposalId: null, hash: null };
+		}
+		const transaction = await client.create_proposal({
+			creator: creatorAddress,
+			title,
+			description,
+			parameter_target: parameterTarget,
+			proposed_value: proposedValue,
+			...(discussionLink ? { discussion_link: discussionLink } : {}),
+		});
+		const result = await transaction.signAndSend();
+		const rawId = (result as { result?: unknown }).result;
+		return {
+			proposalId:
+				rawId !== undefined && rawId !== null ? String(rawId) : null,
 			hash: result.sendTransactionResponse?.hash ?? null,
 		};
 	}
