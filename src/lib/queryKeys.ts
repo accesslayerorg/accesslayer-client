@@ -133,6 +133,8 @@ export const queryKeys = {
 		// wallet resolves a different key and reruns the `check_access` read.
 		contentGateAccess: (creatorId: string, walletAddress: string) =>
 			['creators', creatorId, 'gate-access', walletAddress] as const,
+		tierSubscription: (creatorId: string, walletAddress: string) =>
+			['creators', creatorId, 'tier-subscription', walletAddress] as const,
 		paymentSchedule: (creatorId: string) =>
 			['creators', creatorId, 'payment-schedule'] as const,
 		publicProfile: (address: string) =>

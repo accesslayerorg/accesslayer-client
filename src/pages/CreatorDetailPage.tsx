@@ -147,6 +147,7 @@ import { useKeyFlags, useFlagKeyMutation } from '@/hooks/useKeyFlags';
 import { Flag } from 'lucide-react';
 import ShareModal from '@/components/common/ShareModal';
 import SubscriptionInvestmentPanel from '@/components/common/SubscriptionInvestmentPanel';
+import KeySubscriptionTiersSection from '@/components/common/KeySubscriptionTiersSection';
 import PriceAlertButton from '@/components/common/PriceAlertButton';
 import {
 	useTradeCooldownStatus,
@@ -1893,6 +1894,12 @@ function CreatorDetailPageContent() {
 						userHolding={holdingsCount}
 					/>
 				</SectionErrorBoundary>
+
+				<KeySubscriptionTiersSection
+					keyId={creator.id}
+					tiers={creator.subscriptionTiers ?? []}
+					walletAddress={userAddress}
+				/>
 
 				<div className="rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8">
 					<h2 className="mb-6 font-grotesque text-xl font-black tracking-tight text-white">
