@@ -27,7 +27,8 @@ const tabs: Tab[] = [
 	},
 	{
 		label: 'Watchlist',
-		href: '/following',
+		href: '/watchlist',
+		matchPaths: ['/following'],
 		icon: <Bookmark className="size-5" aria-hidden="true" />,
 	},
 	{

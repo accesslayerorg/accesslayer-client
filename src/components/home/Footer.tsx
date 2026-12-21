@@ -1,13 +1,6 @@
 import { Link } from 'react-router';
 import { useDebugDrawerStore } from '@/hooks/useDebugDrawerStore';
-
-const links = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'About', href: '/about', external: false },
-	{ label: 'GitHub', href: 'https://github.com/accesslayerorg', external: true },
-	{ label: 'Telegram', href: 'https://t.me/c/accesslayerorg/', external: true },
-];
+import { footerLinks } from '@/components/home/navigation';
 
 export default function Footer() {
 	return (
@@ -24,7 +17,7 @@ export default function Footer() {
 
 					{/* Links */}
 					<nav className="flex flex-wrap items-center gap-6">
-						{links.map(link =>
+						{footerLinks.map(link =>
 							link.external ? (
 								<a
 									key={link.label}

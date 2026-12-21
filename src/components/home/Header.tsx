@@ -11,19 +11,7 @@ import PrefetchLink from '@/components/common/PrefetchLink';
 import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
-
-const navLinks = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Discover', href: '/discovery', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'Borrow', href: '/borrow', external: false },
-	{ label: 'About', href: '/about', external: false },
-	{
-		label: 'GitHub',
-		href: 'https://github.com/accesslayerorg',
-		external: true,
-	},
-];
+import { navLinks } from '@/components/home/navigation';
 
 export default function Header() {
 	const [scrolled, setScrolled] = useState(false);

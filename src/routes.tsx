@@ -6,6 +6,14 @@ import MediaKitPage from './pages/MediaKitPage';
 import PublicPressPage from './pages/PublicPressPage';
 import UnsubscribePage from './pages/UnsubscribePage';
 import MarketplacePage from './pages/MarketplacePage';
+import MarketingPage from './pages/MarketingPage';
+import WatchlistPage from './pages/WatchlistPage';
+import ScreenerPage from './pages/ScreenerPage';
+import BacktestPage from './pages/BacktestPage';
+import CollectionsPage from './pages/CollectionsPage';
+import CollectionDetailPage from './pages/CollectionDetailPage';
+import CreatorEarningsPage from './pages/CreatorEarningsPage';
+import FlaggedTradesPage from './pages/FlaggedTradesPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import ReferralHoldsPage from './pages/ReferralHoldsPage';
 import CreatorDetailPage from './pages/CreatorDetailPage';
@@ -101,6 +109,41 @@ export const routes = [
 			{
 				path: '/marketplace',
 				element: withRouteErrorBoundary(<MarketplacePage />, 'Marketplace'),
+			},
+			{
+				// Public marketing/about page linked from the header and footer.
+				path: '/about',
+				element: withRouteErrorBoundary(<MarketingPage />, 'About'),
+			},
+			{
+				// Bookmarked creator keys for the connected wallet.
+				path: '/watchlist',
+				element: withRouteErrorBoundary(<WatchlistPage />, 'Watchlist'),
+			},
+			{
+				// Curated collections of creator keys (#1481).
+				path: '/collections',
+				element: withRouteErrorBoundary(<CollectionsPage />, 'Collections'),
+			},
+			{
+				path: '/collections/:slug',
+				element: withRouteErrorBoundary(
+					<CollectionDetailPage />,
+					'Collection detail'
+				),
+			},
+			{
+				// Advanced key screener with AND-combined metric rules (#1454).
+				path: '/screener',
+				element: withRouteErrorBoundary(<ScreenerPage />, 'Key screener'),
+			},
+			{
+				// Hypothetical historical purchase simulator (#1473).
+				path: '/tools/backtest',
+				element: withRouteErrorBoundary(
+					<BacktestPage />,
+					'Backtest simulator'
+				),
 			},
 			{
 				path: '/bundles',
@@ -303,6 +346,21 @@ export const routes = [
 			{
 				path: '/creator/revenue',
 				element: <CreatorRevenueDashboardPage />,
+			},
+			{
+				// Creator earnings dashboard with per-stream claims (#1258).
+				path: '/creator/earnings',
+				element: withRouteErrorBoundary(
+					<CreatorEarningsPage />,
+					'Creator earnings'
+				),
+			},
+			{
+				path: '/creator/:id/earnings',
+				element: withRouteErrorBoundary(
+					<CreatorEarningsPage />,
+					'Creator earnings'
+				),
 			},
 			{
 				path: '/creator/stream',
@@ -510,6 +568,18 @@ export const routes = [
 						{withRouteErrorBoundary(
 							<AuditLogPage />,
 							'Admin audit log'
+						)}
+					</AdminTwoFactorGuard>
+				),
+			},
+			{
+				// Admin review queue for flagged trades (#1326).
+				path: '/admin/flagged-trades',
+				element: (
+					<AdminTwoFactorGuard>
+						{withRouteErrorBoundary(
+							<FlaggedTradesPage />,
+							'Flagged trades'
 						)}
 					</AdminTwoFactorGuard>
 				),
