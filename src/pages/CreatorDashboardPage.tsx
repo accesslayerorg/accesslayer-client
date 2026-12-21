@@ -55,6 +55,7 @@ import CreatorBroadcastsPanel from '@/components/broadcasts/CreatorBroadcastsPan
 import KeyHolderSnapshotHistoryPanel from '@/components/creator/KeyHolderSnapshotHistoryPanel';
 import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer';
 import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
+import BondStatusPanel from '@/components/creator/BondStatusPanel';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
@@ -381,6 +382,8 @@ export default function CreatorDashboardPage() {
 								}
 							/>
 						)}
+
+						{isKeyCreator && <BondStatusPanel keyId={id} />}
 
 						<GraduatedCurveMilestoneChart
 							keyId={id}
