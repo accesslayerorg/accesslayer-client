@@ -30,6 +30,15 @@ export const queryKeys = {
 		holdings: (address: string) => ['wallet', address, 'holdings'] as const,
 		activity: (address: string) => ['wallet', address, 'activity'] as const,
 	},
+	tips: {
+		all: () => ['tips'] as const,
+		leaderboard: (creatorId: string) => ['tips', creatorId, 'leaderboard'] as const,
+		recent: (creatorId: string) => ['tips', creatorId, 'recent'] as const,
+	},
+	posts: {
+		all: () => ['posts'] as const,
+		feed: (creatorId: string) => ['posts', creatorId, 'feed'] as const,
+	},
 	notifications: {
 		all: () => ['notifications'] as const,
 		list: (userId: string) => ['notifications', userId, 'list'] as const,
