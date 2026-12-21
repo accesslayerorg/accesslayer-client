@@ -121,6 +121,7 @@ import KeySplitBanner from '@/components/common/KeySplitBanner';
 import AddToBundleButton from '@/components/common/AddToBundleButton';
 import AddToBatchButton from '@/components/common/AddToBatchButton';
 import MergeProposalBanner from '@/components/common/MergeProposalBanner';
+import KeyMergingBadge from '@/components/common/KeyMergingBadge';
 import KeyBuybackModal from '@/components/common/KeyBuybackModal';
 import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
@@ -158,7 +159,6 @@ import { MarketMakerChip, MMBadge } from '@/components/common/MarketMakerChip';
 import ReportKeyModal from '@/components/common/ReportKeyModal';
 import ShareQrModal from '@/components/common/ShareQrModal';
 import { buildCreatorProfileReferralLink } from '@/utils/referral.utils';
-import { QrCode } from 'lucide-react';
 import RetirementExitPanel from '@/components/common/RetirementExitPanel';
 import RetirementNoticeEmailCard from '@/components/common/RetirementNoticeEmailCard';
 import { QrCode, Bell } from 'lucide-react';
@@ -281,6 +281,7 @@ function CreatorDetailPageContent() {
 					rating.walletAddress.toLowerCase() === userAddress.toLowerCase()
 			) ?? null,
 		[ratings, userAddress]
+	);
 	const retirementPending =
 		creator?.isRetiring === true && !creator.retirementExecutedAt;
 
@@ -803,6 +804,8 @@ function CreatorDetailPageContent() {
 					holdingsCount={holdingsCount}
 					isConnected={Boolean(userAddress)}
 				/>
+
+				<KeyMergingBadge keyId={id || ''} />
 
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-2">

@@ -59,13 +59,16 @@ import VestingSchedulesViewer from '@/components/creator/VestingSchedulesViewer'
 import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
+import KeyMergePanel from '@/components/creator/KeyMergePanel';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
+import { resolveCreatorKeyHolderCount } from '@/utils/creatorProfile.utils';
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
 	{ label: 'Revenue', value: 'revenue' },
 	{ label: 'Settings', value: 'settings' },
 	{ label: 'Governance', value: 'governance' },
+	{ label: 'Merge Keys', value: 'merge' },
 ];
 
 const CARD_CLASS =
@@ -803,6 +806,46 @@ export default function CreatorDashboardPage() {
 								/>
 							</section>
 						)}
+					</div>
+				)}
+
+				{activeTab === 'merge' && (
+					<div
+						className="space-y-8"
+						id="profile-panel-merge"
+						role="tabpanel"
+						aria-labelledby="profile-tab-merge"
+						data-testid="dashboard-merge-panel"
+					>
+						<section
+							className={CARD_CLASS}
+							data-testid="key-merge-section"
+						>
+							<h2 className="mb-1 font-grotesque text-xl font-black tracking-tight">
+								Merge Keys
+							</h2>
+							<p className="mb-6 text-sm text-white/50">
+								Merge this key with another key you own, configure the
+								merge ratio, and track holder balance migration.
+							</p>
+							{isKeyCreator ? (
+								<KeyMergePanel
+									keyId={id}
+									currentKeyName={creator.title || creator.name}
+									currentKeySupply={creator.creatorShareSupply ?? 100}
+									currentKeyHolderCount={resolveCreatorKeyHolderCount(creator)}
+									walletAddress={address}
+									knownKeys={allCreators}
+								/>
+							) : (
+								<p
+									className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/55"
+									data-testid="key-merge-creator-only"
+								>
+									Only the wallet that owns this key can initiate a merge.
+								</p>
+							)}
+						</section>
 					</div>
 				)}
 			</div>
