@@ -8,6 +8,7 @@ interface PriceAlertsState {
   addAlert: (payload: CreatePriceAlertPayload) => void;
   removeAlert: (id: string) => void;
   updateAlert: (id: string, patch: Partial<PriceAlert>) => void;
+  toggleAlert: (id: string) => void;
 }
 
 export const usePriceAlerts = create<PriceAlertsState>(() => ({
@@ -32,6 +33,12 @@ export const usePriceAlerts = create<PriceAlertsState>(() => ({
     usePriceAlerts.setState(state => ({
       alerts: state.alerts.map(a => (a.id === id ? { ...a, ...patch } : a)),
     }));
+  },
+
+  toggleAlert(id: string): void {
+    const alert = usePriceAlerts.getState().alerts.find(a => a.id === id);
+    if (!alert) return;
+    usePriceAlerts.getState().updateAlert(id, { active: alert.active === false });
   },
 }));
 

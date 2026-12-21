@@ -62,4 +62,27 @@ describe('usePriceAlertMonitor (#1534)', () => {
 		expect(shown).toHaveBeenCalledTimes(1);
 		unmount();
 	});
+
+	it('does not fire a paused alert', () => {
+		const shown = vi.spyOn(toast, 'custom').mockReturnValue('id');
+		shown.mockClear();
+		usePriceAlerts.setState({
+			alerts: [
+				{
+					id: 'alert-1',
+					creatorId: 'key-1',
+					direction: 'above',
+					thresholdStroops: 100,
+					active: false,
+				},
+			] as unknown as ReturnType<typeof usePriceAlerts.getState>['alerts'],
+		});
+		const { unmount } = renderHook(() => usePriceAlertMonitor());
+		act(() => mock.server.latest.open());
+		act(() =>
+			mock.server.latest.emit({ creatorId: 'key-1', priceStroops: 150 })
+		);
+		expect(shown).not.toHaveBeenCalled();
+		unmount();
+	});
 });
