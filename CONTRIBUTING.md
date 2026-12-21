@@ -2,6 +2,10 @@
 
 Thanks for contributing to the frontend for Access Layer, a Stellar-native creator keys marketplace.
 
+## Local assistant files
+
+Do not commit local assistant tooling folders such as `.freebuff`, `.kiro`, or `.kilo`. Those directories hold editor or agent state and specs that are unrelated to building the app. If a spec is still useful, copy it into `docs/specs/` and keep the original tooling folder untracked.
+
 ## Before you start
 
 - Read the [README](./README.md) for product context.
