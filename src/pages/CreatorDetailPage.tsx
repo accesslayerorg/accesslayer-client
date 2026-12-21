@@ -35,6 +35,7 @@ import BuyCooldownCountdown from '@/components/common/BuyCooldownCountdown';
 import KeyHolderList from '@/components/common/KeyHolderList';
 import CommentSection from '@/components/common/CommentSection';
 import KeySocialFeed from '@/components/common/KeySocialFeed';
+import KeyCommunityPollsSection from '@/components/common/KeyCommunityPollsSection';
 import KeyHolderLeaderboard from '@/components/common/KeyHolderLeaderboard';
 import KeyRatingSummary from '@/components/common/KeyRatingSummary';
 import RatingForm from '@/components/common/RatingForm';
@@ -1916,6 +1917,14 @@ function CreatorDetailPageContent() {
 					tiers={creator.subscriptionTiers ?? []}
 					walletAddress={userAddress}
 				/>
+
+				<SectionErrorBoundary sectionName="community polls">
+					<KeyCommunityPollsSection
+						keyId={creator.id}
+						creatorAddress={creator.instructorId}
+						userHolding={holdingsCount}
+					/>
+				</SectionErrorBoundary>
 
 				<div className="rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8">
 					<h2 className="mb-6 font-grotesque text-xl font-black tracking-tight text-white">
