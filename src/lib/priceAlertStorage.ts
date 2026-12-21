@@ -9,7 +9,12 @@ export const priceAlertStorage = {
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed as PriceAlert[];
+      // Alerts saved before the active/paused toggle have no `active`
+      // field; they were monitored, so treat them as active.
+      return (parsed as PriceAlert[]).map(a => ({
+        ...a,
+        active: a.active !== false,
+      }));
     } catch {
       return [];
     }
@@ -23,6 +28,7 @@ export const priceAlertStorage = {
       creatorTitle: payload.creatorTitle,
       thresholdStroops: payload.thresholdStroops,
       direction: payload.direction,
+      active: true,
       createdAt: new Date().toISOString(),
       lastTriggeredAt: null,
     };

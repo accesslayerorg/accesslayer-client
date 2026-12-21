@@ -98,7 +98,7 @@ export const ProfileTabPillGroup: React.FC<ProfileTabPillGroupProps> = ({
 		return () => window.removeEventListener('hashchange', syncFromHash);
 		// activeTab is intentionally excluded: we only want to sync *from* the
 		// hash into state, never the other way round inside this effect.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Sync hash changes into state without reacting to state updates.
 	}, [enableHashRouting, tabs, onTabChange]);
 
 	const handleTabClick = (value: string) => {
