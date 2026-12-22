@@ -1,0 +1,51 @@
+# Automated dependency updates (#1609, #1608).
+# See docs/dependency-management.md and docs/github-actions-security.md.
+version: 2
+updates:
+   # pnpm uses the npm ecosystem; Dependabot updates package.json and
+   # pnpm-lock.yaml together, so CI keeps installing with --frozen-lockfile.
+   - package-ecosystem: npm
+     directory: /
+     target-branch: dev
+     schedule:
+        interval: weekly
+        day: monday
+     open-pull-requests-limit: 10
+     versioning-strategy: increase
+     labels:
+        - dependencies
+     commit-message:
+        prefix: 'chore(deps)'
+        prefix-development: 'chore(dev-deps)'
+     groups:
+        # Minor and patch updates arrive as one grouped PR per dependency type.
+        production-minor-patch:
+           dependency-type: production
+           update-types:
+              - minor
+              - patch
+        development-minor-patch:
+           dependency-type: development
+           update-types:
+              - minor
+              - patch
+     # Security updates are never grouped away; they open as soon as an
+     # advisory is published.
+
+   # Keeps SHA-pinned actions current; Dependabot rewrites the SHA and the
+   # "# vX.Y.Z" comment together.
+   - package-ecosystem: github-actions
+     directory: /
+     target-branch: dev
+     schedule:
+        interval: weekly
+        day: monday
+     labels:
+        - dependencies
+        - ci
+     commit-message:
+        prefix: 'chore(actions)'
+     groups:
+        github-actions:
+           patterns:
+              - '*'

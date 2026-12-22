@@ -119,6 +119,8 @@ export class TelemetryBatcher {
 			sessionId: combined[0]?.sessionId ?? '',
 			walletAddress: combined[0]?.walletAddress ?? null,
 			buildId: combined[0]?.buildId ?? '',
+			buildVersion: combined[0]?.buildVersion ?? '',
+			buildCommit: combined[0]?.buildCommit ?? '',
 			timestamp: Date.now(),
 			sequence: 0,
 		};

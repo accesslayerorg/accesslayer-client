@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { DEPLOYED_KEY_FIXTURES } from '@/test/fixtures/creatorKeys.fixtures';
+import { creatorKeyService } from '@/services/creatorKey.service';
 import { useCreatorKeyStore } from '../useCreatorKeyStore';
 import { useTimelockStore } from '../useTimelockStore';
 
 describe('useCreatorKeyStore (#965)', () => {
 	beforeEach(() => {
 		useCreatorKeyStore.getState().reset();
+		creatorKeyService.reset(DEPLOYED_KEY_FIXTURES);
 		useTimelockStore.getState().reset();
 	});
 

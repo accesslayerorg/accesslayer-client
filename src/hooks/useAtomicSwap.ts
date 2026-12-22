@@ -16,6 +16,7 @@ import {
 	fetchUserAtomicSwapProposals,
 	fetchAtomicSwapHistory,
 } from '@/services/atomicSwap.service';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export function useCreateAtomicSwapProposal(address: string) {
 	const queryClient = useQueryClient();
@@ -67,7 +68,9 @@ export function useAcceptAtomicSwapProposal(address: string) {
 			mutationFn: async (
 				params: Parameters<typeof acceptAtomicSwapProposal>[0]
 			) => {
-				return acceptAtomicSwapProposal(params);
+				return requireTransactionHash(
+					await acceptAtomicSwapProposal(params)
+				);
 			},
 			onSuccess: (data, variables) => {
 				queryClient.setQueryData(
@@ -88,7 +91,9 @@ export function useAcceptAtomicSwapProposal(address: string) {
 				});
 				showToast.transactionSuccess(
 					'SwapExecuted',
-					'Atomic swap executed successfully'
+					'Atomic swap executed successfully',
+					data.hash,
+					data.explorerUrl
 				);
 			},
 			onError: error => {
@@ -111,7 +116,9 @@ export function useCancelAtomicSwapProposal(address: string) {
 			mutationFn: async (
 				params: Parameters<typeof cancelAtomicSwapProposal>[0]
 			) => {
-				return cancelAtomicSwapProposal(params);
+				return requireTransactionHash(
+					await cancelAtomicSwapProposal(params)
+				);
 			},
 			onSuccess: (data, variables) => {
 				queryClient.setQueryData(
@@ -123,7 +130,9 @@ export function useCancelAtomicSwapProposal(address: string) {
 				});
 				showToast.transactionSuccess(
 					'SwapCancelled',
-					'Atomic swap proposal cancelled'
+					'Atomic swap proposal cancelled',
+					data.hash,
+					data.explorerUrl
 				);
 			},
 			onError: error => {

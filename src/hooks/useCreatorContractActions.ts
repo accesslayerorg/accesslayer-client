@@ -13,6 +13,10 @@ import {
 	announcementService,
 	type AnnouncementCategory,
 } from '@/services/announcement.service';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 /**
  * Creator-facing contract calls issued from the dashboard tabs
@@ -20,29 +24,27 @@ import {
  * `set_launch_penalty`, `set_max_buy_quantity`, `set_quorum_bps` — #828,
  * `set_buy_cooldown` — #889, `execute_curve_migration`).
  *
- * Each mutation simulates signing latency and resolves. On success the creator
- * detail query is invalidated so the dashboard reflects the new state, and a
- * toast confirms the call.
+ * Each demo mutation returns a simulated transaction receipt. On success the
+ * creator detail query is invalidated so the dashboard reflects the new state,
+ * and a toast confirms the call.
  */
-
-const SIGN_LATENCY_MS = 1200;
 
 /**
  * Signs and submits a creator contract call.
  *
- * The on-chain wiring is not in the client yet, so this simulates the signing
- * latency and resolves. Exported so creator-facing mutations that live in their
- * own hooks (e.g. key bundles) submit calls the same way.
+ * The on-chain wiring is not in the client yet, so this returns a simulated
+ * transaction receipt only in demo mode. Exported so creator-facing mutations
+ * that live in their own hooks submit calls the same way.
  */
 export async function submitCreatorContractCall(fn: string, args: unknown) {
 	// In production this signs and submits `fn` with `args` via the wallet.
 	// Simulated calls that move funds only run in demo mode (#1559).
 	assertSimulatedCallAllowed(fn);
 	void args;
-	await new Promise<void>(resolve =>
-		window.setTimeout(resolve, SIGN_LATENCY_MS)
-	);
-	return { success: true as const };
+	return requireTransactionHash({
+		success: true as const,
+		hash: createSimulatedTransactionHash(),
+	});
 }
 
 const submitContractCall = submitCreatorContractCall;

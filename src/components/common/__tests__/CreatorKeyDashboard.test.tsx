@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { DEPLOYED_KEY_FIXTURES } from '@/test/fixtures/creatorKeys.fixtures';
+import { creatorKeyService } from '@/services/creatorKey.service';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CreatorKeyDashboard } from '../CreatorKeyDashboard';
 import { useCreatorKeyStore } from '@/hooks/useCreatorKeyStore';
@@ -10,6 +12,7 @@ describe('CreatorKeyDashboard (#965)', () => {
 
 	beforeEach(() => {
 		useCreatorKeyStore.getState().reset();
+		creatorKeyService.reset(DEPLOYED_KEY_FIXTURES);
 		useTimelockStore.getState().reset();
 	});
 

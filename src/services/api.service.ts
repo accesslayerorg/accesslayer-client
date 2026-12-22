@@ -1,4 +1,5 @@
 ﻿import { env } from '@/utils/env.utils';
+import { safeLocalStorage } from '@/lib/storage';
 import { recordRecentError } from '@/utils/recentErrors.utils';
 import axios, {
 	type AxiosInstance,
@@ -211,7 +212,7 @@ let refreshEpoch = 0;
 function clearSession(): void {
 	Cookies.remove(ACCESS_TOKEN_COOKIE);
 	Cookies.remove(REFRESH_TOKEN_COOKIE);
-	localStorage.removeItem(USER_PROFILE_KEY);
+	safeLocalStorage.removeItem(USER_PROFILE_KEY);
 }
 
 // Join the in-flight refresh, or start one. A 401 for a request sent before
@@ -279,7 +280,7 @@ apiClient.interceptors.response.use(
 
 // BASE CLASS - All services inherit from this
 export class BaseApiService {
-	protected api: AxiosInstance;
+	public api: AxiosInstance;
 	protected API_URL: string;
 	private ACCESS_TOKEN: string = ACCESS_TOKEN_COOKIE;
 	private REFRESH_TOKEN: string = REFRESH_TOKEN_COOKIE;
@@ -304,7 +305,7 @@ export class BaseApiService {
 	}
 
 	// Common error handler
-	protected handleError(error: unknown): ApiError {
+	public handleError(error: unknown): ApiError {
 		let apiError: ApiError;
 		if (axios.isAxiosError(error)) {
 			const axiosError = error as AxiosError<APIErrorResponse>;
