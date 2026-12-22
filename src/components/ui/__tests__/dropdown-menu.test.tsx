@@ -13,7 +13,6 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
-	DropdownMenuGroup,
 	DropdownMenuSub,
 	DropdownMenuSubTrigger,
 	DropdownMenuSubContent,

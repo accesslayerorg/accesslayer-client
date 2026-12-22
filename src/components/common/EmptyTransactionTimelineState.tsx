@@ -124,7 +124,6 @@ const EmptyTransactionTimelineState: React.FC<
 						<div key={group.date.toDateString()}>
 							<h4
 								className="mb-2 font-grotesque text-sm font-semibold text-white/70"
-								role="heading"
 								aria-level={4}
 							>
 								{formatDateHeader(group.date)}

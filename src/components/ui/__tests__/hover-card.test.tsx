@@ -240,7 +240,7 @@ describe('HoverCard', () => {
 	it('allows moving from trigger to content', async () => {
 		const user = userEvent.setup();
 
-		const { container } = render(
+		render(
 			<HoverCard>
 				<HoverCardTrigger asChild>
 					<button data-testid="trigger">Hover</button>
