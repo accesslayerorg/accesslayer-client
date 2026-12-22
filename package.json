@@ -118,10 +118,5 @@
 	},
 	"engines": {
 		"node": "24.13.0"
-	},
-	"pnpm": {
-		"overrides": {
-			"parse5": "^8.1.1"
-		}
 	}
 }
