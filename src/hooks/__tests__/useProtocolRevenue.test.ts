@@ -47,9 +47,8 @@ describe('useStakerProtocolRevenue', () => {
 		mockFetchProtocolRevenuePage.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	it('fetches protocol revenue with cursor pagination', async () => {
 		const mockPage = {
@@ -109,7 +108,7 @@ describe('useStakerProtocolRevenue', () => {
 
 		expect(result.current.data?.pages).toHaveLength(1);
 
-		result.current.fetchNextPage();
+		void result.current.fetchNextPage();
 
 		await waitFor(() => !result.current.isFetchingNextPage);
 
@@ -162,9 +161,8 @@ describe('useClaimableRevenue', () => {
 		mockUseWalletHoldings.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	it('returns claimable amounts from wallet holdings', () => {
 		mockUseWalletHoldings.mockReturnValue({
@@ -174,18 +172,18 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 50,
-				} as any,
+				} as never,
 				{
 					keyId: 'creator2',
 					name: 'Creator 2',
 					quantity: 5,
 					unclaimedDividend: 25,
-				} as any,
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -206,12 +204,12 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 0,
-				} as any,
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -230,12 +228,12 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: undefined,
-				} as any,
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -251,7 +249,7 @@ describe('useClaimableRevenue', () => {
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -268,7 +266,7 @@ describe('useClaimableRevenue', () => {
 			isLoading: true,
 			isError: false,
 			error: null,
-		} as any);
+		} as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),

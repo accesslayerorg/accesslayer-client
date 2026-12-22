@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useTransactionHistory, type UseTransactionHistoryOptions } from '@/hooks/useTransactionHistory';
-import type { WalletTransaction, WalletTransactionPage, GetWalletTransactionsParams } from '@/services/transactionHistory.service';
+import type { WalletTransaction, WalletTransactionPage } from '@/services/transactionHistory.service';
 
 describe('useTransactionHistory', () => {
 	beforeEach(() => {
@@ -175,13 +175,13 @@ describe('useTransactionHistory', () => {
 					range: { from: new Date(Date.now() - 86400000), to: new Date() },
 					fetchPage: mockFetch,
 				}),
-			{ initialProps: { filter: 'all' as any } }
+			{ initialProps: { filter: 'all' as UseTransactionHistoryOptions['filter'] } }
 		);
 
 		await waitFor(() => result.current.status === 'ready');
 		expect(result.current.transactions).toHaveLength(2);
 
-		rerender({ filter: 'sell' as any });
+		rerender({ filter: 'sell' as UseTransactionHistoryOptions['filter'] });
 
 		await waitFor(() => result.current.transactions.length === 1);
 
@@ -355,8 +355,8 @@ describe('useTransactionHistory', () => {
 	});
 
 	it('ignores stale responses from previous filter', async () => {
-		let resolveFirstCall: any;
-		const firstCallPromise = new Promise(resolve => {
+		let resolveFirstCall!: (value: WalletTransactionPage) => void;
+		const firstCallPromise = new Promise<WalletTransactionPage>(resolve => {
 			resolveFirstCall = resolve;
 		});
 
@@ -376,11 +376,11 @@ describe('useTransactionHistory', () => {
 					range: { from: new Date(Date.now() - 86400000), to: new Date() },
 					fetchPage: mockFetch,
 				}),
-			{ initialProps: { filter: 'all' as any } }
+			{ initialProps: { filter: 'all' as UseTransactionHistoryOptions['filter'] } }
 		);
 
 		// Change filter before first call resolves
-		rerender({ filter: 'buy' as any });
+		rerender({ filter: 'buy' as UseTransactionHistoryOptions['filter'] });
 
 		// Resolve first call after filter changed
 		resolveFirstCall({ items: mockTransactions, nextCursor: undefined });

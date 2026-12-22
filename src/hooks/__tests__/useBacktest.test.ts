@@ -42,9 +42,8 @@ describe('useHistoricalPrices', () => {
 		mockFetchHistoricalPrices.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockHistoricalPrices: HistoricalPrice[] = [
 		{ date: '2024-01-01', price: 100 },
@@ -172,9 +171,8 @@ describe('useXlmPrices', () => {
 		mockFetchXlmPrices.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockXlmPrices: HistoricalPrice[] = [
 		{ date: '2024-01-01', price: 0.12 },
@@ -253,9 +251,8 @@ describe('useKeyCreatedDate', () => {
 		mockFetchKeyExistenceDate.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	it('fetches key creation date', async () => {
 		mockFetchKeyExistenceDate.mockResolvedValue('2023-06-15');
@@ -410,7 +407,7 @@ describe('useBacktestComputation', () => {
 		const result = useBacktestComputation(
 			mockKeyPrices,
 			mockXlmPrices,
-			paramsNoKeyId as any,
+			paramsNoKeyId as Parameters<typeof useBacktestComputation>[2],
 			{ protocolFee: 0.02, creatorFee: 0.05 }
 		);
 

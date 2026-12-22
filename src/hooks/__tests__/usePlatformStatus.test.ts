@@ -27,9 +27,8 @@ describe('usePlatformStatus', () => {
 		mockGetPlatformStatus.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockPlatformStatus: PlatformStatus = {
 		overall: 'operational',
@@ -130,7 +129,7 @@ describe('usePlatformStatus', () => {
 			expect(result.current.status?.overall).toBe('operational');
 
 			mockGetPlatformStatus.mockRejectedValueOnce(new Error('Network error'));
-			queryClient.invalidateQueries({ queryKey: ['status', 'platform'] });
+			void queryClient.invalidateQueries({ queryKey: ['status', 'platform'] });
 
 			rerender();
 

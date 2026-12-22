@@ -38,9 +38,8 @@ describe('useScreener', () => {
 		mockLocalStorage.setItem.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockCreators: Course[] = [
 		{
@@ -350,7 +349,7 @@ describe('validateRules', () => {
 				id: 'rule1',
 				metric: 'volume',
 				operator: 'gte',
-				value: 'not_a_number' as any,
+				value: 'not_a_number' as unknown as number,
 			},
 		];
 

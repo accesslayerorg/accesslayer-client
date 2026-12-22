@@ -27,9 +27,8 @@ describe('usePortfolioCorrelation', () => {
 		mockGetSnapshotHistory.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const generate30DaySnapshots = (basePrice: number): KeySnapshot[] => {
 		const snapshots: KeySnapshot[] = [];
@@ -61,7 +60,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -90,7 +89,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -118,7 +117,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -147,7 +146,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -175,7 +174,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -234,7 +233,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -262,7 +261,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -285,7 +284,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -315,7 +314,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -334,7 +333,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -364,7 +363,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }
@@ -395,7 +394,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					{ type: 'last_30_days' } as Parameters<typeof usePortfolioCorrelation>[0],
 					positions
 				),
 			{ wrapper }

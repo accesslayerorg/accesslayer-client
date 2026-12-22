@@ -6,7 +6,7 @@ import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } fro
 
 describe('useOpenApiDocument', () => {
 	let queryClient: QueryClient;
-	let fetchSpy: any;
+	let fetchSpy: ReturnType<typeof vi.spyOn>;
 
 	beforeEach(() => {
 		queryClient = new QueryClient({
@@ -20,9 +20,8 @@ describe('useOpenApiDocument', () => {
 		fetchSpy.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockOpenApiDoc = {
 		openapi: '3.0.0',
@@ -227,9 +226,7 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles abort signal', async () => {
-		const abortController = new AbortController();
-
-		fetchSpy.mockImplementation(async (url, options) => {
+		fetchSpy.mockImplementation(async (_url, options) => {
 			const signal = options?.signal as AbortSignal;
 			if (signal?.aborted) {
 				throw new DOMException('Aborted', 'AbortError');
