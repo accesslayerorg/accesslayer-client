@@ -5,6 +5,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { courseService, type Course } from '@/services/course.service';
 import { highlightMatchingSubstring } from '@/utils/substringHighlight.utils';
 import { cn } from '@/lib/utils';
+import { creatorPath } from '@/lib/routes';
 
 interface MarketplaceHeaderSearchProps {
 	className?: string;
@@ -82,7 +83,7 @@ const MarketplaceHeaderSearch: React.FC<MarketplaceHeaderSearchProps> = ({ class
 		setQuery('');
 		setResults([]);
 		setIsOpen(false);
-		void navigate(`/creator/${creatorId}`);
+		navigate(creatorPath(creatorId));
 	};
 
 	const handleClear = () => {
