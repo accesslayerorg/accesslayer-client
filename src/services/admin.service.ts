@@ -1,102 +1,24 @@
-// src/services/admin.service.ts
-import { BaseApiService, type APIResponse } from './api.service';
+// Domain-split admin API. Existing imports keep working through this barrel.
+export * from './admin/admin.oracle.types';
+export * from './admin/admin.ops.types';
+import { BaseApiService } from './api.service';
+import { adminPrimaryMethods } from './admin/admin.primary.methods';
+import { adminTreasuryMethods } from './admin/admin.treasury.methods';
+import type { OracleCaller } from './admin/admin.oracle.types';
+import type {
+	AclContract,
+	AclHistoryEvent,
+	UpgradeProxyStatus,
+	PendingUpgrade,
+	UpgradeHistoryEvent,
+	AuditLogFilters,
+	AuditLogPage,
+} from './admin/admin.ops.types';
 
-/**
- * A single approved contract address permitted to call the price oracle.
- */
-export interface OracleCaller {
-	address: string;
-	/** ISO timestamp recorded by the server when the caller was approved. */
-	addedAt?: string;
-}
+class AdminService extends BaseApiService {}
+Object.assign(AdminService.prototype, adminPrimaryMethods, adminTreasuryMethods);
 
-/** Raw server shapes the callers endpoint may return, normalised on read. */
-type OracleCallersResponse =
-	OracleCaller[] | string[] | { callers?: OracleCaller[] };
-
-function toOracleCallers(raw: unknown): OracleCaller[] {
-	if (!Array.isArray(raw)) return [];
-
-	return raw.reduce<OracleCaller[]>((callers, item) => {
-		if (typeof item === 'string') {
-			const address = item.trim();
-			if (address) callers.push({ address });
-			return callers;
-		}
-
-		if (
-			item &&
-			typeof item === 'object' &&
-			'address' in item &&
-			typeof (item as OracleCaller).address === 'string' &&
-			(item as OracleCaller).address.trim()
-		) {
-			callers.push({
-				address: (item as OracleCaller).address.trim(),
-				addedAt: (item as OracleCaller).addedAt,
-			});
-		}
-
-		return callers;
-	}, []);
-}
-
-class AdminService extends BaseApiService {
-	/**
-	 * List the contract addresses currently approved to call the price
-	 * oracle - GET /admin/oracle/callers.
-	 */
-	async getOracleCallers(): Promise<OracleCaller[]> {
-		try {
-			const response = await this.api.get<
-				APIResponse<OracleCallersResponse>
-			>('/admin/oracle/callers');
-
-			const raw = response.data.data;
-			const candidates =
-				raw && typeof raw === 'object' && !Array.isArray(raw)
-					? raw.callers
-					: raw;
-
-			return toOracleCallers(candidates);
-		} catch (error) {
-			throw this.handleError(error);
-		}
-	}
-
-	/**
-	 * Approve a new contract address to call the price oracle -
-	 * POST /admin/oracle/callers.
-	 */
-	async addOracleCaller(address: string): Promise<OracleCaller> {
-		try {
-			const response = await this.api.post<APIResponse<OracleCaller>>(
-				'/admin/oracle/callers',
-				{ address }
-			);
-
-			return response.data.data ?? { address };
-		} catch (error) {
-			throw this.handleError(error);
-		}
-	}
-
-	/**
-	 * Revoke a previously approved contract address -
-	 * DELETE /admin/oracle/callers/:address.
-	 */
-	async removeOracleCaller(address: string): Promise<void> {
-		try {
-			await this.api.delete(
-				`/admin/oracle/callers/${encodeURIComponent(address)}`
-			);
-		} catch (error) {
-			throw this.handleError(error);
-		}
-	}
-}
-
-export const adminService = new AdminService();
+export const adminService = new AdminService() as AdminService & typeof adminPrimaryMethods & typeof adminTreasuryMethods;
 
 /**
  * Convenience wrappers exposing the service calls as plain functions so they
@@ -115,4 +37,64 @@ export async function createOracleCaller(
 
 export async function deleteOracleCaller(address: string): Promise<void> {
 	return adminService.removeOracleCaller(address);
+}
+
+export async function fetchAclWhitelist(): Promise<AclContract[]> {
+	return adminService.getAclWhitelist();
+}
+
+export async function createAclContract(
+	address: string,
+	functions: string[]
+): Promise<AclContract> {
+	return adminService.addAclContract(address, functions);
+}
+
+export async function deleteAclContract(address: string): Promise<void> {
+	return adminService.removeAclContract(address);
+}
+
+export async function fetchAclHistory(): Promise<AclHistoryEvent[]> {
+	return adminService.getAclHistory();
+}
+
+export async function fetchUpgradeProxyStatus(): Promise<UpgradeProxyStatus> {
+	return adminService.getUpgradeProxyStatus();
+}
+
+export async function fetchPendingUpgrade(): Promise<PendingUpgrade | null> {
+	return adminService.getPendingUpgrade();
+}
+
+export async function executeUpgradeAction(
+	signature: string,
+	signer: string
+): Promise<UpgradeHistoryEvent | null> {
+	return adminService.executeUpgrade(signature, signer);
+}
+
+export async function toggleEmergencyFreezeAction(
+	isFrozen: boolean,
+	signature: string,
+	signer: string
+): Promise<UpgradeProxyStatus> {
+	return adminService.toggleEmergencyFreeze(isFrozen, signature, signer);
+}
+
+export async function fetchUpgradeHistory(): Promise<UpgradeHistoryEvent[]> {
+	return adminService.getUpgradeHistory();
+}
+
+export async function fetchAuditLog(
+	filters: AuditLogFilters = {},
+	cursor?: string
+): Promise<AuditLogPage> {
+	return adminService.listAuditLog(filters, cursor);
+}
+
+export async function exportAuditLog(
+	filters: AuditLogFilters = {},
+	limit?: number
+): Promise<Blob> {
+	return adminService.exportAuditLogCsv(filters, limit);
 }

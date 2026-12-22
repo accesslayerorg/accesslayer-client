@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import CoCreatorSection from '../CoCreatorSection';
 import { isValidStellarAddress, isValidBps } from '@/utils/coCreator.utils';
+import { renderWithProviders } from '@/test';
 
 vi.mock('@/utils/toast.util', () => ({
 	default: {
@@ -16,24 +16,17 @@ vi.mock('@/services/course.service', () => ({
 	courseService: {
 		setCoCreator: vi.fn().mockResolvedValue({
 			id: 'course_123',
-			coCreatorAddress: 'GA7QW3L7Y54N4P5O3G6J8K9L0M1N2P3Q4R5S6T7U8V9W0X1Y2Z3A4B5C',
+			coCreatorAddress:
+				'GA7QW3L7Y54N4P5O3G6J8K9L0M1N2P3Q4R5S6T7U8V9W0X1Y2Z3A4B5C',
 			coCreatorSplitBps: 2500,
 		}),
 	},
 }));
 
-function makeWrapper() {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-	});
-	return ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
-}
-
 describe('Stellar Address and BPS validation helpers', () => {
 	it('validates Stellar G-addresses correctly', () => {
-		const validAddress = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFXYSFIZGK63PZZVVJAB7';
+		const validAddress =
+			'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFXYSFIZGK63PZZVVJAB7';
 		expect(isValidStellarAddress(validAddress)).toBe(true);
 
 		expect(isValidStellarAddress('invalid_address')).toBe(false);
@@ -59,9 +52,7 @@ describe('CoCreatorSection Component', () => {
 	});
 
 	it('renders "No co-creator configured" empty state when no split is configured', () => {
-		render(<CoCreatorSection courseId="course_123" />, {
-			wrapper: makeWrapper(),
-		});
+		renderWithProviders(<CoCreatorSection courseId="course_123" />);
 
 		expect(screen.getByTestId('cocreator-empty-state')).toBeInTheDocument();
 		expect(screen.getByText('No co-creator configured')).toBeInTheDocument();
@@ -73,23 +64,30 @@ describe('CoCreatorSection Component', () => {
 	it('renders truncated address, split percentage, and stat cards when co-creator is set', () => {
 		const coCreatorAddress =
 			'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFXYSFIZGK63PZZVVJAB7';
-		render(
+		renderWithProviders(
 			<CoCreatorSection
 				courseId="course_123"
 				coCreatorAddress={coCreatorAddress}
 				coCreatorSplitBps={2500}
 				totalPaidToCoCreator={150000000} // 15 XLM
 				totalPaidToCreator={450000000} // 45 XLM
-			/>,
-			{ wrapper: makeWrapper() }
+			/>
 		);
 
-		expect(screen.queryByTestId('cocreator-empty-state')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('cocreator-empty-state')
+		).not.toBeInTheDocument();
 		expect(screen.getByTestId('cocreator-details')).toBeInTheDocument();
 
-		expect(screen.getByTestId('cocreator-split-display')).toHaveTextContent('25%');
-		expect(screen.getByTestId('total-paid-cocreator')).toHaveTextContent(/15.*XLM/);
-		expect(screen.getByTestId('total-paid-creator')).toHaveTextContent(/45.*XLM/);
+		expect(screen.getByTestId('cocreator-split-display')).toHaveTextContent(
+			'25%'
+		);
+		expect(screen.getByTestId('total-paid-cocreator')).toHaveTextContent(
+			/15.*XLM/
+		);
+		expect(screen.getByTestId('total-paid-creator')).toHaveTextContent(
+			/45.*XLM/
+		);
 		expect(screen.getByTestId('set-cocreator-button')).toHaveTextContent(
 			'Edit Co-Creator'
 		);
@@ -97,9 +95,7 @@ describe('CoCreatorSection Component', () => {
 
 	it('opens the configuration modal when Set Co-Creator is clicked', async () => {
 		const user = userEvent.setup();
-		render(<CoCreatorSection courseId="course_123" />, {
-			wrapper: makeWrapper(),
-		});
+		renderWithProviders(<CoCreatorSection courseId="course_123" />);
 
 		await user.click(screen.getByTestId('set-cocreator-button'));
 
@@ -111,9 +107,7 @@ describe('CoCreatorSection Component', () => {
 
 	it('shows error messages when submitting invalid Stellar address or BPS', async () => {
 		const user = userEvent.setup();
-		render(<CoCreatorSection courseId="course_123" />, {
-			wrapper: makeWrapper(),
-		});
+		renderWithProviders(<CoCreatorSection courseId="course_123" />);
 
 		await user.click(screen.getByTestId('set-cocreator-button'));
 
@@ -127,7 +121,9 @@ describe('CoCreatorSection Component', () => {
 		await user.click(submitBtn);
 
 		await waitFor(() => {
-			expect(screen.getByTestId('cocreator-address-error')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('cocreator-address-error')
+			).toBeInTheDocument();
 			expect(screen.getByTestId('cocreator-bps-error')).toBeInTheDocument();
 		});
 	});

@@ -1,3 +1,5 @@
+![Access Layer Client](./accesslayer-client.png)
+
 # Access Layer Client
 
 This repository contains the frontend for Access Layer, a Stellar-native creator keys marketplace where fans buy access keys tied to creators and unlock perks defined by those creators.
@@ -36,7 +38,12 @@ The client is responsible for:
 
 ## Local setup
 
+Use Node.js `24.13.0` and pnpm `10.6.5`. The repository pins Node.js in `.nvmrc`, enforces the same version through `package.json`, and enables strict engine checks in `.npmrc`.
+
 ```bash
+nvm install
+nvm use
+corepack enable
 pnpm install
 pnpm dev
 ```

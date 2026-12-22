@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -21,6 +22,7 @@ import { CreatorCardGridSkeleton } from '@/components/common/CreatorCardSkeleton
 import EmptyState from '@/components/common/EmptyState';
 import HoldingsEmptyState from '@/components/common/HoldingsEmptyState';
 import PortfolioHoldingRow from '@/components/common/PortfolioHoldingRow';
+import GiftReceivedBanner from '@/components/common/GiftReceivedBanner';
 import EmptySearchSuggestions from '@/components/common/EmptySearchSuggestions';
 import SectionDivider from '@/components/common/SectionDivider';
 import { Button } from '@/components/ui/button';
@@ -40,16 +42,37 @@ import CreatorProfileErrorState from '@/components/common/CreatorProfileErrorSta
 import TransactionRetryNotice from '@/components/common/TransactionRetryNotice';
 import EmptyTransactionTimelineState from '@/components/common/EmptyTransactionTimelineState';
 import TradeDialog, { type TradeSide } from '@/components/common/TradeDialog';
+import {
+	isStaleNonceError,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
+import type { FeeBreakdown } from '@/utils/pricePreview.utils';
+import type { SlippageBounds } from '@/utils/slippageTolerance.utils';
 import TradePanelErrorBoundary from '@/components/common/TradePanelErrorBoundary';
 import NetworkMismatchBanner from '@/components/common/NetworkMismatchBanner';
 import StellarConnectionQualityBadge from '@/components/common/StellarConnectionQualityBadge';
+import AdminPauseControl from '@/components/admin/AdminPauseControl';
+import {
+	useContractPausedStore,
+	selectIsPaused,
+} from '@/hooks/useContractPausedStore';
+import KeyAnalyticsPanel from '@/components/common/KeyAnalyticsPanel';
+import TimelockAdminPanel from '@/components/admin/TimelockAdminPanel';
+import MultiKeyStakingVault from '@/components/common/MultiKeyStakingVault';
+import { CreatorKeyDashboard } from '@/components/common/CreatorKeyDashboard';
 import { useAccount } from 'wagmi';
 import { useNetworkMismatch } from '@/hooks/useNetworkMismatch';
 import {
+	useSelfFreezeMutation,
 	useTradeMutation,
 	useWalletHoldings,
 	useReinvestDividendMutation,
+	useRedeemDeprecatedKeyMutation,
+	useBatchTransferMutation,
+	type SelfFreezeAction,
 } from '@/hooks/useWallet';
+
+import toast from 'react-hot-toast';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { formatCompactNumber, formatNumber } from '@/utils/numberFormat.utils';
@@ -62,6 +85,7 @@ import {
 	calculatePnLSummary,
 	formatPnLDisplay,
 	formatPnLPercentage,
+	type HeldKeyPosition,
 } from '@/utils/portfolioValue.utils';
 import PrecisionModeToggle, {
 	type PrecisionMode,
@@ -77,22 +101,32 @@ import {
 	CREATOR_CARD_ENTRY_CLASS,
 	creatorCardEntryStyle,
 } from '@/utils/cardEntryAnimation.utils';
-import {
-	resolveCreatorKeyPriceStroops,
-	formatDisplayKeyPrice,
-} from '@/utils/keyPriceDisplay.utils';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
 import { estimateReinvest } from '@/utils/reinvestDividend.utils';
+import { useTradeKeyboardShortcuts } from '@/hooks/useTradeKeyboardShortcuts';
+import KeyboardShortcutsHelp from '@/components/common/KeyboardShortcutsHelp';
+import TradeShortcutHints from '@/components/common/TradeShortcutHints';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { CREATOR_LIST_SORT_LAYOUT_TRANSITION } from '@/utils/creatorListSortTransition';
 import { creatorListKey } from '@/utils/creatorListKey.utils';
-import { Check, ChevronDown, Copy, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Copy, RefreshCw, Share2 } from 'lucide-react';
 import ClearedFiltersEmptyState from '@/components/common/ClearedFiltersEmptyState';
 import CreatorListPagination from '@/components/common/CreatorListPagination';
 import CreatorListGroupSeparator from '@/components/common/CreatorListGroupSeparator';
 import MarketplaceSidebar from '@/components/common/MarketplaceSidebar';
+import BatchBuyBasket from '@/components/common/BatchBuyBasket';
+import BatchBuyConfirmDialog from '@/components/common/BatchBuyConfirmDialog';
+import BatchBuyBasketTrigger from '@/components/common/BatchBuyBasketTrigger';
+import { useBatchBuyStore, selectItemCount } from '@/hooks/useBatchBuyStore';
+import { useStellarWallet } from '@/hooks/useStellarWallet';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
+import SelfFreezeDialog from '@/components/common/SelfFreezeDialog';
+import SharePortfolioModal from '@/components/common/SharePortfolioModal';
+import FiatValue from '@/components/common/FiatValue';
+import { buildStellarExpertTxUrl, STROOPS_PER_XLM } from '@/constants/stellar';
 
 const FEATURED_CREATOR_FACTS = [
 	{ label: 'Membership', value: 'Collectors Circle' },
@@ -214,36 +248,6 @@ const CREATOR_REFRESH_SHORTCUT_DURATION_MS = 1800;
 const getFetchRetryHelperCopy = (attempt: number, maxAttempts: number) =>
 	`We couldn't load live creators yet. Retrying automatically (attempt ${attempt} of ${maxAttempts}).`;
 
-const isEditableShortcutTarget = (target: EventTarget | null) => {
-	if (!(target instanceof Element)) return false;
-
-	let element: Element | null = target;
-	while (element) {
-		if (
-			element.matches('input, textarea, select, [role="textbox"]') ||
-			(element instanceof HTMLElement && element.isContentEditable)
-		) {
-			return true;
-		}
-		element = element.parentElement;
-	}
-
-	return false;
-};
-
-const isCreatorRefreshShortcut = (event: KeyboardEvent) =>
-	(event.ctrlKey || event.metaKey) &&
-	event.altKey &&
-	!event.shiftKey &&
-	event.key.toLowerCase() === 'r';
-
-const isTradeShortcut = (event: KeyboardEvent) =>
-	!event.ctrlKey &&
-	!event.metaKey &&
-	!event.altKey &&
-	!event.shiftKey &&
-	event.key.toLowerCase() === 't';
-
 const toPriceFilterValue = (value: string) => {
 	if (!value.trim()) return undefined;
 	const parsed = Number(value);
@@ -296,8 +300,78 @@ function LandingPage() {
 	const [tradeSide, setTradeSide] = useState<TradeSide>('buy');
 	const [tradeDialogOpen, setTradeDialogOpen] = useState(false);
 	const [tradeSubmitting, setTradeSubmitting] = useState(false);
+	const [sharePortfolioOpen, setSharePortfolioOpen] = useState(false);
+	const [selfFreezeDialog, setSelfFreezeDialog] = useState<{
+		action: SelfFreezeAction;
+		position: HeldKeyPosition;
+	} | null>(null);
 	const [stellarAddressCopied, setStellarAddressCopied] = useState(false);
 	const prefersReducedMotion = usePrefersReducedMotion();
+
+	// ── Batch buy basket (#954) ───────────────────────────────────────────
+	const [batchBasketOpen, setBatchBasketOpen] = useState(false);
+	const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+	const [batchSubmitting, setBatchSubmitting] = useState(false);
+	const batchItemCount = useBatchBuyStore(selectItemCount);
+	const clearBasket = useBatchBuyStore(s => s.clearBasket);
+	const removeItem = useBatchBuyStore(s => s.removeItem);
+	const batchItems = useBatchBuyStore(s => s.items);
+	const slippageBps = useBatchBuyStore(s => s.slippageBps);
+	const { address: stellarAddress, activeSigner } = useStellarWallet();
+
+	const handleBatchCheckout = () => {
+		setBatchBasketOpen(false);
+		setBatchConfirmOpen(true);
+	};
+
+	const handleBatchConfirm = async () => {
+		const buyer = stellarAddress || connectedAddress;
+		if (!buyer || !activeSigner) {
+			showToast.error('Connect an active Stellar wallet to submit batch purchase.');
+			return;
+		}
+		setBatchSubmitting(true);
+		try {
+			showToast.loading(
+				`Submitting batch purchase of ${batchItemCount} creator key${batchItemCount !== 1 ? 's' : ''}...`
+			);
+			const { hash, results } = await creatorKeysContractService.batchBuyKeys({
+				buyer,
+				items: batchItems,
+				slippageBps,
+				signer: activeSigner,
+			});
+			toast.remove();
+			const succeeded = results.filter(r => r.success);
+			const failed = results.filter(r => !r.success);
+			if (succeeded.length === 0) {
+				showToast.error('Batch purchase failed for all selected keys. Basket retained.');
+				return;
+			}
+			const names = succeeded.map(i => i.creatorName).slice(0, 3).join(', ');
+			const extraCount = succeeded.length > 3 ? ` +${succeeded.length - 3} more` : '';
+			if (failed.length > 0) {
+				succeeded.forEach(item => removeItem(item.creatorId));
+				showToast.error(
+					`Partial batch success: purchased ${names}${extraCount}; ${failed.length} failed and kept in basket.`
+				);
+				return;
+			}
+			showToast.transactionSuccess(
+				'Batch purchase confirmed!',
+				`Purchased keys for ${names}${extraCount}.`,
+				hash,
+				buildStellarExpertTxUrl(hash)
+			);
+			clearBasket();
+			setBatchConfirmOpen(false);
+		} catch (error) {
+			toast.remove();
+			showToast.error(error instanceof Error ? error.message : 'Batch purchase failed. Please try again.');
+		} finally {
+			setBatchSubmitting(false);
+		}
+	};
 	const [sortOption, setSortOption] = useState<CourseSortOption>(() => {
 		const sort = searchParams.get('sort') as CourseSortOption | null;
 		if (
@@ -321,9 +395,10 @@ function LandingPage() {
 	const [isPriceRefreshing, setIsPriceRefreshing] = useState(false);
 	const [showShortcutConfirmation, setShowShortcutConfirmation] =
 		useState(false);
+	const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
 	const [page, setPage] = useState(() => {
 		if (typeof window === 'undefined') return 0;
-		const saved = window.sessionStorage.getItem(CREATOR_PAGE_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_PAGE_KEY);
 		const parsed = saved ? Number(saved) : 0;
 		return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 	});
@@ -331,14 +406,14 @@ function LandingPage() {
 	// creator list; the chosen mode is remembered across visits.
 	const [listMode, setListMode] = useState<CreatorListMode>(() => {
 		if (typeof window === 'undefined') return 'pagination';
-		const saved = window.localStorage.getItem(CREATOR_LIST_MODE_KEY);
+		const saved = safeLocalStorage.getItem(CREATOR_LIST_MODE_KEY);
 		return saved === 'infinite' ? 'infinite' : 'pagination';
 	});
 	// Persisted like `page` so infinite-scroll progress survives navigating
 	// away and back (#639) instead of resetting to the first page.
 	const [visibleCount, setVisibleCount] = useState(() => {
 		if (typeof window === 'undefined') return PAGE_SIZE;
-		const saved = window.sessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
+		const saved = safeSessionStorage.getItem(CREATOR_VISIBLE_COUNT_KEY);
 		const parsed = saved ? Number(saved) : PAGE_SIZE;
 		return Number.isFinite(parsed) && parsed >= PAGE_SIZE
 			? parsed
@@ -433,12 +508,12 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
+		safeSessionStorage.setItem(CREATOR_PAGE_KEY, String(page));
 	}, [page]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.sessionStorage.setItem(
+		safeSessionStorage.setItem(
 			CREATOR_VISIBLE_COUNT_KEY,
 			String(visibleCount)
 		);
@@ -446,13 +521,13 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		window.localStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
+		safeLocalStorage.setItem(CREATOR_LIST_MODE_KEY, listMode);
 	}, [listMode]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
 		const handleScroll = () => {
-			window.sessionStorage.setItem(
+			safeSessionStorage.setItem(
 				CREATOR_SCROLL_KEY,
 				String(window.scrollY)
 			);
@@ -463,7 +538,7 @@ function LandingPage() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		const savedScroll = window.sessionStorage.getItem(CREATOR_SCROLL_KEY);
+		const savedScroll = safeSessionStorage.getItem(CREATOR_SCROLL_KEY);
 		if (!savedScroll) return;
 		const parsed = Number(savedScroll);
 		if (!Number.isFinite(parsed)) return;
@@ -552,7 +627,7 @@ function LandingPage() {
 			}
 		};
 
-		fetchCreators();
+		void fetchCreators();
 	}, [
 		fetchRetryAttempt,
 		fetchRequestId,
@@ -754,26 +829,6 @@ function LandingPage() {
 		}, CREATOR_REFRESH_SHORTCUT_DURATION_MS);
 	}, []);
 
-	useEffect(() => {
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (
-				event.defaultPrevented ||
-				event.repeat ||
-				!isCreatorRefreshShortcut(event) ||
-				isEditableShortcutTarget(event.target)
-			) {
-				return;
-			}
-
-			event.preventDefault();
-			handleRetryCreatorFetch();
-			showCreatorRefreshShortcutConfirmation();
-		};
-
-		window.addEventListener('keydown', handleKeyDown);
-		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [handleRetryCreatorFetch, showCreatorRefreshShortcutConfirmation]);
-
 	// Stale-data detection (#301). 60s freshness window; when we cross it,
 	// the hook fires a background refresh exactly once until the next
 	// successful fetch resets the baseline.
@@ -803,7 +858,10 @@ function LandingPage() {
 	const activeWalletAddress = connectedAddress || DEMO_WALLET_ADDRESS;
 
 	const tradeMutation = useTradeMutation(activeWalletAddress);
+	const selfFreezeMutation = useSelfFreezeMutation(activeWalletAddress);
 	const reinvestMutation = useReinvestDividendMutation(activeWalletAddress);
+	const redeemMutation = useRedeemDeprecatedKeyMutation(activeWalletAddress);
+	const batchTransferMutation = useBatchTransferMutation(activeWalletAddress);
 	const { data: cachedHoldings = [] } = useWalletHoldings(activeWalletAddress);
 
 	// Merged: keep total-value sorting (feature/holdings-sorting-tests) while
@@ -827,6 +885,9 @@ function LandingPage() {
 						quantity: cached?.quantity ?? baseQuantity,
 						priceStroops: creator.priceStroops,
 						price: creator.price,
+						frozenQuantity: cached?.frozenQuantity ?? 0,
+						liquidQuantity:
+							cached?.liquidQuantity ?? cached?.quantity ?? baseQuantity,
 						isPriceLoading: isPriceRefreshing,
 						isPriceStale: creatorsAreStale,
 						pending: cached?.pending ?? false,
@@ -865,30 +926,98 @@ function LandingPage() {
 		displayedPortfolioValue
 	);
 
+	const isPaused = useContractPausedStore(selectIsPaused);
+
 	const openTradeDialog = useCallback((side: TradeSide) => {
 		setTradeSide(side);
 		setTradeDialogOpen(true);
 	}, []);
 
-	// Issue 554: T key opens the trade panel from the creator profile page.
-	useEffect(() => {
-		const handleTradeShortcut = (event: KeyboardEvent) => {
-			if (
-				event.defaultPrevented ||
-				event.repeat ||
-				!isTradeShortcut(event) ||
-				isEditableShortcutTarget(event.target)
-			) {
-				return;
-			}
+	const handleConfirmTradeViaShortcut = useCallback(() => {
+		const confirmButton = document.querySelector(
+			'[data-testid="trade-dialog-confirm"]'
+		) as HTMLButtonElement | null;
+		confirmButton?.click();
+	}, []);
 
-			event.preventDefault();
-			openTradeDialog('buy');
-		};
+	const openSelfFreezeDialog = useCallback(
+		(action: SelfFreezeAction, position: HeldKeyPosition) => {
+			setSelfFreezeDialog({ action, position });
+		},
+		[]
+	);
 
-		window.addEventListener('keydown', handleTradeShortcut);
-		return () => window.removeEventListener('keydown', handleTradeShortcut);
-	}, [openTradeDialog]);
+	const handleConfirmSelfFreeze = async (amount: number) => {
+		if (!selfFreezeDialog) return;
+		const { action, position } = selfFreezeDialog;
+		try {
+			const actionVerb =
+				tradeSide === 'buy'
+					? 'buy'
+					: tradeSide === 'sell'
+						? 'sell'
+						: tradeSide === 'stake'
+							? 'stake'
+							: 'transfer';
+			showToast.loading(
+				`Submitting ${actionVerb} for ${amount} key${amount === 1 ? '' : 's'}...`
+			);
+			await selfFreezeMutation.mutateAsync({
+				creatorId: position.creatorId,
+				amount,
+				action,
+			});
+			setSelfFreezeDialog(null);
+			showToast.transactionSuccess(
+				`${action === 'freeze' ? 'Freeze' : 'Unfreeze'} confirmed`,
+				`${action === 'freeze' ? 'Froze' : 'Unfroze'} ${formatNumber(amount)} key${amount === 1 ? '' : 's'}`
+			);
+		} catch {
+			// The mutation reports the signing error and restores its optimistic cache.
+		}
+	};
+
+	// Toggle shortcuts help dialog
+	const toggleShortcutsHelp = useCallback(() => {
+		setShortcutsHelpOpen(prev => !prev);
+	}, []);
+
+	// Focus search bar via keyboard shortcut
+	const handleFocusSearch = useCallback(() => {
+		const searchInput = document.querySelector(
+			'[data-testid="search-bar-input"]'
+		) as HTMLInputElement | null;
+		searchInput?.focus();
+		searchInput?.select();
+	}, []);
+
+	// Switch profile tabs via keyboard shortcut
+	const handleTabShortcut = useCallback((tab: string) => {
+		setActiveProfileTab(tab);
+	}, []);
+
+	// Navigate to portfolio page via keyboard shortcut
+	const handleNavigateToPortfolio = useCallback(() => {
+		window.location.assign('/profile');
+	}, []);
+
+	// Centralised keyboard-shortcut manager for power trading
+	useTradeKeyboardShortcuts({
+		tradeDialogOpen,
+		onOpenTradeDialog: openTradeDialog,
+		onConfirmTrade: handleConfirmTradeViaShortcut,
+		isSubmitting: tradeSubmitting,
+		isFormValid: !tradeSubmitting,
+		helpOpen: shortcutsHelpOpen,
+		onToggleHelp: toggleShortcutsHelp,
+		onRefreshCreators: () => {
+			handleRetryCreatorFetch();
+			showCreatorRefreshShortcutConfirmation();
+		},
+		onTabChange: handleTabShortcut,
+		onFocusSearch: handleFocusSearch,
+		onNavigateToPortfolio: handleNavigateToPortfolio,
+	});
 
 	const handleCopyStellarAddress = async () => {
 		try {
@@ -903,9 +1032,22 @@ function LandingPage() {
 		}
 	};
 
-	const handleConfirmTrade = async (amount: number) => {
+	const handleConfirmTrade = async (
+		amount: number,
+		_pricePreview?: FeeBreakdown | null,
+		slippage?: SlippageBounds | null,
+		signedTrade?: SignedTradePayload | null
+	) => {
 		setTradeSubmitting(true);
 		try {
+			const nonceFields = signedTrade
+				? {
+						nonce: signedTrade.nonce,
+						signature: signedTrade.signature,
+						signedMessage: signedTrade.message,
+						signedPayload: signedTrade,
+					}
+				: {};
 			if (tradeSide === 'buy') {
 				showToast.loading(
 					`Submitting buy for ${amount} key${amount === 1 ? '' : 's'}...`
@@ -919,6 +1061,8 @@ function LandingPage() {
 					priceStroops: resolveCreatorKeyPriceStroops(featuredCreator),
 					price: featuredCreator?.price,
 					ref: urlRef,
+					maxPriceStroops: slippage?.maxPriceStroops ?? null,
+					...nonceFields,
 				});
 				setFeaturedHoldings(current => current + amount);
 				showToast.transactionSuccess(
@@ -929,9 +1073,15 @@ function LandingPage() {
 				showToast.loading(
 					`Submitting sell for ${amount} key${amount === 1 ? '' : 's'}...`
 				);
-				await new Promise<void>(resolve => window.setTimeout(resolve, 900));
+				await tradeMutation.mutateAsync({
+					creatorId: '1',
+					amount: -amount,
+					priceStroops: resolveCreatorKeyPriceStroops(featuredCreator),
+					price: featuredCreator?.price,
+					minPriceStroops: slippage?.minPriceStroops ?? null,
+					...nonceFields,
+				});
 				setFeaturedHoldings(current => Math.max(0, current - amount));
-				await new Promise<void>(resolve => window.setTimeout(resolve, 250));
 				showToast.transactionSuccess(
 					'Trade confirmed',
 					`Sold ${formatNumber(amount)} key${amount === 1 ? '' : 's'} from ${FEATURED_CREATOR_NAME}`
@@ -950,6 +1100,9 @@ function LandingPage() {
 							: String(error),
 					timestamp: new Date().toISOString(),
 				});
+			}
+			if (isStaleNonceError(error)) {
+				throw error;
 			}
 			if (tradeSide === 'sell') {
 				showToast.error(getSignatureErrorMessage(error));
@@ -1011,8 +1164,9 @@ function LandingPage() {
 							<Button>Buy Access</Button>
 						</UnavailableAction>
 					</div>
-					<div className="mt-4 flex justify-center">
+					<div className="mt-4 flex flex-col items-center gap-3">
 						<StellarConnectionQualityBadge />
+						<AdminPauseControl className="w-full max-w-md mx-auto" />
 					</div>
 				</MarketplaceSection>
 
@@ -1458,6 +1612,7 @@ function LandingPage() {
 						spacing="default"
 						className="marketplace-card-surface rounded-[2rem] border p-6 shadow-[0_24px_80px_-60px_rgba(8,17,31,0.95)] backdrop-blur-sm md:p-8"
 					>
+						<GiftReceivedBanner className="mb-6" />
 						<div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
 							<div>
 								<p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-amber-300/80">
@@ -1495,6 +1650,15 @@ function LandingPage() {
 									)}
 									{portfolioValueDisplay}
 								</div>
+								<FiatValue
+									xlmAmount={
+										displayedPortfolioValue.totalStroops == null
+											? null
+											: displayedPortfolioValue.totalStroops /
+												STROOPS_PER_XLM
+									}
+									className="mt-1 block text-sm text-white/50"
+								/>
 								<p className="mt-2 text-xs leading-relaxed text-white/55">
 									{portfolioValueHelperText}
 								</p>
@@ -1510,9 +1674,9 @@ function LandingPage() {
 							pnlSummary.totalInvested > 0 && (
 								<div
 									data-testid="pnl-summary-card"
-									className="mt-4 rounded-xl border border-white/10 bg-slate-950/30 px-4 py-3"
+									className="mt-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-slate-950/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
 								>
-									<div className="flex items-center gap-6 text-sm">
+									<div className="flex flex-wrap items-center gap-6 text-sm">
 										<div>
 											<span className="text-white/45">
 												Total Invested
@@ -1551,6 +1715,18 @@ function LandingPage() {
 											</span>
 										</div>
 									</div>
+									<button
+										type="button"
+										data-testid="share-performance-btn"
+										onClick={() => setSharePortfolioOpen(true)}
+										className="inline-flex items-center gap-2 self-start rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400/50 sm:self-auto cursor-pointer"
+									>
+										<Share2
+											className="size-3.5 text-amber-300"
+											aria-hidden="true"
+										/>
+										<span>Share Performance</span>
+									</button>
 								</div>
 							)}
 						{isLoading ? (
@@ -1579,16 +1755,16 @@ function LandingPage() {
 												onBuy={() => openTradeDialog('buy')}
 												onSell={() => openTradeDialog('sell')}
 												onReinvest={async creatorId => {
-													const pos = heldKeyPositions.find(
-														p => p.creatorId === creatorId
-													);
-													const keyPriceStroops =
-														resolveCreatorKeyPriceStroops(
-															pos ?? {}
+													const heldPosition =
+														heldKeyPositions.find(
+															item =>
+																item.creatorId === creatorId
 														);
 													const estimate = estimateReinvest(
-														pos?.unclaimedDividend ?? 0,
-														keyPriceStroops
+														heldPosition?.unclaimedDividend ?? 0,
+														resolveCreatorKeyPriceStroops(
+															heldPosition ?? {}
+														)
 													);
 													if (!estimate) {
 														showToast.error(
@@ -1598,15 +1774,48 @@ function LandingPage() {
 													}
 													await reinvestMutation.mutateAsync({
 														keyId: creatorId,
-														amount: pos?.unclaimedDividend ?? 0,
+														amount:
+															heldPosition?.unclaimedDividend ??
+															0,
 														keys: estimate.wholeKeys,
 													});
-													showToast.success(
-														`Reinvested ${formatDisplayKeyPrice(estimate.unclaimedStroops)} — received ${formatNumber(estimate.wholeKeys)} keys`
-													);
 												}}
-												isSubmitting={tradeSubmitting}
+												onRedeem={async creatorId => {
+													await redeemMutation.mutateAsync({
+														creatorId,
+														quantity:
+															heldKeyPositions.find(
+																item =>
+																	item.creatorId === creatorId
+															)?.quantity ?? 0,
+													});
+												}}
+												onFreeze={position =>
+													openSelfFreezeDialog('freeze', position)
+												}
+												onUnfreeze={position =>
+													openSelfFreezeDialog(
+														'unfreeze',
+														position
+													)
+												}
+												onBatchTransfer={() => {}}
+												onBatchTransferSubmit={async (
+													recipients,
+													creatorId
+												) => {
+													await batchTransferMutation.mutateAsync({
+														creatorId,
+														recipients,
+													});
+												}}
+												onGift={() => {}}
+												isSubmitting={
+													tradeSubmitting ||
+													batchTransferMutation.isPending
+												}
 												isReinvesting={reinvestMutation.isPending}
+												isRedeeming={redeemMutation.isPending}
 												isNetworkMismatch={isNetworkMismatch}
 											/>
 										);
@@ -1614,6 +1823,23 @@ function LandingPage() {
 							</div>
 						)}
 					</MarketplaceSection>
+					<SelfFreezeDialog
+						open={selfFreezeDialog !== null}
+						action={selfFreezeDialog?.action ?? 'freeze'}
+						creatorName={
+							creators.find(
+								item => item.id === selfFreezeDialog?.position.creatorId
+							)?.title ?? 'creator'
+						}
+						availableQuantity={
+							selfFreezeDialog?.action === 'unfreeze'
+								? (selfFreezeDialog.position.frozenQuantity ?? 0)
+								: (selfFreezeDialog?.position.liquidQuantity ?? 0)
+						}
+						isSubmitting={selfFreezeMutation.isPending}
+						onOpenChange={open => !open && setSelfFreezeDialog(null)}
+						onConfirm={handleConfirmSelfFreeze}
+					/>
 
 					<SectionDivider
 						title="Creator profile pattern"
@@ -1777,6 +2003,10 @@ function LandingPage() {
 													)} shares available`
 										}
 									/>
+									<KeyAnalyticsPanel
+										creatorId={featuredCreator?.id ?? 'alex-rivers'}
+										className="mt-2"
+									/>
 									{/* Issue 557: Stellar address with copy button */}
 									<div className="flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2">
 										<div className="min-w-0 flex-1">
@@ -1792,7 +2022,9 @@ function LandingPage() {
 										</div>
 										<button
 											type="button"
-											onClick={handleCopyStellarAddress}
+											onClick={() => {
+												void handleCopyStellarAddress();
+											}}
 											aria-label={
 												stellarAddressCopied
 													? 'Stellar address copied'
@@ -1827,7 +2059,14 @@ function LandingPage() {
 												className="rounded-xl"
 												onClick={() => openTradeDialog('buy')}
 												disabled={
-													isNetworkMismatch || tradeSubmitting
+													isNetworkMismatch ||
+													tradeSubmitting ||
+													isPaused
+												}
+												title={
+													isPaused
+														? 'Trading suspended: contract is paused'
+														: undefined
 												}
 											>
 												Buy
@@ -1837,10 +2076,51 @@ function LandingPage() {
 												variant="outline"
 												onClick={() => openTradeDialog('sell')}
 												disabled={
-													isNetworkMismatch || tradeSubmitting
+													isNetworkMismatch ||
+													tradeSubmitting ||
+													isPaused
+												}
+												title={
+													isPaused
+														? 'Trading suspended: contract is paused'
+														: undefined
 												}
 											>
 												Sell
+											</Button>
+											<Button
+												className="rounded-xl"
+												variant="outline"
+												onClick={() => openTradeDialog('stake')}
+												disabled={
+													isNetworkMismatch ||
+													tradeSubmitting ||
+													isPaused
+												}
+												title={
+													isPaused
+														? 'Trading suspended: contract is paused'
+														: undefined
+												}
+											>
+												Stake
+											</Button>
+											<Button
+												className="rounded-xl"
+												variant="outline"
+												onClick={() => openTradeDialog('transfer')}
+												disabled={
+													isNetworkMismatch ||
+													tradeSubmitting ||
+													isPaused
+												}
+												title={
+													isPaused
+														? 'Trading suspended: contract is paused'
+														: undefined
+												}
+											>
+												Transfer
 											</Button>
 										</div>
 										{tradeSubmitting && (
@@ -1856,6 +2136,24 @@ function LandingPage() {
 							</MarketplaceSection>
 						)}
 					</SectionErrorBoundary>
+
+					<SectionDivider
+						title="Staking Vault & Governance"
+						spacing="relaxed"
+					/>
+
+					<MultiKeyStakingVault className="mt-6" />
+
+					<TimelockAdminPanel className="mt-6" />
+
+					<SectionDivider
+						title="Creator Key Management"
+						spacing="relaxed"
+					/>
+
+					<div className="mt-6">
+						<CreatorKeyDashboard />
+					</div>
 
 					<div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/85 backdrop-blur-md md:hidden">
 						<div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-3">
@@ -1906,7 +2204,16 @@ function LandingPage() {
 											className="rounded-xl"
 											size="sm"
 											onClick={() => openTradeDialog('buy')}
-											disabled={isNetworkMismatch || tradeSubmitting}
+											disabled={
+												isNetworkMismatch ||
+												tradeSubmitting ||
+												isPaused
+											}
+											title={
+												isPaused
+													? 'Trading suspended: contract is paused'
+													: undefined
+											}
 										>
 											Buy
 										</Button>
@@ -1915,9 +2222,54 @@ function LandingPage() {
 											size="sm"
 											variant="outline"
 											onClick={() => openTradeDialog('sell')}
-											disabled={isNetworkMismatch || tradeSubmitting}
+											disabled={
+												isNetworkMismatch ||
+												tradeSubmitting ||
+												isPaused
+											}
+											title={
+												isPaused
+													? 'Trading suspended: contract is paused'
+													: undefined
+											}
 										>
 											Sell
+										</Button>
+										<Button
+											className="rounded-xl"
+											size="sm"
+											variant="outline"
+											onClick={() => openTradeDialog('stake')}
+											disabled={
+												isNetworkMismatch ||
+												tradeSubmitting ||
+												isPaused
+											}
+											title={
+												isPaused
+													? 'Trading suspended: contract is paused'
+													: undefined
+											}
+										>
+											Stake
+										</Button>
+										<Button
+											className="rounded-xl"
+											size="sm"
+											variant="outline"
+											onClick={() => openTradeDialog('transfer')}
+											disabled={
+												isNetworkMismatch ||
+												tradeSubmitting ||
+												isPaused
+											}
+											title={
+												isPaused
+													? 'Trading suspended: contract is paused'
+													: undefined
+											}
+										>
+											Transfer
 										</Button>
 									</div>
 									{tradeSubmitting && (
@@ -1953,12 +2305,50 @@ function LandingPage() {
 					keyPriceStroops={resolveCreatorKeyPriceStroops(featuredCreator)}
 					protocolFeeBps={250}
 					creatorFeeBps={250}
+					createdAtLedger={featuredCreator?.createdAtLedger}
+					currentLedger={featuredCreator?.currentLedger}
+					launchPenaltyBps={featuredCreator?.launchPenaltyBps}
 					maxBuyQuantity={featuredCreator?.maxBuyQuantity ?? null}
 					isSubmitting={tradeSubmitting}
+					walletAddress={activeWalletAddress}
 					onOpenChange={setTradeDialogOpen}
 					onConfirm={handleConfirmTrade}
 				/>
 			</TradePanelErrorBoundary>
+			{(tradeSide === 'buy' || tradeSide === 'sell') && (
+				<TradeShortcutHints open={tradeDialogOpen} side={tradeSide} />
+			)}
+			<KeyboardShortcutsHelp
+				open={shortcutsHelpOpen}
+				onOpenChange={setShortcutsHelpOpen}
+			/>
+			<SharePortfolioModal
+				open={sharePortfolioOpen}
+				onOpenChange={setSharePortfolioOpen}
+				pnlSummary={pnlSummary}
+				walletAddress={activeWalletAddress}
+				heldPositions={heldKeyPositions}
+				creators={holdingsCreators.length > 0 ? holdingsCreators : creators}
+			/>
+
+			{/* Batch buy basket (#954) */}
+			<BatchBuyBasketTrigger onClick={() => setBatchBasketOpen(true)} />
+			<BatchBuyBasket
+				open={batchBasketOpen}
+				onClose={() => setBatchBasketOpen(false)}
+				onCheckout={handleBatchCheckout}
+			/>
+			<BatchBuyConfirmDialog
+				open={batchConfirmOpen}
+				onOpenChange={open => {
+					if (!batchSubmitting) setBatchConfirmOpen(open);
+				}}
+				onConfirm={() => {
+					void handleBatchConfirm();
+				}}
+				isSubmitting={batchSubmitting}
+			/>
+
 			<ScrollToTop />
 			<IdleRefreshPrompt
 				visible={isIdlePromptVisible}

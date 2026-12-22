@@ -8,17 +8,22 @@
  * placeholders (CreatorHoldingsListSkeleton) are visible during the loading
  * phase itself, not just "empty state absent".
  */
-import type { ComponentProps, ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LandingPage from '@/pages/LandingPage';
 import { courseService } from '@/services/course.service';
 
-vi.mock('@/hooks/useWallet', () => ({
-	useTradeMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
-	useWalletHoldings: () => ({ data: [] }),
-}));
+vi.mock('@/hooks/useWallet', async importOriginal => {
+	const actual = await importOriginal<typeof import('@/hooks/useWallet')>();
+
+	return {
+		...actual,
+		useTradeMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+		useWalletHoldings: () => ({ data: [] }),
+	};
+});
 
 vi.mock('@/services/course.service', () => ({
 	courseService: { getCourses: vi.fn() },
@@ -58,34 +63,6 @@ vi.mock('@/components/common/CreatorCard', async () => {
 				{ 'aria-label': `Creator ${creator.title}` },
 				creator.title
 			),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionDivProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionDivProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
 	};
 });
 
@@ -161,11 +138,16 @@ describe('LandingPage holdings empty state loading skeleton (#646)', () => {
 					resolveCourses = resolve;
 				})
 		);
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
 
 		render(
-			<MemoryRouter>
-				<LandingPage />
-			</MemoryRouter>
+			<QueryClientProvider client={queryClient}>
+				<MemoryRouter>
+					<LandingPage />
+				</MemoryRouter>
+			</QueryClientProvider>
 		);
 
 		// While loading: empty state absent, skeleton placeholders present
@@ -201,11 +183,16 @@ describe('LandingPage holdings empty state loading skeleton (#646)', () => {
 				isVerified: true,
 			},
 		]);
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
 
 		render(
-			<MemoryRouter>
-				<LandingPage />
-			</MemoryRouter>
+			<QueryClientProvider client={queryClient}>
+				<MemoryRouter>
+					<LandingPage />
+				</MemoryRouter>
+			</QueryClientProvider>
 		);
 
 		await waitFor(() => expect(mockGetCourses).toHaveBeenCalled());
