@@ -136,7 +136,9 @@ describe('TradeConfirmationModal fee split (#1671)', () => {
 		await waitFor(() => {
 			expect(mockedFetch).toHaveBeenCalledTimes(2);
 		});
-		expect(screen.getByTestId('fee-split-section')).toBeInTheDocument();
+		expect(
+			await screen.findByTestId('fee-split-section')
+		).toBeInTheDocument();
 	});
 
 	it('hides the section when the key has no fee split configured', async () => {
