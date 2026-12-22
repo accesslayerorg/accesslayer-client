@@ -50,6 +50,25 @@ export interface TradeCooldownInfo {
 }
 
 /**
+ * Per-wallet trade cooldown for a creator key (#1653).
+ *
+ * Returned by GET /keys/:keyId/cooldown/:wallet. remaining_seconds is how
+ * long the wallet must still wait before it may buy or sell this key again,
+ * measured when the backend answered; 0 (or null) means no cooldown is in
+ * force.
+ */
+export interface KeyWalletCooldownInfo {
+	/** Key this cooldown belongs to, when the backend echoes it back. */
+	key_id?: string;
+	/** Wallet the cooldown was resolved for, when echoed back. */
+	wallet?: string;
+	/** Seconds left in the cooldown window at response time. */
+	remaining_seconds?: number | null;
+	/** The key's per-wallet cooldown policy in seconds, when reported. */
+	cooldown_seconds?: number | null;
+}
+
+/**
  * Wallet-scoped lock-up status for a creator key (#1163).
  *
  * Returned by GET /keys/:keyId/lockup/:wallet. While a lock-up is in

@@ -188,6 +188,12 @@ export interface Course {
 	whitelistEnabled?: boolean;
 	/** Approved wallet addresses on the early-access whitelist (#1031). */
 	whitelist?: WhitelistEntry[];
+	/** Whether transfers are restricted to approved wallets (#1674). */
+	allowlist_enabled?: boolean;
+	/** Number of wallets on the transfer allowlist (#1674). */
+	allowlist_size?: number;
+	/** Minimum transfer lock duration in seconds (#1674). */
+	transfer_lock_seconds?: number;
 	/** Migration details shown when a deprecated key has a successor. */
 	deprecation?: KeyDeprecation | null;
 	/**
