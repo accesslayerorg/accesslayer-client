@@ -36,11 +36,12 @@ describe('usePortfolioCorrelation', () => {
 		const now = Date.now();
 		for (let i = 0; i < 30; i++) {
 			snapshots.push({
-				timestamp: new Date(now - (30 - i) * 86400000).toISOString(),
-				price: basePrice + Math.sin(i * 0.2) * basePrice * 0.1,
-				supply: 1000000,
-				holders: 100 + i * 2,
-			} as KeySnapshot);
+				snapshotDate: new Date(now - (30 - i) * 86400000).toISOString(),
+				priceStroops: basePrice + Math.sin(i * 0.2) * basePrice * 0.1,
+				volumeStroops: 0,
+				holderCount: 100 + i * 2,
+				marketCapStroops: 0,
+			});
 		}
 		return snapshots;
 	};
@@ -192,34 +193,38 @@ describe('usePortfolioCorrelation', () => {
 		const price1 = [100, 101, 102, 103, 104, 105];
 		const price2 = [50, 51, 52, 53, 54, 55]; // Perfectly correlated
 
-		const snapshots1 = price1.map((p, i) => ({
-			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-			price: p,
-			supply: 1000000,
-			holders: 100,
-		})) as KeySnapshot[];
+		const snapshots1: KeySnapshot[] = price1.map((p, i) => ({
+			snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+			priceStroops: p,
+			volumeStroops: 0,
+			holderCount: 100,
+			marketCapStroops: 0,
+		}));
 
-		const snapshots2 = price2.map((p, i) => ({
-			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-			price: p,
-			supply: 1000000,
-			holders: 100,
-		})) as KeySnapshot[];
+		const snapshots2: KeySnapshot[] = price2.map((p, i) => ({
+			snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+			priceStroops: p,
+			volumeStroops: 0,
+			holderCount: 100,
+			marketCapStroops: 0,
+		}));
 
 		// Pad with more data to reach min 14 days
 		for (let i = 6; i < 30; i++) {
 			snapshots1.push({
-				timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-				price: 100 + i * 2,
-				supply: 1000000,
-				holders: 100,
-			} as KeySnapshot);
+				snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+				priceStroops: 100 + i * 2,
+				volumeStroops: 0,
+				holderCount: 100,
+				marketCapStroops: 0,
+			});
 			snapshots2.push({
-				timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-				price: 50 + i,
-				supply: 1000000,
-				holders: 100,
-			} as KeySnapshot);
+				snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+				priceStroops: 50 + i,
+				volumeStroops: 0,
+				holderCount: 100,
+				marketCapStroops: 0,
+			});
 		}
 
 		mockGetSnapshotHistory

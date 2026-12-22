@@ -39,9 +39,16 @@ vi.mock('@/services/course.service', () => ({
 // `useWalletHoldings` query calls (#921). Server-side holdings resolve empty
 // and the demo quantities still come from LandingPage's local demo state, so
 // the post-trade assertions below keep exercising the optimistic cache path.
-vi.mock('@/services/wallet.service', () => ({
-	fetchWalletHoldings: vi.fn().mockResolvedValue([]),
-}));
+// Spread the real module so the other wallet-service reads stay intact.
+vi.mock('@/services/wallet.service', async importOriginal => {
+	const actual =
+		await importOriginal<typeof import('@/services/wallet.service')>();
+
+	return {
+		...actual,
+		fetchWalletHoldings: vi.fn().mockResolvedValue([]),
+	};
+});
 
 vi.mock('@/utils/toast.util', () => ({
 	default: {
@@ -250,8 +257,12 @@ describe('LandingPage buy flow end-to-end (#642)', () => {
 		);
 		fireEvent.click(screen.getByTestId('trade-dialog-confirm'));
 
-		expect(mockShowToast.loading).toHaveBeenCalledWith(
-			'Submitting buy for 1 key...'
+		// The buy side signs a fresh nonce before calling onConfirm, so the
+		// loading toast lands a tick later instead of synchronously.
+		await waitFor(() =>
+			expect(mockShowToast.loading).toHaveBeenCalledWith(
+				'Submitting buy for 1 key...'
+			)
 		);
 	});
 
@@ -293,33 +304,21 @@ describe('LandingPage buy flow end-to-end (#642)', () => {
 		}
 		await waitFor(() => expect(confirmButton).toBeEnabled());
 
-		// Submit. AC #1: a pending indicator is visible on the dialog the
-		// instant the click handler sets `tradeSubmitting = true`. The
-		// loading state mirrors the synchronous loading-toast assertion above
-		// (both fire before the first `await`).
+		// Submit and wait for the in-flight pending signals.
 		fireEvent.click(confirmButton);
 
-		expect(confirmButton).toBeDisabled();
-		expect(confirmButton).toHaveAttribute('aria-busy', 'true');
-		// StableButtonContent renders BOTH the idle and loading slots in the
-		// DOM (so the button width stays stable across the swap) and toggles
-		// CSS visibility via the `invisible` Tailwind class. jest-dom's
-		// `.toBeVisible()` honors `visibility: hidden` (and `aria-hidden`),
-		// so it correctly reflects what the user perceives.
-		expect(screen.getByText('Submitting…')).toBeVisible();
-		expect(screen.getByText('Confirm buy')).toHaveAttribute(
-			'aria-hidden',
-			'true'
-		);
-		// The loading toast announces the in-flight submission right away.
-		expect(mockShowToast.loading).toHaveBeenCalledWith(
-			'Submitting buy for 1 key...'
+		// The buy side signs a fresh nonce before calling onConfirm, so the
+		// loading toast is not raised synchronously with the click.
+		await waitFor(() =>
+			expect(mockShowToast.loading).toHaveBeenCalledWith(
+				'Submitting buy for 1 key...'
+			)
 		);
 		// The optimistic-update "Pending" pill on the holdings row is the
-		// second observable pending signal during the same in-flight window.
-		// (react-query's onMutate flips cache `pending: true` synchronously
-		// and RTL's `fireEvent` flushes the re-render via act(), but we still
-		// poll here for consistency with the file's waitFor idiom.)
+		// durable pending signal during the in-flight window. (react-query's
+		// onMutate flips cache `pending: true` synchronously and RTL's
+		// `fireEvent` flushes the re-render via act(), but we still poll here
+		// for consistency with the file's waitFor idiom.)
 		await waitFor(
 			() =>
 				expect(

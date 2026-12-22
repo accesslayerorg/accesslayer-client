@@ -9,6 +9,7 @@ import { courseService } from '@/services/course.service';
 import { ApiError } from '@/services/api.service';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAccount, useConnect } from 'wagmi';
+import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('@/services/course.service', () => ({
 	courseService: {
@@ -180,19 +181,24 @@ describe('CreatorDetailPage Integration', () => {
 		});
 
 		render(
-			<QueryClientProvider client={queryClient}>
-				<MemoryRouter initialEntries={['/creators/creator-123']}>
-					<Routes>
-						<Route path="/creators/:id" element={<CreatorDetailPage />} />
-					</Routes>
-				</MemoryRouter>
-			</QueryClientProvider>
+			<HelmetProvider>
+				<QueryClientProvider client={queryClient}>
+					<MemoryRouter initialEntries={['/creators/creator-123']}>
+						<Routes>
+							<Route path="/creators/:id" element={<CreatorDetailPage />} />
+						</Routes>
+					</MemoryRouter>
+				</QueryClientProvider>
+			</HelmetProvider>
 		);
 
 		expect(
 			await screen.findByText('Alex Rivers Profile')
 		).toBeInTheDocument();
-		expect(document.title).toBe('Alex Rivers — AccessLayer');
+		// The page relies on PageMeta (react-helmet-async) for its title.
+		await waitFor(() =>
+			expect(document.title).toBe('Alex Rivers — Creator Key | AccessLayer')
+		);
 		expect(
 			await screen.findByTestId('holder-concentration-chart')
 		).toBeInTheDocument();
@@ -385,9 +391,9 @@ describe('CreatorDetailPage Integration', () => {
 			screen.queryByTestId('creator-buy-button') ??
 			screen.getByTestId('key-detail-buy-button');
 		expect(buyButton).toBeDisabled();
-		expect(screen.getByRole('tooltip')).toHaveTextContent(
-			'Your wallet is not on the whitelist'
-		);
+		expect(
+			screen.getByText('Early access is restricted to approved whitelisted wallets.')
+		).toBeInTheDocument();
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -501,7 +507,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
@@ -531,7 +537,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
@@ -565,7 +571,7 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
-		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('mint-progress-bar')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});

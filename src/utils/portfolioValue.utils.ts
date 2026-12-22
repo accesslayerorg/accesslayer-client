@@ -404,7 +404,7 @@ const buildEmptyPositionPnL = (
  * the current bonding-curve sell price and what was originally paid for them:
  *
  *   currentValue = currentSellPrice x quantity
- *   costBasis    = averagePurchasePrice x quantity
+ *   costBasis    = averagePurchasePrice x quantity, or the supplied cost basis
  *   P&L          = currentValue - costBasis
  *
  * When a position has no cost basis the P&L is withheld (`null`) rather than
@@ -447,15 +447,18 @@ export function calculatePositionPnL(
 	}
 
 	const currentValueStroops = Math.round(currentPriceStroops * quantity);
+	const costBasisStroops =
+		averagePurchasePriceStroops != null
+			? Math.round(averagePurchasePriceStroops * quantity)
+			: resolveCostBasisStroops(position);
 
-	if (averagePurchasePriceStroops == null) {
+	if (costBasisStroops == null) {
 		return {
 			...buildEmptyPositionPnL(quantity, null, currentPriceStroops, 'ready'),
 			currentValueStroops,
 		};
 	}
 
-	const costBasisStroops = Math.round(averagePurchasePriceStroops * quantity);
 	const unrealisedPnLStroops = currentValueStroops - costBasisStroops;
 
 	return {
