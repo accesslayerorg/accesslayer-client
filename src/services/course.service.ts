@@ -307,6 +307,7 @@ export interface KeyLockupInfo {
 	isLocked?: boolean;
 	/** Lock-up window length in seconds, when reported explicitly. */
 	lockupDurationSeconds?: number | null;
+}
 
 export class CourseService extends BaseApiService {
 	PROFILE_CACHE_TTL = 30000;
