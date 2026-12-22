@@ -65,15 +65,11 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minVolume: 600,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
-		// Should include creator1 (1000), creator2 (2000), exclude creator3 (500)
-		const allResults = [
-			...result.current.trendingKeys,
-			...result.current.newListings,
-		];
 		expect(result.current.isLoadingReputation).toBe(false);
 	});
 
@@ -86,7 +82,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -107,7 +104,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -128,7 +126,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -150,24 +149,15 @@ describe('useDiscoveryAdvancedSearch', () => {
 				}),
 			{
 				initialProps: {
-					filters: { minReputation: 80 } as any,
+					filters: { minReputation: 80, supplyCappedOnly: false },
 				},
 			}
 		);
 
 		mockGetKeyReputation.mockResolvedValue({ score: 90 });
 
-		// Change filter to new keys list
-		const newTrendingKeys: Course[] = [
-			{
-				id: 'creator4',
-				title: 'Creator 4',
-				volume24h: 1500,
-			} as Course,
-		];
-
 		rerender({
-			filters: { minReputation: 80 } as any,
+			filters: { minReputation: 80, supplyCappedOnly: false },
 		});
 
 		// Should not crash

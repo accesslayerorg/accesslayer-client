@@ -72,7 +72,6 @@ describe('Calendar', () => {
 	});
 
 	it('allows day selection with single mode', async () => {
-		const user = userEvent.setup();
 		const selectedDate = new Date(2024, 0, 15);
 
 		render(
@@ -160,7 +159,6 @@ describe('Calendar', () => {
 	});
 
 	it('supports range selection mode', async () => {
-		const user = userEvent.setup();
 		const startDate = new Date(2024, 0, 10);
 		const endDate = new Date(2024, 0, 20);
 
