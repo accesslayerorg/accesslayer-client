@@ -123,7 +123,7 @@ describe('KeyCommunityPollsSection (#1655)', () => {
 			'0 votes'
 		);
 		expect(
-			screen.getByText(/Hold at least 1 unit of this key to vote/i)
+			screen.getByText('Hold at least 1 unit of this key to vote', { exact: true })
 		).toBeInTheDocument();
 
 		expect(() =>

@@ -37,6 +37,8 @@ export function useKeyHolders(keyId: string) {
 		hasNextPage: query.hasNextPage,
 		isFetchingNextPage: query.isFetchingNextPage,
 		isLoading: query.isLoading,
+		isError: query.isError,
 		fetchNextPage: query.fetchNextPage,
+		refetch: query.refetch,
 	};
 }
