@@ -61,6 +61,9 @@ vi.mock('@/services/course.service', async importOriginal => {
 		courseService: {
 			...actual.courseService,
 			getTradeCooldownStatus: vi.fn(),
+			// Per-wallet endpoint (#1653): 404 -> null, so the key-level
+			// endpoint these tests drive stays in charge.
+			getKeyWalletCooldown: vi.fn(async () => null),
 		},
 	};
 });
