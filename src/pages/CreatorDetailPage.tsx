@@ -35,6 +35,7 @@ import BuyCooldownCountdown from '@/components/common/BuyCooldownCountdown';
 import KeyHolderList from '@/components/common/KeyHolderList';
 import CommentSection from '@/components/common/CommentSection';
 import KeySocialFeed from '@/components/common/KeySocialFeed';
+import KeyCommunityPollsSection from '@/components/common/KeyCommunityPollsSection';
 import KeyHolderLeaderboard from '@/components/common/KeyHolderLeaderboard';
 import KeyRatingSummary from '@/components/common/KeyRatingSummary';
 import RatingForm from '@/components/common/RatingForm';
@@ -156,12 +157,14 @@ import {
 	useTradeCooldownStatus,
 	invalidateTradeCooldownStatus,
 	resolveActiveTradeCooldown,
+	useTradeCooldownRemaining,
 } from '@/hooks/useTradeCooldownStatus';
 import {
-	isActiveCooldown,
+	formatTradeCooldownTooltip,
 	type ActiveTradeCooldown,
 } from '@/utils/tradeCooldown.utils';
 import TradeCooldownButton from '@/components/common/TradeCooldownButton';
+import TradeCooldownBanner from '@/components/common/TradeCooldownBanner';
 import {
 	useKeyLockup,
 	useRemainingUnlockSeconds,
@@ -547,12 +550,23 @@ function CreatorDetailPageContent() {
 		userAddress
 	);
 
-	const tradeCooldown: ActiveTradeCooldown | null = resolveActiveTradeCooldown(
-		tradeCooldownStatus,
-		nextBuyAllowedAt
+	// Memoised so the per-second re-render below does not hand
+	// TradeCooldownButton a new object (and restart its timer) every tick.
+	const tradeCooldown: ActiveTradeCooldown | null = useMemo(
+		() => resolveActiveTradeCooldown(tradeCooldownStatus, nextBuyAllowedAt),
+		[tradeCooldownStatus, nextBuyAllowedAt]
 	);
 
-	const isTradeCooldownActive = isActiveCooldown(tradeCooldown);
+	// Ticks every second so the banner, Buy and Sell all re-enable the moment
+	// the cooldown elapses, without a reload (#1653).
+	const tradeCooldownRemainingSeconds =
+		useTradeCooldownRemaining(tradeCooldown);
+	const isTradeCooldownActive =
+		tradeCooldown !== null && tradeCooldownRemainingSeconds > 0;
+	const tradeCooldownReason = formatTradeCooldownTooltip(
+		tradeCooldownRemainingSeconds,
+		tradeCooldown?.cooldownDurationSeconds
+	);
 
 	const handleConfirmTrade = async (
 		amount: number,
@@ -657,6 +671,12 @@ function CreatorDetailPageContent() {
 			}
 			setTradeSubmitting(false);
 		}
+	};
+
+	const transferRestrictions = {
+		allowlist_enabled: creator?.allowlist_enabled ?? false,
+		allowlist_size: creator?.allowlist_size ?? creator?.whitelist?.length ?? 0,
+		transfer_lock_seconds: creator?.transfer_lock_seconds ?? 0,
 	};
 
 	const creatorHandle =
@@ -1001,6 +1021,7 @@ function CreatorDetailPageContent() {
 							avatarUrl={displayAvatar}
 							bio={displayDescription}
 							priceStroops={resolveCreatorKeyPriceStroops(creator)}
+							transferRestrictions={transferRestrictions}
 							showBackButton={hasMounted}
 							isOnChainLoading={isOnChainLoading}
 							onBack={() => {
@@ -1304,6 +1325,16 @@ function CreatorDetailPageContent() {
 										)}
 								</div>
 
+								{isTradeCooldownActive && (
+									<TradeCooldownBanner
+										remainingSeconds={tradeCooldownRemainingSeconds}
+										cooldownDurationSeconds={
+											tradeCooldown?.cooldownDurationSeconds
+										}
+										className="mb-3"
+									/>
+								)}
+
 								<div className="flex flex-wrap items-center gap-2">
 									<AddToBatchButton
 										keyId={creator.id}
@@ -1472,6 +1503,23 @@ function CreatorDetailPageContent() {
 													Sell Key
 												</Button>
 											</UnavailableAction>
+										) : isTradeCooldownActive ? (
+											<Tooltip content={tradeCooldownReason}>
+												<span
+													className="inline-flex w-full sm:w-auto"
+													tabIndex={0}
+												>
+													<Button
+														type="button"
+														disabled
+														data-testid="key-detail-sell-button"
+														variant="outline"
+														className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+													>
+														Sell Key
+													</Button>
+												</span>
+											</Tooltip>
 										) : (
 											<Button
 												type="button"
@@ -1916,6 +1964,14 @@ function CreatorDetailPageContent() {
 					tiers={creator.subscriptionTiers ?? []}
 					walletAddress={userAddress}
 				/>
+
+				<SectionErrorBoundary sectionName="community polls">
+					<KeyCommunityPollsSection
+						keyId={creator.id}
+						creatorAddress={creator.instructorId}
+						userHolding={holdingsCount}
+					/>
+				</SectionErrorBoundary>
 
 				<div className="rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8">
 					<h2 className="mb-6 font-grotesque text-xl font-black tracking-tight text-white">

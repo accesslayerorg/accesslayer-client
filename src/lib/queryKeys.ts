@@ -75,6 +75,8 @@ export const queryKeys = {
 			['creators', creatorId, 'curve-config'] as const,
 		curveMigrations: (creatorId: string) =>
 			['creators', creatorId, 'curve-migrations'] as const,
+		upgradeProxy: (creatorId: string) =>
+			['creators', creatorId, 'upgrade-proxy'] as const,
 		curveProposal: (creatorId: string) =>
 			['creators', creatorId, 'curve-proposal'] as const,
 		buyback: (creatorId: string) =>
@@ -404,6 +406,11 @@ export const queryKeys = {
 			['creatorRevenue', creatorId, 'withdrawals'] as const,
 		distributions: (creatorId: string) =>
 			['creatorRevenue', creatorId, 'distributions'] as const,
+	},
+	// Creator-side dividend declarations with holder pro-rata preview (#1657).
+	keyDividends: {
+		all: () => ['keyDividends'] as const,
+		byKey: (keyId: string) => ['keyDividends', keyId] as const,
 	},
 	// Holder-facing distribution history, running total and 12-month chart (#1259).
 	distributions: {

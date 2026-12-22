@@ -5,6 +5,7 @@ import type { Course } from './course.catalog.types';
 import type {
   GraduatedCurveConfig,
   TradeCooldownInfo,
+  KeyWalletCooldownInfo,
   KeyLockupInfo,
   KeyPriceFloor,
   KeyConfig,
@@ -14,7 +15,9 @@ import type {
   PerformanceBond,
   KeyFlagReasonCode,
   KeyFlagsStatus,
-  KeyFlagReceipt
+  KeyFlagReceipt,
+  KeyCircuitBreakerStatus,
+  ResetKeyCircuitBreakerInput
 } from './course.config.types';
 import type { KeyBuybackInfo } from './course.market.types';
 
@@ -188,6 +191,28 @@ export const courseConfigMethods = {
 	},
 
 
+	// Get per-wallet trade cooldown - GET /keys/:keyId/cooldown/:wallet (#1653)
+	async getKeyWalletCooldown(this: CourseServiceHost, 
+		keyId: string,
+		wallet: string
+	): Promise<KeyWalletCooldownInfo | null> {
+		try {
+			const response = await this.api.get<APIResponse<KeyWalletCooldownInfo>>(
+				`/keys/${encodeURIComponent(keyId)}/cooldown/${encodeURIComponent(wallet)}`
+			);
+
+			return response.data.data;
+		} catch (error: unknown) {
+			if (error instanceof ApiError && error.status === 404) {
+				// No cooldown record for this wallet: trading is allowed.
+				return null;
+			}
+
+			throw this.handleError(error);
+		}
+	},
+
+
 	// Get wallet lock-up status - GET /keys/:keyId/lockup/:wallet (#1163)
 	async getKeyLockup(this: CourseServiceHost, 
 		keyId: string,
@@ -294,6 +319,41 @@ export const courseConfigMethods = {
 				return null;
 			}
 
+			throw this.handleError(error);
+		}
+	},
+
+	/**
+	 * Circuit breaker status for a key (#1645).
+	 * GET /keys/:keyId/circuit-breaker/status
+	 */
+	async getKeyCircuitBreakerStatus(
+		this: CourseServiceHost,
+		keyId: string
+	): Promise<KeyCircuitBreakerStatus> {
+		try {
+			const response = await this.api.get<
+				APIResponse<KeyCircuitBreakerStatus>
+			>(`/keys/${keyId}/circuit-breaker/status`);
+
+			return response.data.data ?? { status: 'active' };
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	},
+
+	/**
+	 * Submit a wallet-signed reset for a tripped circuit breaker (#1645).
+	 * POST /keys/:keyId/circuit-breaker/reset
+	 */
+	async resetKeyCircuitBreaker(
+		this: CourseServiceHost,
+		keyId: string,
+		input: ResetKeyCircuitBreakerInput
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
+		} catch (error) {
 			throw this.handleError(error);
 		}
 	},

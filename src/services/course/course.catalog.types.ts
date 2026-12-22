@@ -1,5 +1,6 @@
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
+import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 import type { KeyDeprecation, PerformanceBond, WhitelistEntry } from './course.config.types';
 import type { AuctionBidEntry } from './course.market.types';
 
@@ -46,6 +47,8 @@ export interface Course {
 	isPinned?: boolean;
 	creatorFeeBps?: number;
 	protocolFeeBps?: number;
+	/** Subscription tiers configured for this key, when present in the key response. */
+	subscriptionTiers?: KeySubscriptionTier[];
 	/** Max keys that can be bought in a single transaction; null means no limit. */
 	maxBuyQuantity?: number | null;
 	/** Maximum holding cap per wallet configured by creator (#1015). */
@@ -184,6 +187,12 @@ export interface Course {
 	whitelistEnabled?: boolean;
 	/** Approved wallet addresses on the early-access whitelist (#1031). */
 	whitelist?: WhitelistEntry[];
+	/** Whether transfers are restricted to approved wallets (#1674). */
+	allowlist_enabled?: boolean;
+	/** Number of wallets on the transfer allowlist (#1674). */
+	allowlist_size?: number;
+	/** Minimum transfer lock duration in seconds (#1674). */
+	transfer_lock_seconds?: number;
 	/** Migration details shown when a deprecated key has a successor. */
 	deprecation?: KeyDeprecation | null;
 	/**

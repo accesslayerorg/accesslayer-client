@@ -50,6 +50,25 @@ export interface TradeCooldownInfo {
 }
 
 /**
+ * Per-wallet trade cooldown for a creator key (#1653).
+ *
+ * Returned by GET /keys/:keyId/cooldown/:wallet. remaining_seconds is how
+ * long the wallet must still wait before it may buy or sell this key again,
+ * measured when the backend answered; 0 (or null) means no cooldown is in
+ * force.
+ */
+export interface KeyWalletCooldownInfo {
+	/** Key this cooldown belongs to, when the backend echoes it back. */
+	key_id?: string;
+	/** Wallet the cooldown was resolved for, when echoed back. */
+	wallet?: string;
+	/** Seconds left in the cooldown window at response time. */
+	remaining_seconds?: number | null;
+	/** The key's per-wallet cooldown policy in seconds, when reported. */
+	cooldown_seconds?: number | null;
+}
+
+/**
  * Wallet-scoped lock-up status for a creator key (#1163).
  *
  * Returned by GET /keys/:keyId/lockup/:wallet. While a lock-up is in
@@ -284,5 +303,32 @@ export interface KeyFlagReceipt {
 	reasonCode: KeyFlagReasonCode | string;
 	stakeStroops: number;
 	createdAt: string;
+}
+
+/** Circuit breaker state for a key (#1645). */
+export type KeyCircuitBreakerState = 'active' | 'triggered';
+
+/**
+ * Circuit breaker status for a key (#1645).
+ * GET /keys/:keyId/circuit-breaker/status
+ */
+export interface KeyCircuitBreakerStatus {
+	status: KeyCircuitBreakerState;
+	/** ISO timestamp when the breaker tripped; null while active. */
+	triggeredAt?: string | null;
+	/** Observed price velocity (percent) that tripped the breaker. */
+	velocityPct?: number | null;
+	/** Configured velocity threshold (percent). */
+	thresholdPct?: number | null;
+	/** Exact message an authorised wallet must sign to reset the breaker. */
+	resetMessage?: string | null;
+	/** Wallets holding the admin role on this key, when the API reports them. */
+	adminWallets?: string[] | null;
+}
+
+export interface ResetKeyCircuitBreakerInput {
+	signature: string;
+	signer: string;
+	message: string;
 }
 
