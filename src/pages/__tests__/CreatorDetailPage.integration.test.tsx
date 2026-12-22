@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -192,7 +192,7 @@ describe('CreatorDetailPage Integration', () => {
 		expect(
 			await screen.findByText('Alex Rivers Profile')
 		).toBeInTheDocument();
-		expect(document.title).toBe('Alex Rivers — AccessLayer');
+		expect(document.title).toBe('Alex Rivers — Creator Key | AccessLayer');
 		expect(
 			await screen.findByTestId('holder-concentration-chart')
 		).toBeInTheDocument();
@@ -385,9 +385,15 @@ describe('CreatorDetailPage Integration', () => {
 			screen.queryByTestId('creator-buy-button') ??
 			screen.getByTestId('key-detail-buy-button');
 		expect(buyButton).toBeDisabled();
-		expect(screen.getByRole('tooltip')).toHaveTextContent(
-			'Your wallet is not on the whitelist'
-		);
+		expect(
+			screen
+				.getAllByRole('tooltip')
+				.some(el =>
+					el.textContent?.includes(
+						'Early access is restricted to approved whitelisted wallets.'
+					)
+				)
+		).toBe(true);
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -395,7 +401,12 @@ describe('CreatorDetailPage Integration', () => {
 				earlyAccessWhitelist: [walletAddress.toLowerCase()],
 			});
 		});
-		await waitFor(() => expect(buyButton).toBeEnabled());
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId('creator-buy-button') ??
+					screen.getByTestId('key-detail-buy-button')
+			).toBeEnabled()
+		);
 	});
 
 	it('shows the configured public launch date and removes early access badge when disabled', async () => {
@@ -501,9 +512,16 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
-		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
+		const mintSection = await screen.findByTestId(
+			'key-mint-progress-section'
+		);
+		expect(within(mintSection).getByRole('progressbar')).toBeInTheDocument();
+		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent(
+			'50%'
+		);
+		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent(
+			'150 keys'
+		);
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});
 
@@ -531,9 +549,16 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
-		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
+		const mintSection = await screen.findByTestId(
+			'key-mint-progress-section'
+		);
+		expect(within(mintSection).getByRole('progressbar')).toBeInTheDocument();
+		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent(
+			'100%'
+		);
+		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent(
+			'0 keys'
+		);
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
 		expect(screen.getByTestId('max-supply-message')).toHaveTextContent(
 			/maximum supply reached/i
@@ -564,9 +589,15 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
-		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
+		expect(
+			await screen.findByText('Uncapped Creator Profile')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('mint-progress-percentage')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('remaining-mintable-chip')
+		).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});
 

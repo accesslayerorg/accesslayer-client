@@ -1,7 +1,16 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import {
+	render,
+	screen,
+	fireEvent,
+	waitFor,
+	act,
+} from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import GlobalSearch from '../GlobalSearch';
-import { searchService, type GlobalSearchResults } from '@/services/search.service';
+import {
+	searchService,
+	type GlobalSearchResults,
+} from '@/services/search.service';
 import { BrowserRouter } from 'react-router';
 
 const mockNavigate = vi.fn();
@@ -139,8 +148,12 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		// Loading skeleton is gone, results are rendered
-		expect(screen.queryByTestId('global-search-loading')).not.toBeInTheDocument();
-		expect(screen.getByTestId('global-search-group-keys')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('global-search-loading')
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-group-keys')
+		).toBeInTheDocument();
 	});
 
 	it('results grouped correctly by type in dropdown (Keys, Creators, Transactions)', async () => {
@@ -160,20 +173,30 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-dropdown')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-dropdown')
+			).toBeInTheDocument();
 		});
 
 		// Verify Keys group
-		expect(screen.getByTestId('global-search-group-keys')).toBeInTheDocument();
-		expect(screen.getByText('Alpha Key')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-group-keys')
+		).toBeInTheDocument();
+		expect(screen.getByTestId('global-search-group-keys')).toHaveTextContent(
+			'Alpha Key'
+		);
 
 		// Verify Creators group
-		expect(screen.getByTestId('global-search-group-creators')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-group-creators')
+		).toBeInTheDocument();
 		expect(screen.getByText('Alice Creator')).toBeInTheDocument();
 		expect(screen.getByText('@alice_creator')).toBeInTheDocument();
 
 		// Verify Transactions group
-		expect(screen.getByTestId('global-search-group-transactions')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-group-transactions')
+		).toBeInTheDocument();
 		expect(screen.getByText('abc123def456')).toBeInTheDocument();
 	});
 
@@ -194,13 +217,17 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-item-key')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-item-key')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.click(screen.getByTestId('global-search-item-key'));
 
 		expect(mockNavigate).toHaveBeenCalledWith('/creator/creator-alpha');
-		expect(screen.queryByTestId('global-search-dropdown')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('global-search-dropdown')
+		).not.toBeInTheDocument();
 		expect(input).toHaveValue('');
 	});
 
@@ -221,13 +248,17 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-item-creator')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-item-creator')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.click(screen.getByTestId('global-search-item-creator'));
 
 		expect(mockNavigate).toHaveBeenCalledWith('/creator/creator-1');
-		expect(screen.queryByTestId('global-search-dropdown')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('global-search-dropdown')
+		).not.toBeInTheDocument();
 		expect(input).toHaveValue('');
 	});
 
@@ -248,13 +279,19 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-item-transaction')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-item-transaction')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.click(screen.getByTestId('global-search-item-transaction'));
 
-		expect(mockNavigate).toHaveBeenCalledWith('/search?q=abc&type=transactions');
-		expect(screen.queryByTestId('global-search-dropdown')).not.toBeInTheDocument();
+		expect(mockNavigate).toHaveBeenCalledWith(
+			'/search?q=abc&type=transactions'
+		);
+		expect(
+			screen.queryByTestId('global-search-dropdown')
+		).not.toBeInTheDocument();
 		expect(input).toHaveValue('');
 	});
 
@@ -305,13 +342,17 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-dropdown')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-dropdown')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.keyDown(input, { key: 'Escape' });
 
 		expect(input).toHaveValue('');
-		expect(screen.queryByTestId('global-search-dropdown')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('global-search-dropdown')
+		).not.toBeInTheDocument();
 	});
 
 	it('closes dropdown on click outside', async () => {
@@ -334,21 +375,45 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-dropdown')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-dropdown')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.mouseDown(screen.getByTestId('outside-area'));
 
-		expect(screen.queryByTestId('global-search-dropdown')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('global-search-dropdown')
+		).not.toBeInTheDocument();
 	});
 
 	it('shows only top 3 results per group and "View all" link when more than 3 results', async () => {
 		const manyResults: GlobalSearchResults = {
 			keys: [
-				{ id: 'key-1', title: 'Key 1', priceStroops: 10000000, creatorId: 'creator-1' },
-				{ id: 'key-2', title: 'Key 2', priceStroops: 20000000, creatorId: 'creator-2' },
-				{ id: 'key-3', title: 'Key 3', priceStroops: 30000000, creatorId: 'creator-3' },
-				{ id: 'key-4', title: 'Key 4', priceStroops: 40000000, creatorId: 'creator-4' },
+				{
+					id: 'key-1',
+					title: 'Key 1',
+					priceStroops: 10000000,
+					creatorId: 'creator-1',
+				},
+				{
+					id: 'key-2',
+					title: 'Key 2',
+					priceStroops: 20000000,
+					creatorId: 'creator-2',
+				},
+				{
+					id: 'key-3',
+					title: 'Key 3',
+					priceStroops: 30000000,
+					creatorId: 'creator-3',
+				},
+				{
+					id: 'key-4',
+					title: 'Key 4',
+					priceStroops: 40000000,
+					creatorId: 'creator-4',
+				},
 			],
 			creators: [
 				{ id: 'creator-1', name: 'Creator 1' },
@@ -380,29 +445,57 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-dropdown')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-dropdown')
+			).toBeInTheDocument();
 		});
 
 		// Should show "View all" link for keys
-		expect(screen.getByTestId('global-search-view-all-keys')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-view-all-keys')
+		).toBeInTheDocument();
 		expect(screen.getByText('View all 4 keys')).toBeInTheDocument();
 
 		// Should show "View all" link for creators
-		expect(screen.getByTestId('global-search-view-all-creators')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-view-all-creators')
+		).toBeInTheDocument();
 		expect(screen.getByText('View all 4 creators')).toBeInTheDocument();
 
 		// Should show "View all" link for transactions
-		expect(screen.getByTestId('global-search-view-all-transactions')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('global-search-view-all-transactions')
+		).toBeInTheDocument();
 		expect(screen.getByText('View all 4 transactions')).toBeInTheDocument();
 	});
 
 	it('"View all" link navigates to search results page with correct filter', async () => {
 		const manyResults: GlobalSearchResults = {
 			keys: [
-				{ id: 'key-1', title: 'Key 1', priceStroops: 10000000, creatorId: 'creator-1' },
-				{ id: 'key-2', title: 'Key 2', priceStroops: 20000000, creatorId: 'creator-2' },
-				{ id: 'key-3', title: 'Key 3', priceStroops: 30000000, creatorId: 'creator-3' },
-				{ id: 'key-4', title: 'Key 4', priceStroops: 40000000, creatorId: 'creator-4' },
+				{
+					id: 'key-1',
+					title: 'Key 1',
+					priceStroops: 10000000,
+					creatorId: 'creator-1',
+				},
+				{
+					id: 'key-2',
+					title: 'Key 2',
+					priceStroops: 20000000,
+					creatorId: 'creator-2',
+				},
+				{
+					id: 'key-3',
+					title: 'Key 3',
+					priceStroops: 30000000,
+					creatorId: 'creator-3',
+				},
+				{
+					id: 'key-4',
+					title: 'Key 4',
+					priceStroops: 40000000,
+					creatorId: 'creator-4',
+				},
 			],
 			creators: [],
 			transactions: [],
@@ -424,7 +517,9 @@ describe('GlobalSearch (#1053)', () => {
 		});
 
 		await waitFor(() => {
-			expect(screen.getByTestId('global-search-view-all-keys')).toBeInTheDocument();
+			expect(
+				screen.getByTestId('global-search-view-all-keys')
+			).toBeInTheDocument();
 		});
 
 		fireEvent.click(screen.getByTestId('global-search-view-all-keys'));

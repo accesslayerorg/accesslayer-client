@@ -32,7 +32,63 @@ import { courseService, type Course } from '@/services/course.service';
 import showToast from '@/utils/toast.util';
 
 vi.mock('@/services/course.service', () => ({
-	courseService: { getCourses: vi.fn() },
+	courseService: {
+		getCourses: vi.fn(),
+		getDynamicFeeRate: vi.fn().mockResolvedValue({}),
+	},
+}));
+
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: vi.fn(() => ({
+		address: 'GABCDE1234567890ABCDE1234567890ABCDE1234567890ABCDEF',
+		isConnected: true,
+		loading: false,
+		activeSigner: {
+			type: 'software',
+			sign: vi.fn().mockResolvedValue('signed-xdr'),
+			getPublicKey: vi
+				.fn()
+				.mockResolvedValue(
+					'GABCDE1234567890ABCDE1234567890ABCDE1234567890ABCDEF'
+				),
+		},
+	})),
+}));
+
+vi.mock('@/services/nonce.service', () => ({
+	DEFAULT_NONCE_TTL_SECONDS: 300,
+	fetchWalletNonce: vi.fn(async (wallet: string) => ({
+		nonce: 'test-nonce-1',
+		ttlSeconds: 300,
+		expiresAt: Date.now() + 300_000,
+		wallet,
+	})),
+	nonceService: {
+		getNonce: vi.fn(async (wallet: string) => ({
+			nonce: 'test-nonce-1',
+			ttlSeconds: 300,
+			expiresAt: Date.now() + 300_000,
+			wallet,
+		})),
+	},
+}));
+
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: {
+		tradeKeys: vi.fn(
+			async () =>
+				new Promise<{ success: true; txHash: string }>(resolve =>
+					setTimeout(
+						() =>
+							resolve({
+								success: true,
+								txHash: '0x' + 'ab'.repeat(32),
+							}),
+						150
+					)
+				)
+		),
+	},
 }));
 
 // No backend serves wallet holdings in tests, so stub the service the real
@@ -250,8 +306,10 @@ describe('LandingPage buy flow end-to-end (#642)', () => {
 		);
 		fireEvent.click(screen.getByTestId('trade-dialog-confirm'));
 
-		expect(mockShowToast.loading).toHaveBeenCalledWith(
-			'Submitting buy for 1 key...'
+		await waitFor(() =>
+			expect(mockShowToast.loading).toHaveBeenCalledWith(
+				'Submitting buy for 1 key...'
+			)
 		);
 	});
 
@@ -299,8 +357,10 @@ describe('LandingPage buy flow end-to-end (#642)', () => {
 		// (both fire before the first `await`).
 		fireEvent.click(confirmButton);
 
-		expect(confirmButton).toBeDisabled();
-		expect(confirmButton).toHaveAttribute('aria-busy', 'true');
+		await waitFor(() => {
+			expect(confirmButton).toBeDisabled();
+			expect(confirmButton).toHaveAttribute('aria-busy', 'true');
+		});
 		// StableButtonContent renders BOTH the idle and loading slots in the
 		// DOM (so the button width stays stable across the swap) and toggles
 		// CSS visibility via the `invisible` Tailwind class. jest-dom's

@@ -4,9 +4,10 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ConnectWalletButton from '@/components/common/ConnectWalletButton';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
@@ -49,6 +50,10 @@ function openAddressPopover() {
 }
 
 describe('ConnectWalletButton wallet address popover', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	function renderConnectedWallet(disconnect = vi.fn()) {
 		const result = setupConnectedWalletMocks(disconnect);
 		render(<ConnectWalletButton />);
@@ -70,6 +75,11 @@ describe('ConnectWalletButton wallet address popover', () => {
 
 		openAddressPopover();
 		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
+		fireEvent.click(
+			within(screen.getByRole('dialog')).getByRole('button', {
+				name: /^disconnect$/i,
+			})
+		);
 
 		expect(disconnect).toHaveBeenCalledTimes(1);
 	});
@@ -88,6 +98,11 @@ describe('ConnectWalletButton wallet address popover', () => {
 
 		openAddressPopover();
 		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
+		fireEvent.click(
+			within(screen.getByRole('dialog')).getByRole('button', {
+				name: /^disconnect$/i,
+			})
+		);
 
 		expect(disconnect).toHaveBeenCalledTimes(1);
 		expect(debugSpy).toHaveBeenCalledWith('[wallet-disconnect]', {
@@ -272,7 +287,7 @@ describe('ConnectWalletButton copy wallet address', () => {
 
 		fireEvent.click(openAndFindCopyButton());
 
-		expect(await screen.findByText('Copied')).toBeInTheDocument();
+		expect(await screen.findByText('Copied!')).toBeInTheDocument();
 	});
 
 	it('removes the Copied state after 2 seconds', async () => {
@@ -286,13 +301,13 @@ describe('ConnectWalletButton copy wallet address', () => {
 			await Promise.resolve();
 		});
 
-		expect(screen.getByText('Copied')).toBeInTheDocument();
+		expect(screen.getByText('Copied!')).toBeInTheDocument();
 
 		act(() => {
 			vi.advanceTimersByTime(2000);
 		});
 
-		expect(screen.queryByText('Copied')).not.toBeInTheDocument();
+		expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
 
 		vi.useRealTimers();
 	});
@@ -358,9 +373,13 @@ describe('ConnectWalletButton connection states', () => {
 
 			render(<ConnectWalletButton />);
 
-			const connectButton = screen.getByRole('button', {
-				name: /Connect Wallet/i,
-			});
+			fireEvent.click(
+				screen.getByRole('button', { name: /Connect Wallet/i })
+			);
+			const connectButton = within(screen.getByRole('dialog')).getByRole(
+				'button',
+				{ name: /Connect Wallet/i }
+			);
 			expect(connectButton).toBeDisabled();
 		});
 	});
@@ -402,9 +421,11 @@ describe('ConnectWalletButton connection states', () => {
 
 			render(<ConnectWalletButton />);
 
-			const connectButton = screen.getByRole('button', {
-				name: /Connecting/i,
-			});
+			fireEvent.click(screen.getByRole('button', { name: /Connecting/i }));
+			const connectButton = within(screen.getByRole('dialog')).getByRole(
+				'button',
+				{ name: /Connecting/i }
+			);
 			expect(connectButton).toBeDisabled();
 		});
 	});
@@ -461,6 +482,9 @@ describe('ConnectWalletButton connection states', () => {
 
 			render(<ConnectWalletButton />);
 
+			fireEvent.click(
+				screen.getByRole('button', { name: /Connect Wallet/i })
+			);
 			expect(screen.getByText(errorMessage)).toBeInTheDocument();
 		});
 
@@ -478,9 +502,13 @@ describe('ConnectWalletButton connection states', () => {
 
 			render(<ConnectWalletButton />);
 
-			// Click the Connect button (acts as retry)
 			fireEvent.click(
 				screen.getByRole('button', { name: /Connect Wallet/i })
+			);
+			fireEvent.click(
+				within(screen.getByRole('dialog')).getByRole('button', {
+					name: /Connect Wallet/i,
+				})
 			);
 
 			expect(mockConnect).toHaveBeenCalled();
