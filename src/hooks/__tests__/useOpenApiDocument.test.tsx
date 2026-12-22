@@ -227,8 +227,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles abort signal', async () => {
-		const abortController = new AbortController();
-
 		fetchSpy.mockImplementation(async (url, options) => {
 			const signal = options?.signal as AbortSignal;
 			if (signal?.aborted) {
