@@ -405,12 +405,12 @@ describe('useBacktestComputation', () => {
 	});
 
 	it('returns null when keyId is missing from params', () => {
-		const paramsNoKeyId = { ...mockParams, keyId: undefined };
+		const paramsNoKeyId = { ...mockParams, keyId: undefined } as unknown as BacktestParams;
 
 		const result = useBacktestComputation(
 			mockKeyPrices,
 			mockXlmPrices,
-			paramsNoKeyId as any,
+			paramsNoKeyId,
 			{ protocolFee: 0.02, creatorFee: 0.05 }
 		);
 

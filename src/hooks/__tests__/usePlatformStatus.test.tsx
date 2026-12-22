@@ -130,7 +130,7 @@ describe('usePlatformStatus', () => {
 			expect(result.current.status?.overall).toBe('operational');
 
 			mockGetPlatformStatus.mockRejectedValueOnce(new Error('Network error'));
-			queryClient.invalidateQueries({ queryKey: ['status', 'platform'] });
+			void queryClient.invalidateQueries({ queryKey: ['status', 'platform'] });
 
 			rerender();
 

@@ -6,7 +6,7 @@ import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } fro
 
 describe('useOpenApiDocument', () => {
 	let queryClient: QueryClient;
-	let fetchSpy: any;
+	let fetchSpy: ReturnType<typeof vi.spyOn>;
 
 	beforeEach(() => {
 		queryClient = new QueryClient({
