@@ -29,7 +29,6 @@ import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
 import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import {
-	assertSimulatedActionAllowed,
 	assertSimulatedCallAllowed,
 } from '@/utils/demoMode.utils';
 import {
