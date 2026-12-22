@@ -51,6 +51,10 @@ if (typeof window !== 'undefined') {
 	}
 	installMatchMedia();
 
+	if (typeof Element.prototype.scrollIntoView !== 'function') {
+		Element.prototype.scrollIntoView = () => {};
+	}
+
 	if (!globalThis.ResizeObserver) {
 		class MockResizeObserver {
 			observe() {}

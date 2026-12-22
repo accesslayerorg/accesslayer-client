@@ -4,6 +4,9 @@ settings:
    autoInstallPeers: true
    excludeLinksFromLockfile: false
 
+overrides:
+   parse5: 8.1.1
+
 importers:
    .:
       dependencies:
@@ -1632,12 +1635,14 @@ packages:
          {
             integrity: sha512-T5yiKI5UX7ugeocdTF3TUsCIN2BH41Bio4ZeN410YFjFOf3es08n/5JyMzzKwzRgP0blG3HfBf7s7vJKqCSAeg==,
          }
+      deprecated: This package is no longer maintained and will not receive updates. Published versions remain available.
 
    '@ledgerhq/errors@7.0.0':
       resolution:
          {
             integrity: sha512-+Q/vykUlNeIxiM+I3cu1B660WLkzlmIsHLTV9QNV5D2/Ocplx3QMg52NYq2X7OAfGQnfH1rQvhn/NrjT+t9wBA==,
          }
+      deprecated: This package is no longer maintained and will not receive updates. Published versions remain available.
 
    '@ledgerhq/hw-app-str@7.7.7':
       resolution:
@@ -1650,6 +1655,7 @@ packages:
          {
             integrity: sha512-1mKWm3LyGOgmaYlAiqbmaGoupOZHbj2Kow5sXLxKZzQa4kFvQuUdinYOWhs7T8hqJyAkz9WlHYyKM7aIs8kjNg==,
          }
+      deprecated: This package is no longer maintained. Use @ledgerhq/device-transport-kit-web-hid instead.
 
    '@ledgerhq/hw-transport@6.35.5':
       resolution:
@@ -3430,6 +3436,7 @@ packages:
          {
             integrity: sha512-eqwakEqSg+zoLuPpSbKyrX0pG8DQFzL/J5GtbfuMCmJI+h+oiC9pQ5C6QLc80xopZQKdGt8dUAFCmDMNdAG95w==,
          }
+      deprecated: '@stellar/freighter-api is deprecated. Use @stellar/varial-sdk for new features. Bug fixes continue for now.'
 
    '@stellar/js-xdr@5.0.0':
       resolution:
@@ -4622,6 +4629,7 @@ packages:
          {
             integrity: sha512-aR99oXhpEDGo0UuAlYcn2iGRds30k366Zfa05XWScR9QaQD4JYiP3/1Qt1u7YlefUOK+cn0CcwoL1oefavQUlQ==,
          }
+      deprecated: axios-retry is no longer maintained. See https://github.com/softonic/axios-retry for alternatives.
       peerDependencies:
          axios: 0.x || 1.x
 
@@ -5516,10 +5524,10 @@ packages:
          }
       engines: { node: '>=10.13.0' }
 
-   entities@8.0.0:
+   entities@9.0.0:
       resolution:
          {
-            integrity: sha512-zwfzJecQ/Uej6tusMqwAqU/6KL2XaB2VZ2Jg54Je6ahNBGNH6Ek6g3jjNCF0fG9EWQKGZNddNjU5F1ZQn/sBnA==,
+            integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==,
          }
       engines: { node: '>=20.19.0' }
 
@@ -5693,6 +5701,7 @@ packages:
             integrity: sha512-DgZS62aPLXKlnxILS/AYCoRvHaZeXceIzlXPkkGGzJWSow1aEk0lbTlxUSlyjC8jcaKxAdOnTDz+o1JFSBsyjw==,
          }
       engines: { node: ^18.18.0 || ^20.9.0 || >=21.1.0 }
+      deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
       hasBin: true
       peerDependencies:
          jiti: '*'
@@ -7583,10 +7592,10 @@ packages:
          }
       engines: { node: '>=6' }
 
-   parse5@8.0.1:
+   parse5@8.1.1:
       resolution:
          {
-            integrity: sha512-z1e/HMG90obSGeidlli3hj7cbocou0/wa5HacvI3ASx34PecNjNQeaHNo5WIZpWofN9kgkqV1q5YvXe3F0FoPw==,
+            integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==,
          }
 
    path-exists@4.0.0:
@@ -8889,6 +8898,7 @@ packages:
          {
             integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==,
          }
+      deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
    type-check@0.4.0:
       resolution:
@@ -14176,7 +14186,7 @@ snapshots:
          graceful-fs: 4.2.11
          tapable: 2.3.3
 
-   entities@8.0.0: {}
+   entities@9.0.0: {}
 
    environment@1.1.0: {}
 
@@ -15004,7 +15014,7 @@ snapshots:
          html-encoding-sniffer: 6.0.0(@noble/hashes@2.4.0)
          is-potential-custom-element-name: 1.0.1
          lru-cache: 11.5.2
-         parse5: 8.0.1
+         parse5: 8.1.1
          saxes: 6.0.0
          symbol-tree: 3.2.4
          tough-cookie: 6.0.2
@@ -15491,9 +15501,9 @@ snapshots:
       dependencies:
          callsites: 3.1.0
 
-   parse5@8.0.1:
+   parse5@8.1.1:
       dependencies:
-         entities: 8.0.0
+         entities: 9.0.0
 
    path-exists@4.0.0: {}
 
