@@ -12,13 +12,21 @@ import type {
 	TradeCooldownStatus,
 	ActiveTradeCooldown,
 } from '@/utils/tradeCooldown.utils';
-import { isActiveCooldown } from '@/utils/tradeCooldown.utils';
+import { useEffect, useState } from 'react';
+import {
+	getCooldownRemainingSeconds,
+	isActiveCooldown,
+	walletCooldownToStatus,
+} from '@/utils/tradeCooldown.utils';
 
 export type { TradeCooldownInfo };
 
 /**
  * Fetches the trade cooldown status for a creator key and the connected
- * wallet (#998, #915).
+ * wallet (#998, #915, #1653).
+ *
+ * GET /keys/:id/cooldown/:wallet is asked first; when it answers 404 the
+ * key-level GET /keys/:id/trade-cooldown is used instead.
  *
  * The cache is scoped per wallet, so the status is fetched on page load and
  * again whenever a wallet connects or switches — a previous wallet's cooldown
@@ -36,8 +44,19 @@ export function useTradeCooldownStatus(
 	return useQuery<TradeCooldownStatus | null>({
 		queryKey: queryKeys.creators.tradeCooldown(keyId, walletAddress ?? ''),
 		queryFn: async () => {
-			// The endpoint has no per-wallet identity in the payload — the
-			// creatorId is the key we asked about.
+			// Per-wallet endpoint first (#1653). It answers with the seconds
+			// this wallet still has to wait, which is authoritative when present.
+			const walletCooldown = await courseService.getKeyWalletCooldown(
+				keyId,
+				walletAddress ?? ''
+			);
+			if (walletCooldown) {
+				return walletCooldownToStatus(walletCooldown, keyId);
+			}
+
+			// 404 from the per-wallet endpoint: fall back to the key-level
+			// endpoint from #998. It has no per-wallet identity in the payload —
+			// the creatorId is the key we asked about.
 			const info = await courseService.getTradeCooldownStatus(keyId);
 			return info ? { ...info, creatorId: keyId } : null;
 		},
@@ -86,4 +105,44 @@ export function resolveActiveTradeCooldown(
 		nextBuyAllowedAt: effective.nextBuyAllowedAt,
 		cooldownDurationSeconds: effective.cooldownDurationSeconds ?? null,
 	};
+}
+
+/**
+ * Seconds left in an active trade cooldown, ticking once a second (#1653).
+ *
+ * Keyed on the cooldown's timestamp rather than the object, so a fresh
+ * object from `resolveActiveTradeCooldown` on every render does not restart
+ * the interval. Returns 0 with no cooldown and once it has elapsed, at which
+ * point the interval stops and callers re-enable trading without a reload.
+ */
+export function useTradeCooldownRemaining(
+	cooldown: Pick<ActiveTradeCooldown, 'nextBuyAllowedAt'> | null
+): number {
+	const target = cooldown?.nextBuyAllowedAt ?? null;
+	const [remainingSeconds, setRemainingSeconds] = useState(() =>
+		target == null
+			? 0
+			: getCooldownRemainingSeconds({ nextBuyAllowedAt: target })
+	);
+
+	useEffect(() => {
+		if (target == null) {
+			setRemainingSeconds(0);
+			return;
+		}
+
+		const tick = () =>
+			getCooldownRemainingSeconds({ nextBuyAllowedAt: target });
+		setRemainingSeconds(tick());
+
+		const intervalId = setInterval(() => {
+			const next = tick();
+			setRemainingSeconds(next);
+			if (next <= 0) clearInterval(intervalId);
+		}, 1000);
+
+		return () => clearInterval(intervalId);
+	}, [target]);
+
+	return remainingSeconds;
 }

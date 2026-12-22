@@ -187,6 +187,14 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 		movesFunds: true,
 		stubbedIn: ['src/services/dca.service.ts'],
 	},
+	'key-dividends': {
+		label: 'Key dividends',
+		description:
+			'Dividend declarations are simulated and are not sent to the network.',
+		movesFunds: true,
+		simulatedCalls: ['declare_dividend'],
+		stubbedIn: ['src/services/keyDividend.service.ts'],
+	},
 	'creator-revenue': {
 		label: 'Creator revenue',
 		description:

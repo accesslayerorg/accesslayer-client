@@ -3,6 +3,11 @@
 	"private": true,
 	"version": "0.0.0",
 	"packageManager": "pnpm@10.6.5",
+	"pnpm": {
+		"overrides": {
+			"parse5": "8.1.1"
+		}
+	},
 	"type": "module",
 	"scripts": {
 		"preinstall": "node -e \"const ua = process.env.npm_config_user_agent || ''; if (!ua.includes('pnpm')) { console.error('Use pnpm for this repository. Run: pnpm install'); process.exit(1); }\"",
@@ -18,6 +23,8 @@
 		"prepare": "husky",
 		"lint-staged": "lint-staged",
 		"test": "vitest run",
+		"knip": "knip",
+		"knip:ci": "sh ./scripts/knip-ci.sh",
 		"typecheck": "tsc -b tsconfig.app.json tsconfig.test.json",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
@@ -57,7 +64,6 @@
 		"ethereum-blockies-base64": "^1.0.2",
 		"ethers": "^6.13.4",
 		"framer-motion": "^12.27.1",
-		"gsap": "^3.14.2",
 		"html2canvas": "^1.4.1",
 		"js-cookie": "^3.0.5",
 		"lenis": "^1.3.23",
@@ -99,6 +105,7 @@
 		"globals": "^16.3.0",
 		"husky": "^9.1.7",
 		"jsdom": "^29.0.1",
+		"knip": "^6.57.0",
 		"lint-staged": "^15.5.2",
 		"prettier": "^3.6.2",
 		"tw-animate-css": "^1.3.5",
