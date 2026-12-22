@@ -57,6 +57,7 @@ import PerformanceBondCard from '@/components/creator/PerformanceBondCard';
 import OnboardingChecklistCard from '@/components/creator/OnboardingChecklistCard';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import KeyFeeHistoryChart from '@/components/common/KeyFeeHistoryChart';
+import KeyRolesPanel from '@/components/creator/KeyRolesPanel';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
@@ -64,6 +65,7 @@ const TABS = [
 	{ label: 'Overview', value: 'overview' },
 	{ label: 'Revenue', value: 'revenue' },
 	{ label: 'Settings', value: 'settings' },
+	{ label: 'Roles', value: 'roles' },
 	{ label: 'Governance', value: 'governance' },
 ];
 
@@ -266,6 +268,14 @@ export default function CreatorDashboardPage() {
 							data-testid="creator-dashboard-spotlight-link"
 						>
 							Spotlight auction
+						</Link>
+
+						<Link
+							to={`/creator/${id}/roles`}
+							className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+							data-testid="creator-dashboard-roles-link"
+						>
+							Manage ACL roles
 						</Link>
 						{isKeyCreator && (
 							<Link
@@ -797,6 +807,22 @@ export default function CreatorDashboardPage() {
 								/>
 							</section>
 						)}
+					</div>
+				)}
+
+				{activeTab === 'roles' && (
+					<div
+						className="space-y-8"
+						id="profile-panel-roles"
+						role="tabpanel"
+						aria-labelledby="profile-tab-roles"
+						data-testid="dashboard-roles-panel"
+					>
+						<KeyRolesPanel
+							keyId={id}
+							creatorWallet={creator.instructorId}
+							keyTitle={creator.title}
+						/>
 					</div>
 				)}
 

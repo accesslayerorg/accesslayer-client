@@ -10,6 +10,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import ReferralHoldsPage from './pages/ReferralHoldsPage';
 import CreatorDetailPage from './pages/CreatorDetailPage';
 import CreatorDashboardPage from './pages/CreatorDashboardPage';
+import KeyRolesPage from './pages/KeyRolesPage';
 import CreatorPublicProfilePage from './pages/CreatorPublicProfilePage';
 import NotificationsPage from './pages/NotificationsPage';
 import OtcTradePage from './pages/OtcTradePage';
@@ -277,6 +278,14 @@ export const routes = [
 				element: <CreatorDashboardPage />,
 			},
 			{
+				path: '/creator/:id/roles',
+				element: withRouteErrorBoundary(<KeyRolesPage />, 'Key ACL Roles'),
+			},
+			{
+				path: '/creators/:id/roles',
+				element: withRouteErrorBoundary(<KeyRolesPage />, 'Key ACL Roles'),
+			},
+			{
 				path: '/creator/:id/bundles',
 				element: <BundleManagementPage />,
 			},
@@ -507,10 +516,7 @@ export const routes = [
 				path: '/admin/audit',
 				element: (
 					<AdminTwoFactorGuard>
-						{withRouteErrorBoundary(
-							<AuditLogPage />,
-							'Admin audit log'
-						)}
+						{withRouteErrorBoundary(<AuditLogPage />, 'Admin audit log')}
 					</AdminTwoFactorGuard>
 				),
 			},
