@@ -50,6 +50,8 @@ export const queryKeys = {
 		stats: (creatorId: string) => ['creators', creatorId, 'stats'] as const,
 		auctionBids: (creatorId: string) =>
 			['creators', creatorId, 'auction-bids'] as const,
+		circuitBreaker: (creatorId: string) =>
+			['creators', creatorId, 'circuit-breaker'] as const,
 		tradeLimits: (creatorId: string) =>
 			['creators', creatorId, 'trade-limits'] as const,
 		spotlightAuction: (creatorId: string) =>
@@ -73,6 +75,8 @@ export const queryKeys = {
 			['creators', creatorId, 'curve-config'] as const,
 		curveMigrations: (creatorId: string) =>
 			['creators', creatorId, 'curve-migrations'] as const,
+		upgradeProxy: (creatorId: string) =>
+			['creators', creatorId, 'upgrade-proxy'] as const,
 		curveProposal: (creatorId: string) =>
 			['creators', creatorId, 'curve-proposal'] as const,
 		buyback: (creatorId: string) =>
@@ -90,6 +94,8 @@ export const queryKeys = {
 			['creators', keyId, 'related', limit] as const,
 		performanceBond: (creatorId: string) =>
 			['creators', creatorId, 'performance-bond'] as const,
+		bondStatus: (keyId: string) =>
+			['creators', keyId, 'bond-status'] as const,
 		keyFlags: (creatorId: string) =>
 			['creators', creatorId, 'flags'] as const,
 		snapshotHistory: (creatorId: string, range: string) =>
@@ -104,6 +110,13 @@ export const queryKeys = {
 			wallet
 				? (['creators', creatorId, 'trade-cooldown', wallet] as const)
 				: (['creators', creatorId, 'trade-cooldown'] as const),
+		// Active fee tier & 24h volume progress (`GET /keys/:id/fee-tier`).
+		// Optional wallet scopes user volume contribution; omit to invalidate
+		// every wallet's cached entry for the key.
+		feeTier: (creatorId: string, wallet?: string) =>
+			wallet
+				? (['creators', creatorId, 'fee-tier', wallet] as const)
+				: (['creators', creatorId, 'fee-tier'] as const),
 		// Wallet-scoped lock-up status (#1163); invalidate without the wallet
 		// to drop every wallet's entry for the key.
 		lockup: (creatorId: string, wallet?: string) =>
@@ -126,6 +139,8 @@ export const queryKeys = {
 		// wallet resolves a different key and reruns the `check_access` read.
 		contentGateAccess: (creatorId: string, walletAddress: string) =>
 			['creators', creatorId, 'gate-access', walletAddress] as const,
+		tierSubscription: (creatorId: string, walletAddress: string) =>
+			['creators', creatorId, 'tier-subscription', walletAddress] as const,
 		paymentSchedule: (creatorId: string) =>
 			['creators', creatorId, 'payment-schedule'] as const,
 		publicProfile: (address: string) =>
@@ -147,6 +162,7 @@ export const queryKeys = {
 	},
 	wallet: {
 		holdings: (address: string) => ['wallet', address, 'holdings'] as const,
+		nonce: (address: string) => ['wallet', address, 'nonce'] as const,
 		badges: (address: string) => ['wallet', address, 'badges'] as const,
 		soulboundBadges: (address: string) =>
 			['wallet', address, 'soulboundBadges'] as const,
@@ -297,6 +313,13 @@ export const queryKeys = {
 		bySourceKey: (sourceKeyId: string) =>
 			['mergeProposal', 'source', sourceKeyId] as const,
 	},
+	keyMerge: {
+		all: () => ['keyMerge'] as const,
+		config: () => ['keyMerge', 'config'] as const,
+		ownedKeys: (wallet: string) =>
+			['keyMerge', 'ownedKeys', wallet] as const,
+		byKey: (keyId: string) => ['keyMerge', 'byKey', keyId] as const,
+	},
 	staker: {
 		protocolRevenue: (wallet: string) =>
 			['staker', wallet, 'protocol-revenue'] as const,
@@ -383,6 +406,11 @@ export const queryKeys = {
 			['creatorRevenue', creatorId, 'withdrawals'] as const,
 		distributions: (creatorId: string) =>
 			['creatorRevenue', creatorId, 'distributions'] as const,
+	},
+	// Creator-side dividend declarations with holder pro-rata preview (#1657).
+	keyDividends: {
+		all: () => ['keyDividends'] as const,
+		byKey: (keyId: string) => ['keyDividends', keyId] as const,
 	},
 	// Holder-facing distribution history, running total and 12-month chart (#1259).
 	distributions: {

@@ -9,6 +9,7 @@ import { submitContractCall } from '@/hooks/useKeyBuyback';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { useGuardedMutation } from '@/hooks/useGuardedMutation';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Requests a swap preview for a set of target allocations via
@@ -33,6 +34,8 @@ export function useRebalancePreviewMutation(wallet: string | undefined) {
 
 export interface ExecuteRebalanceReceipt {
 	txHash: string;
+	hash: string;
+	explorerUrl: string;
 	allocations: RebalanceAllocationInput[];
 	swaps: RebalancePreview['swaps'];
 	executedAt: string;
@@ -59,12 +62,14 @@ export function useExecuteRebalanceMutation(wallet: string | undefined) {
 					allocations,
 				});
 
-				return {
+				return requireTransactionHash({
 					txHash: res.txHash,
+					hash: res.hash,
+					explorerUrl: res.explorerUrl,
 					allocations,
 					swaps: preview.swaps,
 					executedAt: new Date().toISOString(),
-				};
+				});
 			},
 			onSuccess: () => {
 				if (wallet) {

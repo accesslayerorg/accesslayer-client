@@ -1,6 +1,7 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { creatorKeysContractService } from './creatorKeysContract.service';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
+import type { OnChainMutationResult } from '@/utils/onChainMutation.utils';
 import { NO_CONTENT_GATE, type ContentGateConfig } from '@/types/contentGate';
 import { resolveContentGateType } from '@/utils/contentGate.utils';
 
@@ -116,7 +117,7 @@ export async function setContentGate(
 	keyId: string,
 	config: ContentGateConfig,
 	wallet?: string
-): Promise<{ success: true }> {
+): Promise<{ success: true } & OnChainMutationResult> {
 	return submitCreatorContractCall('set_gate', {
 		creatorId: keyId,
 		gateType: config.gateType,

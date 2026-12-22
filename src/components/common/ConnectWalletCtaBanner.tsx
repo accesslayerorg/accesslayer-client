@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { useCallback, useEffect, useState } from 'react';
 import { X, Wallet } from 'lucide-react';
 import { useAccount, useConnect } from 'wagmi';
@@ -7,7 +8,7 @@ const DISMISS_KEY = 'connect-wallet-banner-dismissed';
 
 function wasDismissed(): boolean {
 	try {
-		return sessionStorage.getItem(DISMISS_KEY) === 'true';
+		return safeSessionStorage.getItem(DISMISS_KEY) === 'true';
 	} catch {
 		return false;
 	}
@@ -15,7 +16,7 @@ function wasDismissed(): boolean {
 
 function markDismissed(): void {
 	try {
-		sessionStorage.setItem(DISMISS_KEY, 'true');
+		safeSessionStorage.setItem(DISMISS_KEY, 'true');
 	} catch {
 		// sessionStorage unavailable – silently ignore
 	}
@@ -38,7 +39,7 @@ const ConnectWalletCtaBanner: React.FC<ConnectWalletCtaBannerProps> = ({
 		if (isConnected) {
 			setDismissed(false);
 			try {
-				sessionStorage.removeItem(DISMISS_KEY);
+				safeSessionStorage.removeItem(DISMISS_KEY);
 			} catch {
 				// ignore
 			}

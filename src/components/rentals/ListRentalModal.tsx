@@ -79,7 +79,7 @@ export default function ListRentalModal({
 		setValues(EMPTY_VALUES);
 		setErrors({});
 		// Reset only when the modal opens.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Reset state only when the modal opens.
 	}, [open]);
 
 	const selectedKey = keys.find(key => key.keyId === keyId) ?? null;

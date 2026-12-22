@@ -565,3 +565,14 @@ a.accent-link:hover,
 .link-accent:hover {
 	color: var(--accent-hover, var(--accent));
 }
+
+/* Live price ticker (#1483). Pausing is driven by animation-play-state. */
+.price-ticker-track {
+	animation: marquee 60s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root:not(.motion-normal) .price-ticker-track {
+		animation: none;
+	}
+}

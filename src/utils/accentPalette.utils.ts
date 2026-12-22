@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 /**
  * Accent color customization and contrast-safe palette generation (#1488).
  *
@@ -461,7 +462,7 @@ export function applyAccentToDocument(
 export function readStoredAccent(): string {
 	if (typeof window === 'undefined') return DEFAULT_ACCENT;
 	try {
-		const stored = window.localStorage.getItem(ACCENT_STORAGE_KEY);
+		const stored = safeLocalStorage.getItem(ACCENT_STORAGE_KEY);
 		if (stored && normalizeHex(stored)) {
 			return normalizeHex(stored)!;
 		}
@@ -479,7 +480,7 @@ export function persistAccent(hex: string): void {
 	try {
 		const normalized = normalizeHex(hex);
 		if (normalized) {
-			window.localStorage.setItem(ACCENT_STORAGE_KEY, normalized);
+			safeLocalStorage.setItem(ACCENT_STORAGE_KEY, normalized);
 		}
 	} catch {
 		// Persistence is best-effort
@@ -492,7 +493,7 @@ export function persistAccent(hex: string): void {
 export function readStoredCreatorAccent(creatorId: string): string | null {
 	if (typeof window === 'undefined' || !creatorId) return null;
 	try {
-		const stored = window.localStorage.getItem(CREATOR_ACCENT_PREFIX + creatorId);
+		const stored = safeLocalStorage.getItem(CREATOR_ACCENT_PREFIX + creatorId);
 		if (stored && normalizeHex(stored)) {
 			return normalizeHex(stored);
 		}
@@ -511,11 +512,11 @@ export function persistCreatorAccent(creatorId: string, hex: string | null): voi
 		if (hex) {
 			const normalized = normalizeHex(hex);
 			if (normalized) {
-				window.localStorage.setItem(CREATOR_ACCENT_PREFIX + creatorId, normalized);
+				safeLocalStorage.setItem(CREATOR_ACCENT_PREFIX + creatorId, normalized);
 				return;
 			}
 		}
-		window.localStorage.removeItem(CREATOR_ACCENT_PREFIX + creatorId);
+		safeLocalStorage.removeItem(CREATOR_ACCENT_PREFIX + creatorId);
 	} catch {
 		// Persistence is best-effort
 	}

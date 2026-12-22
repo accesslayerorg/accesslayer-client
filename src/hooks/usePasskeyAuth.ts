@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
 	createPasskey,
@@ -34,7 +35,7 @@ let cachedRaw: string | null | undefined;
 let cachedSession: EmbeddedSession | null = null;
 function snapshot(): EmbeddedSession | null {
 	// useSyncExternalStore needs a stable value between changes.
-	const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(EMBEDDED_SESSION_KEY);
+	const raw = typeof window === 'undefined' ? null : safeLocalStorage.getItem(EMBEDDED_SESSION_KEY);
 	if (raw !== cachedRaw) {
 		cachedRaw = raw;
 		cachedSession = readEmbeddedSession();

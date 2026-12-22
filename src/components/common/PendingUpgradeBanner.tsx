@@ -1,13 +1,14 @@
+import { safeLocalStorage, STORAGE_KEYS } from '@/lib/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useContractVersion } from '@/hooks/useContractVersion';
 
-const DISMISSED_KEY = 'protocol-upgrade-dismissed';
+const DISMISSED_KEY = STORAGE_KEYS.protocolUpgradeDismissed;
 const WARNING_THRESHOLD_MS = 60 * 60 * 1000; // 1 hour
 
 function readDismissedVersion(): string | null {
 	if (typeof window === 'undefined') return null;
 	try {
-		return window.localStorage.getItem(DISMISSED_KEY);
+		return safeLocalStorage.getItem(DISMISSED_KEY);
 	} catch {
 		return null;
 	}
@@ -58,7 +59,7 @@ export default function PendingUpgradeBanner() {
 
 	const handleDismiss = () => {
 		try {
-			window.localStorage.setItem(DISMISSED_KEY, pendingUpgrade.version);
+			safeLocalStorage.setItem(DISMISSED_KEY, pendingUpgrade.version);
 		} catch {
 			// localStorage may be unavailable (private mode); still hide for session.
 		}

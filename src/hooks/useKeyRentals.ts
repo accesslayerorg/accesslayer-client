@@ -13,6 +13,7 @@ import type { ListRentalInput, RentKeyInput } from '@/types/keyRental';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { useGuardedMutation } from '@/hooks/useGuardedMutation';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Whether rentals are live: a rental contract is configured (#1360). While
@@ -79,9 +80,17 @@ export function useListRentalMutation(wallet: string, signer: Signer | null) {
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['contract', 'list_rental', wallet],
-			mutationFn: (input: ListRentalInput) =>
-				keyRentalContractService.listRental(input, wallet, signer),
-			onSuccess: () => showToast.success('Keys listed for rent'),
+			mutationFn: async (input: ListRentalInput) =>
+				requireTransactionHash(
+					await keyRentalContractService.listRental(input, wallet, signer)
+				),
+			onSuccess: result =>
+				showToast.transactionSuccess(
+					'Keys listed for rent',
+					undefined,
+					result.hash,
+					result.explorerUrl
+				),
 			onError: error => showToast.error(getSignatureErrorMessage(error)),
 			onSettled: invalidate,
 		})
@@ -94,9 +103,17 @@ export function useRentKeyMutation(wallet: string, signer: Signer | null) {
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['contract', 'rent', wallet],
-			mutationFn: (input: RentKeyInput) =>
-				keyRentalContractService.rent(input, wallet, signer),
-			onSuccess: () => showToast.success('Rental started'),
+			mutationFn: async (input: RentKeyInput) =>
+				requireTransactionHash(
+					await keyRentalContractService.rent(input, wallet, signer)
+				),
+			onSuccess: result =>
+				showToast.transactionSuccess(
+					'Rental started',
+					undefined,
+					result.hash,
+					result.explorerUrl
+				),
 			onError: error => showToast.error(getSignatureErrorMessage(error)),
 			onSettled: invalidate,
 		})
@@ -109,10 +126,17 @@ export function useEndRentalMutation(wallet: string, signer: Signer | null) {
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['contract', 'end_rental', wallet],
-			mutationFn: (listingId: string) =>
-				keyRentalContractService.endRental(listingId, wallet, signer),
-			onSuccess: () =>
-				showToast.success('Rental ended: keys and collateral returned'),
+			mutationFn: async (listingId: string) =>
+				requireTransactionHash(
+					await keyRentalContractService.endRental(listingId, wallet, signer)
+				),
+			onSuccess: result =>
+				showToast.transactionSuccess(
+					'Rental ended',
+					'Keys and collateral returned',
+					result.hash,
+					result.explorerUrl
+				),
 			onError: error => showToast.error(getSignatureErrorMessage(error)),
 			onSettled: invalidate,
 		})
@@ -128,9 +152,21 @@ export function useClaimCollateralMutation(
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['contract', 'claim_collateral', wallet],
-			mutationFn: (listingId: string) =>
-				keyRentalContractService.claimCollateral(listingId, wallet, signer),
-			onSuccess: () => showToast.success('Collateral claimed'),
+			mutationFn: async (listingId: string) =>
+				requireTransactionHash(
+					await keyRentalContractService.claimCollateral(
+						listingId,
+						wallet,
+						signer
+					)
+				),
+			onSuccess: result =>
+				showToast.transactionSuccess(
+					'Collateral claimed',
+					undefined,
+					result.hash,
+					result.explorerUrl
+				),
 			onError: error => showToast.error(getSignatureErrorMessage(error)),
 			onSettled: invalidate,
 		})

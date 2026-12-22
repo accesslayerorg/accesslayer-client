@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { CreatorKeysContractService } from '@/services/creatorKeysContract.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import type { PermitTransferRequest } from '@/types/permit';
 
 vi.mock('@/utils/env.utils', () => ({
@@ -79,7 +80,11 @@ describe('CreatorKeysContractService (#1033)', () => {
 			recipients: [{ address: recipientAddress, quantity: 2 }],
 		});
 
-		expect(result).toEqual({ success: true, hash: 'tx-hash-123' });
+		expect(result).toEqual({
+			success: true,
+			hash: 'tx-hash-123',
+			explorerUrl: buildStellarExpertTxUrl('tx-hash-123'),
+		});
 		expect(mockBatchTransfer).toHaveBeenCalled();
 	});
 

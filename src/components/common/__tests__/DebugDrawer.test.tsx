@@ -6,6 +6,7 @@ import DebugDrawer from '../DebugDrawer';
 import { useDebugDrawerStore } from '@/hooks/useDebugDrawerStore';
 import { recentErrorsBuffer } from '@/utils/recentErrors.utils';
 import * as clipboardUtils from '@/utils/clipboard.utils';
+import { buildInfo } from '@/utils/buildInfo.utils';
 
 vi.mock('wagmi', () => ({
 	useAccount: () => ({
@@ -62,7 +63,12 @@ describe('DebugDrawer (#1447)', () => {
 		renderDrawer();
 
 		expect(screen.getByTestId('debug-drawer')).toBeInTheDocument();
-		expect(screen.getByTestId('debug-version')).toBeInTheDocument();
+		expect(screen.getByTestId('debug-version')).toHaveTextContent(
+			buildInfo.label
+		);
+		expect(screen.getByTestId('debug-commit')).toHaveTextContent(
+			buildInfo.commit
+		);
 		expect(screen.getByTestId('debug-network-passphrase')).toBeInTheDocument();
 		expect(screen.getByTestId('debug-wallet-adapter')).toBeInTheDocument();
 
@@ -128,7 +134,8 @@ describe('DebugDrawer (#1447)', () => {
 
 		expect(copiedText).toBeTruthy();
 		const parsed = JSON.parse(copiedText);
-		expect(parsed.build).toBeDefined();
+		expect(parsed.build.version).toBe(buildInfo.version);
+		expect(parsed.build.commit).toBe(buildInfo.commit);
 		expect(parsed.network).toBeDefined();
 		expect(parsed.wallet).toBeDefined();
 	});

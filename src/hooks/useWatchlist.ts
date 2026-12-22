@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Course } from '@/services/course.service';
@@ -138,7 +139,7 @@ export const useWatchlist = create<WatchlistState>()(
 		}),
 		{
 			name: WATCHLIST_STORAGE_KEY,
-			storage: createJSONStorage(() => localStorage),
+			storage: createJSONStorage(() => safeLocalStorage),
 			partialize: state => ({ bookmarksByWallet: state.bookmarksByWallet }),
 		}
 	)

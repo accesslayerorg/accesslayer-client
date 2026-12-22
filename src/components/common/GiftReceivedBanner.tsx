@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useEffect, useState } from 'react';
 import { Gift, X } from 'lucide-react';
 import { useAccount } from 'wagmi';
@@ -14,7 +15,7 @@ const lastSeenKey = (address: string) => `accesslayer.gifts.lastSeen.${address}`
 
 function readLastSeen(address: string): number {
 	try {
-		return Number(window.localStorage.getItem(lastSeenKey(address))) || 0;
+		return Number(safeLocalStorage.getItem(lastSeenKey(address))) || 0;
 	} catch {
 		return 0;
 	}
@@ -22,7 +23,7 @@ function readLastSeen(address: string): number {
 
 function writeLastSeen(address: string, value: number) {
 	try {
-		window.localStorage.setItem(lastSeenKey(address), String(value));
+		safeLocalStorage.setItem(lastSeenKey(address), String(value));
 	} catch {
 		// Storage may be unavailable (private mode); the banner then shows all gifts.
 	}
