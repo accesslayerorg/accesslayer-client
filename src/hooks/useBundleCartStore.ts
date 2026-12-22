@@ -13,6 +13,7 @@
  *    to `useBundleBuyMutation`.
  */
 
+import { safeSessionStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { BUNDLE_BUY, BUY_QUANTITY_BOUNDS } from '@/constants/fees';
@@ -103,7 +104,7 @@ export const useBundleCartStore = create<BundleCartState>()(
 		}),
 		{
 			name: BUNDLE_CART_STORAGE_KEY,
-			storage: createJSONStorage(() => sessionStorage),
+			storage: createJSONStorage(() => safeSessionStorage),
 			partialize: state => ({ items: state.items }),
 		}
 	)

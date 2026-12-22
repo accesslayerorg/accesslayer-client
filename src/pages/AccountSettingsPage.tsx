@@ -1,4 +1,4 @@
-import { BellRing, Settings, ShieldCheck } from 'lucide-react';
+import { Bell, BellRing, Settings, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import { useSessions } from '@/hooks/useSessions';
@@ -7,6 +7,7 @@ import SessionSecuritySection from '@/components/settings/SessionSecuritySection
 import MyTicketsSection from '@/components/settings/MyTicketsSection';
 import AddressBookPanel from '@/components/settings/AddressBookPanel';
 import MotionSettingsSection from '@/components/settings/MotionSettingsSection';
+import TickerSettingsSection from '@/components/settings/TickerSettingsSection';
 import EmbeddedWalletSection from '@/components/settings/EmbeddedWalletSection';
 import DisplaySettingsSection from '@/components/settings/DisplaySettingsSection';
 import TimezoneSetting from '@/components/settings/TimezoneSetting';
@@ -57,6 +58,21 @@ export default function AccountSettingsPage() {
 			</Link>
 
 			<Link
+				to="/settings/alerts"
+				className="mb-6 flex items-center gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-accent/40"
+			>
+				<Bell className="size-5 text-foreground" aria-hidden="true" />
+				<span>
+					<span className="block text-sm font-medium text-foreground">
+						Price alerts
+					</span>
+					<span className="mt-0.5 block text-xs text-muted-foreground">
+						Edit thresholds, pause or delete key price alerts
+					</span>
+				</span>
+			</Link>
+
+			<Link
 				to="/settings/recovery"
 				className="mb-6 flex items-center gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-accent/40"
 			>
@@ -91,6 +107,8 @@ export default function AccountSettingsPage() {
 			<AddressBookPanel className="mb-6" />
 
 			<MotionSettingsSection className="mb-6" />
+
+			<TickerSettingsSection className="mb-6" />
 
 			<TimezoneSetting className="mb-6" />
 

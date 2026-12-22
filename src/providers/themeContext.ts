@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { createContext, useContext } from 'react';
 import type { AccentPalette } from '@/utils/accentPalette.utils';
 
@@ -41,7 +42,7 @@ export function getSystemTheme(): ResolvedTheme {
 export function readStoredTheme(): Theme {
 	if (typeof window === 'undefined') return 'system';
 	try {
-		const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+		const stored = safeLocalStorage.getItem(THEME_STORAGE_KEY);
 		if (isTheme(stored)) return stored;
 	} catch {
 		// localStorage can be unavailable (private mode, blocked cookies); fall
@@ -52,7 +53,7 @@ export function readStoredTheme(): Theme {
 
 export function persistTheme(theme: Theme): void {
 	try {
-		window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+		safeLocalStorage.setItem(THEME_STORAGE_KEY, theme);
 	} catch {
 		// Persistence is best-effort; the in-memory choice still applies.
 	}

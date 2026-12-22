@@ -16,7 +16,7 @@ export default function AdminTwoFactorSetupPage() {
 	useEffect(() => {
 		setup.mutate(undefined);
 		// Setup only once when the page mounts.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Run the setup mutation once when the page mounts.
 	}, []);
 
 	const submit = (event: React.FormEvent) => {

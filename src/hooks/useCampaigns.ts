@@ -6,6 +6,7 @@ import { campaignsService } from '@/services/campaigns.service';
 import type { Campaign } from '@/utils/campaign.utils';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import showToast from '@/utils/toast.util';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 // Campaign progress only moves on trades, so a minute keeps it fresh without
 // competing with the discovery page's own 60s refresh.
@@ -38,16 +39,18 @@ export function useClaimCampaignRewardMutation(
 
 	return useMutation({
 		mutationKey: ['contract', 'claim_campaign_reward', wallet],
-		mutationFn: (campaignId: string) =>
-			campaignContractService.claimCampaignReward({
-				campaignId,
-				wallet,
-				signer,
-			}),
+		mutationFn: async (campaignId: string) =>
+			requireTransactionHash(
+				await campaignContractService.claimCampaignReward({
+					campaignId,
+					wallet,
+					signer,
+				})
+			),
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: (_result, campaignId) => {
+		onSuccess: (result, campaignId) => {
 			// Show the Claimed badge straight away; the refetch below confirms it.
 			queryClient.setQueryData<Campaign[]>(
 				queryKeys.campaigns.list(wallet),
@@ -56,7 +59,12 @@ export function useClaimCampaignRewardMutation(
 						campaign.id === campaignId ? { ...campaign, claimed: true } : campaign
 					)
 			);
-			showToast.success('Campaign reward claimed');
+			showToast.transactionSuccess(
+				'Campaign reward claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onSettled: () => {
 			void queryClient.invalidateQueries({

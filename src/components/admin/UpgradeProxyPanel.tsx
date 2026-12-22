@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/ui/skeleton';
 import { TruncatedText } from '@/components/ui/truncated-text';
 import { useUpgradeProxy } from '@/hooks/useUpgradeProxy';
+import { isEndpointUnavailable } from '@/utils/endpointAvailability.utils';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import { cn } from '@/lib/utils';
 import { shortenAddress } from '@/lib/web3/format';
@@ -29,6 +30,9 @@ const PANEL_CLASS =
 const COUNTDOWN_TICK_MS = 1_000;
 
 const EPOCH_SECONDS_CEILING = 1e11;
+
+const BACKEND_TRACKING_ISSUE_URL =
+	'https://github.com/accesslayerorg/accesslayer-server/issues/985';
 
 function uniqueSignatureCount(upgrade: PendingUpgrade): number {
 	return new Set(
@@ -243,6 +247,37 @@ export default function UpgradeProxyPanel({ isAdmin }: UpgradeProxyPanelProps) {
 
 	if (!enabled || !address) return null;
 
+	if (isEndpointUnavailable(status.error)) {
+		return (
+			<section className={PANEL_CLASS} data-testid="upgrade-proxy-panel">
+				<h2 className="font-grotesque text-2xl font-black tracking-tight">
+					Upgrade proxy
+				</h2>
+				<div
+					className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5 text-sm text-amber-100"
+					role="status"
+					data-testid="upgrade-proxy-unavailable"
+				>
+					<p className="font-bold">
+						Upgrade proxy management is unavailable
+					</p>
+					<p className="mt-2 text-white/60">
+						The server does not provide the upgrade proxy endpoints yet, so
+						there is no data to show and no action to take.
+					</p>
+					<a
+						href={BACKEND_TRACKING_ISSUE_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="mt-3 inline-block underline"
+					>
+						Backend tracking issue
+					</a>
+				</div>
+			</section>
+		);
+	}
+
 	const isFrozen = status.data?.isFrozen ?? false;
 
 	const handleExecute = async (upgrade: PendingUpgrade) => {
@@ -423,7 +458,9 @@ export default function UpgradeProxyPanel({ isAdmin }: UpgradeProxyPanelProps) {
 						className="rounded-2xl border border-rose-300/20 bg-rose-300/5 p-5 text-sm text-rose-100"
 						role="alert"
 					>
-						Pending upgrade could not be loaded. Retry from the dashboard refresh.
+						{isEndpointUnavailable(pendingUpgrade.error)
+							? 'Pending upgrades are not available from the server yet.'
+							: 'Pending upgrade could not be loaded. Retry from the dashboard refresh.'}
 					</div>
 				)}
 
@@ -473,7 +510,9 @@ export default function UpgradeProxyPanel({ isAdmin }: UpgradeProxyPanelProps) {
 						role="alert"
 					>
 						<p className="font-jakarta text-sm text-white/60">
-							History could not be loaded. Try again.
+							{isEndpointUnavailable(history.error)
+								? 'Upgrade history is not available from the server yet.'
+								: 'History could not be loaded. Try again.'}
 						</p>
 						<Button
 							type="button"

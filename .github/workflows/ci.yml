@@ -6,16 +6,27 @@ on:
          - main
    pull_request:
 
+# Least privilege (#1608): CI only reads the repository. `pull_request` runs
+# from forks get a read-only token and no secrets.
+permissions:
+   contents: read
+
+concurrency:
+   group: ci-${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+
 jobs:
    verify:
       runs-on: ubuntu-latest
+      permissions:
+         contents: read
 
       steps:
          - name: Checkout
-           uses: actions/checkout@v4
+           uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
          - name: Setup Node.js
-           uses: actions/setup-node@v4
+           uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
            with:
               node-version-file: .nvmrc
 
@@ -24,11 +35,18 @@ jobs:
               corepack enable
               corepack prepare pnpm@10.6.5 --activate
 
+         # --frozen-lockfile fails when package.json and pnpm-lock.yaml drift (#1609).
          - name: Install dependencies
            run: pnpm install --frozen-lockfile
 
          - name: Enforce pnpm lockfile only
            run: sh ./scripts/check-no-package-lock.sh
+
+         - name: Check workflow actions are pinned to commit SHAs
+           run: node scripts/check-pinned-actions.mjs
+
+         - name: Audit dependencies (fail on high/critical)
+           run: node scripts/check-audit.mjs
 
          - name: Test
            run: |
@@ -43,8 +61,64 @@ jobs:
                 src/hooks/__tests__/useAutoInvest.test.tsx \
                 src/test/__tests__/renderWithProviders.test.tsx
 
-         - name: Lint
+         - name: Lint (includes the safe-storage rule)
            run: pnpm lint
+
+         - name: Block mock data in production code
+           run: pnpm check:mock-data
+
+         - name: Test contract services
+           run: pnpm vitest run src/services/__tests__/*Contract.service.test.ts
 
          - name: Build
            run: pnpm build
+
+         - name: Test
+           run: pnpm test
+   e2e:
+      name: Playwright smoke tests
+      runs-on: ubuntu-latest
+      timeout-minutes: 15
+
+      steps:
+         - name: Checkout
+           uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+         - name: Setup Node.js
+           uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+           with:
+              node-version-file: .nvmrc
+
+         - name: Setup pnpm
+           run: |
+              corepack enable
+              corepack prepare pnpm@10.6.5 --activate
+
+         - name: Install dependencies
+           run: pnpm install --frozen-lockfile
+
+         - name: Install Playwright browser
+           run: pnpm test:e2e:install
+
+         - name: Build
+           run: pnpm build
+           env:
+              # Simulated trades only; no real network or wallet (#1529).
+              VITE_DEMO_MODE: 'true'
+              VITE_STELLAR_NETWORK: testnet
+
+         - name: Run smoke tests
+           run: pnpm test:e2e
+           timeout-minutes: 10
+           env:
+              CI: 'true'
+
+         - name: Upload traces on failure
+           if: failure()
+           uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+           with:
+              name: playwright-traces
+              path: |
+                 test-results/
+                 playwright-report/
+              retention-days: 7
