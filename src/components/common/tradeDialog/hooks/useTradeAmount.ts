@@ -97,15 +97,13 @@ export function useTradeAmount({
 		if (side === 'sell') {
 			setAmountText(String(Math.max(0, availableHoldings)));
 		} else {
-			setAmountText(
-				String(
-					maxBuyQuantity != null
-						? maxBuyQuantity
-						: BUY_QUANTITY_BOUNDS.MAX_QTY
-				)
+			const buyMax = Math.min(
+				maxBuyable ?? BUY_QUANTITY_BOUNDS.MAX_QTY,
+				maxBuyQuantity ?? BUY_QUANTITY_BOUNDS.MAX_QTY
 			);
+			setAmountText(String(Math.max(0, buyMax)));
 		}
-	}, [side, availableHoldings, maxBuyQuantity]);
+	}, [side, availableHoldings, maxBuyable, maxBuyQuantity]);
 
 	return {
 		amountText,

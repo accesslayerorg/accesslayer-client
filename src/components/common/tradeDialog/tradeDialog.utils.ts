@@ -75,6 +75,8 @@ export interface ConfirmLabelInput {
 	side: TradeSide;
 	isCircuitBreakerBreached: boolean;
 	atCap: boolean;
+	capExceeded?: boolean;
+	hasExplicitHoldingCap?: boolean;
 	frozen: boolean;
 	isPaused: boolean;
 	isFloorActive: boolean;
@@ -84,6 +86,8 @@ export function getConfirmLabel({
 	side,
 	isCircuitBreakerBreached,
 	atCap,
+	capExceeded = false,
+	hasExplicitHoldingCap = false,
 	frozen,
 	isPaused,
 	isFloorActive,
@@ -92,12 +96,16 @@ export function getConfirmLabel({
 		return isCircuitBreakerBreached
 			? 'Circuit Breaker Tripped'
 			: atCap
-				? 'Cap reached'
-				: frozen
-					? 'Key frozen'
-					: isPaused
-						? 'Contract paused'
-						: 'Confirm buy';
+				? hasExplicitHoldingCap
+					? 'Holding Cap Reached'
+					: 'Cap reached'
+				: capExceeded
+					? 'Holding Cap Exceeded'
+					: frozen
+						? 'Key frozen'
+						: isPaused
+							? 'Contract paused'
+							: 'Confirm buy';
 	}
 	return frozen
 		? 'Key frozen'

@@ -2,6 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import CreatorCard from '@/components/common/CreatorCard';
+vi.mock('@/components/common/PrefetchLink', () => ({
+	default: ({ children, to, ...props }: any) => <a href={typeof to === 'string' ? to : '#'} {...props}>{children}</a>,
+}));
+
 import type { Course } from '@/services/course.service';
 
 vi.mock('wagmi', () => ({

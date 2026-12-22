@@ -518,6 +518,9 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 		} catch (error) {
 			const decoded = decodeContractError(error);
 			setTxErrorDecoded(decoded);
+			showToast.error(
+				error instanceof Error ? error.message : 'Trade failed'
+			);
 			onError?.(error);
 		} finally {
 			setInternalSubmitting(false);

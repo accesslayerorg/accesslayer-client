@@ -44,6 +44,7 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		currentLedger,
 		launchPenaltyBps,
 		maxBuyQuantity = null,
+		holdingCap = null,
 		availableSupply = null,
 		keyConfig,
 		initialAmount,
@@ -74,9 +75,14 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		Boolean(activeAddress) &&
 		(tradeNonce.isLoading || tradeNonce.isRefreshing);
 
+	const hasExplicitHoldingCap =
+		holdingCap != null && Number.isFinite(holdingCap) && holdingCap > 0;
+
 	const guards = useTradeGuards({
 		side,
 		creatorId,
+		availableHoldings,
+		holdingCap,
 		tradingPaused,
 		keyFreeze,
 		priceFloorActive,
@@ -187,7 +193,13 @@ export function useTradeDialogController(props: TradeDialogProps) {
 			// Store actions catch their own failures and expose status/error.
 			void guards.checkAllowance(activeAddress);
 		}
-		if (open && side === 'buy' && creatorId && activeAddress) {
+		if (
+			open &&
+			side === 'buy' &&
+			creatorId &&
+			activeAddress &&
+			!hasExplicitHoldingCap
+		) {
 			void guards.fetchCap(creatorId, activeAddress);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- Refresh allowance and cap when the relevant dialog inputs change.
@@ -202,6 +214,13 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		'contract-pause-status',
 		...(side === 'buy' ? ['holding-caps'] : []),
 	];
+
+	const capExceeded =
+		side === 'buy' &&
+		!guards.atCap &&
+		guards.maxBuyable !== null &&
+		Number.isFinite(parsedAmount) &&
+		parsedAmount > guards.maxBuyable;
 
 	const confirmDisabled =
 		simulatedTrade.isBlocked ||
@@ -257,6 +276,7 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		simulatedTrade,
 		demoFeatures,
 		confirmDisabled,
+		hasExplicitHoldingCap,
 		submission,
 		isBusy: isSubmitting || guards.isApproving,
 		title: getTradeTitle(side),
@@ -265,6 +285,8 @@ export function useTradeDialogController(props: TradeDialogProps) {
 			side,
 			isCircuitBreakerBreached: quote.isCircuitBreakerBreached,
 			atCap: guards.atCap,
+			capExceeded,
+			hasExplicitHoldingCap,
 			frozen: guards.frozen,
 			isPaused: guards.isPaused,
 			isFloorActive: guards.isFloorActive,
