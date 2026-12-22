@@ -73,6 +73,8 @@ jobs:
          - name: Build
            run: pnpm build
 
+         - name: Test
+           run: pnpm test
    e2e:
       name: Playwright smoke tests
       runs-on: ubuntu-latest

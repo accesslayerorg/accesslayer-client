@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
-import { courseService } from '@/services/course.service';
+import { courseService, type KeyHoldersPage } from '@/services/course.service';
 import {
 	cancelScheduledBroadcast,
 	countAudience,
@@ -24,7 +24,7 @@ export async function fetchAllHolders(keyId: string): Promise<AudienceHolder[]> 
 	const out: AudienceHolder[] = [];
 	let cursor: string | null = null;
 	for (let page = 0; page < MAX_HOLDER_PAGES; page++) {
-		const res = await courseService.getHoldersPage(keyId, cursor);
+		const res: KeyHoldersPage = await courseService.getHoldersPage(keyId, cursor);
 		for (const h of res.holders) out.push({ walletAddress: h.walletAddress, keyCount: h.keyCount });
 		if (!res.nextCursor) break;
 		cursor = res.nextCursor;
