@@ -157,12 +157,14 @@ import {
 	useTradeCooldownStatus,
 	invalidateTradeCooldownStatus,
 	resolveActiveTradeCooldown,
+	useTradeCooldownRemaining,
 } from '@/hooks/useTradeCooldownStatus';
 import {
-	isActiveCooldown,
+	formatTradeCooldownTooltip,
 	type ActiveTradeCooldown,
 } from '@/utils/tradeCooldown.utils';
 import TradeCooldownButton from '@/components/common/TradeCooldownButton';
+import TradeCooldownBanner from '@/components/common/TradeCooldownBanner';
 import {
 	useKeyLockup,
 	useRemainingUnlockSeconds,
@@ -548,12 +550,23 @@ function CreatorDetailPageContent() {
 		userAddress
 	);
 
-	const tradeCooldown: ActiveTradeCooldown | null = resolveActiveTradeCooldown(
-		tradeCooldownStatus,
-		nextBuyAllowedAt
+	// Memoised so the per-second re-render below does not hand
+	// TradeCooldownButton a new object (and restart its timer) every tick.
+	const tradeCooldown: ActiveTradeCooldown | null = useMemo(
+		() => resolveActiveTradeCooldown(tradeCooldownStatus, nextBuyAllowedAt),
+		[tradeCooldownStatus, nextBuyAllowedAt]
 	);
 
-	const isTradeCooldownActive = isActiveCooldown(tradeCooldown);
+	// Ticks every second so the banner, Buy and Sell all re-enable the moment
+	// the cooldown elapses, without a reload (#1653).
+	const tradeCooldownRemainingSeconds =
+		useTradeCooldownRemaining(tradeCooldown);
+	const isTradeCooldownActive =
+		tradeCooldown !== null && tradeCooldownRemainingSeconds > 0;
+	const tradeCooldownReason = formatTradeCooldownTooltip(
+		tradeCooldownRemainingSeconds,
+		tradeCooldown?.cooldownDurationSeconds
+	);
 
 	const handleConfirmTrade = async (
 		amount: number,
@@ -658,6 +671,12 @@ function CreatorDetailPageContent() {
 			}
 			setTradeSubmitting(false);
 		}
+	};
+
+	const transferRestrictions = {
+		allowlist_enabled: creator?.allowlist_enabled ?? false,
+		allowlist_size: creator?.allowlist_size ?? creator?.whitelist?.length ?? 0,
+		transfer_lock_seconds: creator?.transfer_lock_seconds ?? 0,
 	};
 
 	const creatorHandle =
@@ -1002,6 +1021,7 @@ function CreatorDetailPageContent() {
 							avatarUrl={displayAvatar}
 							bio={displayDescription}
 							priceStroops={resolveCreatorKeyPriceStroops(creator)}
+							transferRestrictions={transferRestrictions}
 							showBackButton={hasMounted}
 							isOnChainLoading={isOnChainLoading}
 							onBack={() => {
@@ -1213,264 +1233,284 @@ function CreatorDetailPageContent() {
 						onReset={input => circuitBreaker.reset.mutateAsync(input)}
 					/>
 				) : (
-					<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-						<Tabs defaultValue="buy" className="w-full">
-							<TabsList className="grid w-full grid-cols-2 bg-white/5 mb-4">
-								<TabsTrigger value="buy" data-testid="invest-tab-buy">
-									Buy
-								</TabsTrigger>
-								<TabsTrigger
-									value="subscribe"
-									data-testid="invest-tab-subscribe"
-								>
-									Subscribe
-								</TabsTrigger>
-							</TabsList>
+				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+					<Tabs defaultValue="buy" className="w-full">
+						<TabsList className="grid w-full grid-cols-2 bg-white/5 mb-4">
+							<TabsTrigger value="buy" data-testid="invest-tab-buy">
+								Buy
+							</TabsTrigger>
+							<TabsTrigger
+								value="subscribe"
+								data-testid="invest-tab-subscribe"
+							>
+								Subscribe
+							</TabsTrigger>
+						</TabsList>
 
-							<TabsContent value="buy" className="space-y-4">
-								<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-									<div className="min-w-0">
-										<div className="flex items-center gap-2">
-											<p className="text-xs font-semibold uppercase tracking-wider text-white/55">
-												Key Purchase
-											</p>
-
-											{isLockedOut && <WhitelistStatusBadge />}
-										</div>
-
-										<p className="mt-0.5 text-sm text-white/80">
-											{autoFrozen
-												? 'Trading is disabled while community flags on this key are reviewed.'
-												: isKeyDeprecated(creator)
-													? 'Key is deprecated. New buys are disabled.'
-													: keyFreeze
-														? keyFreeze.reason
-														: buyDisabledReason
-															? buyDisabledReason
-															: 'Purchase keys for this creator.'}
+						<TabsContent value="buy" className="space-y-4">
+							<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+								<div className="min-w-0">
+									<div className="flex items-center gap-2">
+										<p className="text-xs font-semibold uppercase tracking-wider text-white/55">
+											Key Purchase
 										</p>
 
-										<SpreadIndicator
-											className="mt-2"
-											buyPriceStroops={keyConfig?.buyPriceStroops}
-											sellPriceStroops={keyConfig?.sellPriceStroops}
-											spreadStroops={keyConfig?.spreadStroops}
-											spreadBps={keyConfig?.spreadBps}
-											isLoading={isKeyConfigLoading}
-										/>
-
-										<OraclePriceIndicator
-											className="mt-2"
-											comparison={oracleComparison}
-											freshness={oracleFreshness}
-											source={oracleSource}
-											isLoading={isOracleLoading}
-										/>
-
-										{creator.earlyAccessEnabled && (
-											<span
-												data-testid="early-access-badge"
-												className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200"
-											>
-												Early access
-											</span>
-										)}
-
-										<EarlyInvestorBonusChip
-											incentive={earlyIncentive}
-											isLoading={isEarlyIncentiveLoading}
-											className="mt-2"
-										/>
-
-										<KeyFeeTierIndicator
-											feeTier={keyFeeTier}
-											isLoading={isKeyFeeTierLoading}
-											className="mt-3"
-										/>
-
-										{creator.publicLaunchDate &&
-											hasValidPublicLaunchDate && (
-												<p className="mt-2 text-sm text-white/70">
-													{isPublicLaunchPending
-														? 'Public launch: '
-														: 'Public trading is open. '}
-
-													{isPublicLaunchPending && (
-														<time
-															dateTime={creator.publicLaunchDate}
-														>
-															{new Date(
-																creator.publicLaunchDate
-															).toLocaleString()}
-														</time>
-													)}
-												</p>
-											)}
+										{isLockedOut && <WhitelistStatusBadge />}
 									</div>
 
-									<div className="flex flex-wrap items-center gap-2">
-										<AddToBatchButton
-											keyId={creator.id}
-											keyName={displayName}
-											priceStroops={
-												resolveCreatorKeyPriceStroops(creator) ?? 0
-											}
-											currentSupply={
-												creator.creatorShareSupply ?? null
-											}
-											thumbnail={displayAvatar ?? undefined}
-											disabled={Boolean(keyFreeze)}
-											disabledReason={keyFreeze?.reason}
-											className="min-h-11 w-full sm:h-10 sm:min-h-0 sm:w-auto"
-										/>
+									<p className="mt-0.5 text-sm text-white/80">
+										{autoFrozen
+											? 'Trading is disabled while community flags on this key are reviewed.'
+											: isKeyDeprecated(creator)
+												? 'Key is deprecated. New buys are disabled.'
+												: keyFreeze
+													? keyFreeze.reason
+													: buyDisabledReason
+														? buyDisabledReason
+														: 'Purchase keys for this creator.'}
+									</p>
 
-										<AddToBundleButton
-											keyId={creator.id}
-											keyName={displayName}
-											priceStroops={
-												resolveCreatorKeyPriceStroops(creator) ?? 0
-											}
-											currentSupply={
-												creator.creatorShareSupply ?? null
-											}
-											thumbnail={displayAvatar ?? undefined}
-											disabled={Boolean(keyFreeze)}
-											disabledReason={keyFreeze?.reason}
-											className="min-h-11 w-full sm:h-10 sm:min-h-0 sm:w-auto"
-										/>
+									<SpreadIndicator
+										className="mt-2"
+										buyPriceStroops={keyConfig?.buyPriceStroops}
+										sellPriceStroops={keyConfig?.sellPriceStroops}
+										spreadStroops={keyConfig?.spreadStroops}
+										spreadBps={keyConfig?.spreadBps}
+										isLoading={isKeyConfigLoading}
+									/>
 
-										<PriceAlertButton
-											userId={userAddress}
-											keyId={creator.id}
-											keyName={
-												creator.title ||
-												creator.name ||
-												'Creator Key'
-											}
-											currentPrice={
-												resolveCreatorKeyPriceStroops(creator) ?? 0
-											}
-										/>
+									<OraclePriceIndicator
+										className="mt-2"
+										comparison={oracleComparison}
+										freshness={oracleFreshness}
+										source={oracleSource}
+										isLoading={isOracleLoading}
+									/>
 
-										<Link
-											to={`/keys/${creator.id}/lp`}
-											data-testid="creator-lp-positions-link"
-											className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-bold text-white/70 transition-colors hover:text-white sm:h-10 sm:min-h-0 sm:w-auto"
+									{creator.earlyAccessEnabled && (
+										<span
+											data-testid="early-access-badge"
+											className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200"
 										>
-											Liquidity Positions
-										</Link>
+											Early access
+										</span>
+									)}
 
-										{autoFrozen ? (
+									<EarlyInvestorBonusChip
+										incentive={earlyIncentive}
+										isLoading={isEarlyIncentiveLoading}
+										className="mt-2"
+									/>
+
+									<KeyFeeTierIndicator
+										feeTier={keyFeeTier}
+										isLoading={isKeyFeeTierLoading}
+										className="mt-3"
+									/>
+
+									{creator.publicLaunchDate &&
+										hasValidPublicLaunchDate && (
+											<p className="mt-2 text-sm text-white/70">
+												{isPublicLaunchPending
+													? 'Public launch: '
+													: 'Public trading is open. '}
+
+												{isPublicLaunchPending && (
+													<time
+														dateTime={creator.publicLaunchDate}
+													>
+														{new Date(
+															creator.publicLaunchDate
+														).toLocaleString()}
+													</time>
+												)}
+											</p>
+										)}
+								</div>
+
+								{isTradeCooldownActive && (
+									<TradeCooldownBanner
+										remainingSeconds={tradeCooldownRemainingSeconds}
+										cooldownDurationSeconds={
+											tradeCooldown?.cooldownDurationSeconds
+										}
+										className="mb-3"
+									/>
+								)}
+
+								<div className="flex flex-wrap items-center gap-2">
+									<AddToBatchButton
+										keyId={creator.id}
+										keyName={displayName}
+										priceStroops={
+											resolveCreatorKeyPriceStroops(creator) ?? 0
+										}
+										currentSupply={creator.creatorShareSupply ?? null}
+										thumbnail={displayAvatar ?? undefined}
+										disabled={Boolean(keyFreeze)}
+										disabledReason={keyFreeze?.reason}
+										className="min-h-11 w-full sm:h-10 sm:min-h-0 sm:w-auto"
+									/>
+
+									<AddToBundleButton
+										keyId={creator.id}
+										keyName={displayName}
+										priceStroops={
+											resolveCreatorKeyPriceStroops(creator) ?? 0
+										}
+										currentSupply={creator.creatorShareSupply ?? null}
+										thumbnail={displayAvatar ?? undefined}
+										disabled={Boolean(keyFreeze)}
+										disabledReason={keyFreeze?.reason}
+										className="min-h-11 w-full sm:h-10 sm:min-h-0 sm:w-auto"
+									/>
+
+									<PriceAlertButton
+										userId={userAddress}
+										keyId={creator.id}
+										keyName={
+											creator.title || creator.name || 'Creator Key'
+										}
+										currentPrice={
+											resolveCreatorKeyPriceStroops(creator) ?? 0
+										}
+									/>
+
+									<Link
+										to={`/keys/${creator.id}/lp`}
+										data-testid="creator-lp-positions-link"
+										className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-bold text-white/70 transition-colors hover:text-white sm:h-10 sm:min-h-0 sm:w-auto"
+									>
+										Liquidity Positions
+									</Link>
+
+									{autoFrozen ? (
+										<Button
+											disabled
+											data-testid="key-detail-buy-button"
+											variant="outline"
+											className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+											title="Trading is frozen while this key is reviewed"
+										>
+											Trading Frozen
+										</Button>
+									) : isKeyDeprecated(creator) ? (
+										<Button
+											disabled
+											data-testid="key-detail-buy-button"
+											variant="outline"
+											className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+										>
+											Buy Disabled (Deprecated)
+										</Button>
+									) : keyFreeze ? (
+										<UnavailableAction
+											disabled
+											reason={keyFreeze.reason}
+										>
 											<Button
-												disabled
+												type="button"
 												data-testid="key-detail-buy-button"
-												variant="outline"
-												className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
-												title="Trading is frozen while this key is reviewed"
+												className="min-h-11 w-full rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 sm:h-10 sm:min-h-0 sm:w-auto"
 											>
-												Trading Frozen
+												Buy Key
 											</Button>
-										) : isKeyDeprecated(creator) ? (
+										</UnavailableAction>
+									) : creator.tradingPaused ? (
+										<UnavailableAction
+											disabled
+											reason="Trading is currently paused"
+										>
 											<Button
-												disabled
+												type="button"
 												data-testid="key-detail-buy-button"
-												variant="outline"
-												className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+												className="min-h-11 w-full rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 sm:h-10 sm:min-h-0 sm:w-auto"
 											>
-												Buy Disabled (Deprecated)
+												Buy Key
 											</Button>
-										) : keyFreeze ? (
-											<UnavailableAction
-												disabled
-												reason={keyFreeze.reason}
+										</UnavailableAction>
+									) : buyDisabledReason ? (
+										<Tooltip content={buyDisabledReason}>
+											<span
+												className="inline-flex w-full sm:w-auto"
+												tabIndex={0}
 											>
 												<Button
 													type="button"
+													disabled
 													data-testid="key-detail-buy-button"
 													className="min-h-11 w-full rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 sm:h-10 sm:min-h-0 sm:w-auto"
 												>
 													Buy Key
 												</Button>
-											</UnavailableAction>
-										) : creator.tradingPaused ? (
+											</span>
+										</Tooltip>
+									) : (
+										<TradeCooldownButton
+											cooldown={tradeCooldown}
+											label="Buy Key"
+											className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+											onClick={() => {
+												setTradeSide('buy');
+												setBuyDialogOpen(true);
+											}}
+											buttonProps={{
+												'data-testid': 'key-detail-buy-button',
+											}}
+										/>
+									)}
+
+									{holdingsCount > 0 &&
+										(isLockupActive ? (
 											<UnavailableAction
 												disabled
-												reason="Trading is currently paused"
+												reason={`LockupActive: Selling is disabled while this position is under lock-up. Unlocks in ${formatUnlockCountdown(lockupRemainingSeconds)}.`}
 											>
 												<Button
 													type="button"
-													data-testid="key-detail-buy-button"
-													className="min-h-11 w-full rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 sm:h-10 sm:min-h-0 sm:w-auto"
+													disabled
+													data-testid="key-detail-sell-button"
+													variant="outline"
+													className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
 												>
-													Buy Key
+													Sell Key (Locked)
 												</Button>
 											</UnavailableAction>
-										) : buyDisabledReason ? (
-											<Tooltip content={buyDisabledReason}>
+										) : tradableHoldingsCount <= 0 ? (
+											<UnavailableAction
+												disabled
+												reason={RENTAL_ESCROW_REASON}
+											>
+												<Button
+													type="button"
+													disabled
+													data-testid="key-detail-sell-button"
+													variant="outline"
+													className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+												>
+													Sell Key (Listed for rent)
+												</Button>
+											</UnavailableAction>
+										) : isFloorActive ? (
+											<UnavailableAction
+												disabled
+												reason="PriceFloorActive: Price floor is active. Selling is disabled while current price is at or below the floor price."
+											>
+												<Button
+													type="button"
+													disabled
+													data-testid="key-detail-sell-button"
+													variant="outline"
+													className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+												>
+													Sell Key
+												</Button>
+											</UnavailableAction>
+										) : isTradeCooldownActive ? (
+											<Tooltip content={tradeCooldownReason}>
 												<span
 													className="inline-flex w-full sm:w-auto"
 													tabIndex={0}
-												>
-													<Button
-														type="button"
-														disabled
-														data-testid="key-detail-buy-button"
-														className="min-h-11 w-full rounded-xl bg-amber-400 font-bold text-slate-950 hover:bg-amber-300 sm:h-10 sm:min-h-0 sm:w-auto"
-													>
-														Buy Key
-													</Button>
-												</span>
-											</Tooltip>
-										) : (
-											<TradeCooldownButton
-												cooldown={tradeCooldown}
-												label="Buy Key"
-												className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
-												onClick={() => {
-													setTradeSide('buy');
-													setBuyDialogOpen(true);
-												}}
-												buttonProps={{
-													'data-testid': 'key-detail-buy-button',
-												}}
-											/>
-										)}
-
-										{holdingsCount > 0 &&
-											(isLockupActive ? (
-												<UnavailableAction
-													disabled
-													reason={`LockupActive: Selling is disabled while this position is under lock-up. Unlocks in ${formatUnlockCountdown(lockupRemainingSeconds)}.`}
-												>
-													<Button
-														type="button"
-														disabled
-														data-testid="key-detail-sell-button"
-														variant="outline"
-														className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
-													>
-														Sell Key (Locked)
-													</Button>
-												</UnavailableAction>
-											) : tradableHoldingsCount <= 0 ? (
-												<UnavailableAction
-													disabled
-													reason={RENTAL_ESCROW_REASON}
-												>
-													<Button
-														type="button"
-														disabled
-														data-testid="key-detail-sell-button"
-														variant="outline"
-														className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
-													>
-														Sell Key (Listed for rent)
-													</Button>
-												</UnavailableAction>
-											) : isFloorActive ? (
-												<UnavailableAction
-													disabled
-													reason="PriceFloorActive: Price floor is active. Selling is disabled while current price is at or below the floor price."
 												>
 													<Button
 														type="button"
@@ -1481,61 +1521,62 @@ function CreatorDetailPageContent() {
 													>
 														Sell Key
 													</Button>
-												</UnavailableAction>
-											) : (
-												<Button
-													type="button"
-													data-testid="key-detail-sell-button"
-													variant="outline"
-													className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
-													onClick={() => {
-														setTradeSide('sell');
-														setRetirementSellQuantity(null);
-														setBuyDialogOpen(true);
-													}}
-												>
-													Sell Key
-												</Button>
-											))}
+												</span>
+											</Tooltip>
+										) : (
+											<Button
+												type="button"
+												data-testid="key-detail-sell-button"
+												variant="outline"
+												className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+												onClick={() => {
+													setTradeSide('sell');
+													setRetirementSellQuantity(null);
+													setBuyDialogOpen(true);
+												}}
+											>
+												Sell Key
+											</Button>
+										))}
 
-										{holdingsCount > 0 && isLockupActive && (
-											<KeyLockupBadge
-												unlockAt={keyLockup?.unlockAt}
-												className="shrink-0"
-											/>
-										)}
-									</div>
-									<RentalEscrowNotice
-										escrowedQuantity={rentalEscrowedQuantity}
-										className="mt-3"
-									/>
-								</div>
-							</TabsContent>
-
-							<TabsContent value="subscribe" className="space-y-4">
-								<SubscriptionInvestmentPanel
-									creatorId={creator.id}
-									currentPriceStroops={resolveCreatorKeyPriceStroops(
-										creator
+									{holdingsCount > 0 && isLockupActive && (
+										<KeyLockupBadge
+											unlockAt={keyLockup?.unlockAt}
+											className="shrink-0"
+										/>
 									)}
-									disabled={
-										isKeyDeprecated(creator) ||
-										Boolean(keyFreeze) ||
-										creator.tradingPaused
-									}
-									disabledReason={
-										isKeyDeprecated(creator)
-											? 'Key is deprecated. Subscriptions are disabled.'
-											: keyFreeze
-												? keyFreeze.reason
-												: creator.tradingPaused
-													? 'Trading is currently paused.'
-													: undefined
-									}
+								</div>
+								<RentalEscrowNotice
+									escrowedQuantity={rentalEscrowedQuantity}
+									className="mt-3"
 								/>
-							</TabsContent>
-						</Tabs>
-					</div>
+							</div>
+						</TabsContent>
+
+						<TabsContent value="subscribe" className="space-y-4">
+							<SubscriptionInvestmentPanel
+								creatorId={creator.id}
+								currentPriceStroops={resolveCreatorKeyPriceStroops(
+									creator
+								)}
+								disabled={
+									isKeyDeprecated(creator) ||
+									Boolean(keyFreeze) ||
+									creator.tradingPaused
+								}
+								disabledReason={
+									isKeyDeprecated(creator)
+										? 'Key is deprecated. Subscriptions are disabled.'
+										: keyFreeze
+											? keyFreeze.reason
+											: creator.tradingPaused
+												? 'Trading is currently paused.'
+												: undefined
+								}
+							/>
+						</TabsContent>
+					</Tabs>
+				</div>
 				)}
 
 				{auctionPhase !== 'inactive' && (

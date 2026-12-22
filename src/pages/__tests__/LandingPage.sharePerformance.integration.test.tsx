@@ -60,19 +60,6 @@ vi.mock('@/components/common/CreatorCard', async () => {
 	};
 });
 
-vi.mock('gsap', () => ({
-	default: {
-		timeline: vi.fn(() => ({
-			to: vi.fn().mockReturnThis(),
-			from: vi.fn().mockReturnThis(),
-			fromTo: vi.fn().mockReturnThis(),
-		})),
-		to: vi.fn(),
-		from: vi.fn(),
-		fromTo: vi.fn(),
-	},
-}));
-
 const mockCourses: Course[] = [
 	{
 		id: 'creator-1',
