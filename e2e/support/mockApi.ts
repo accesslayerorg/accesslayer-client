@@ -67,6 +67,18 @@ export async function mockNetwork(context: BrowserContext): Promise<ApiLog> {
 		}
 		if (path === '/leaderboard/volume')
 			return ok(route, LEADERBOARD_FIXTURES);
+		if (/^\/wallets\/[^/]+\/holdings$/.test(path)) {
+			const creator = CREATOR_FIXTURES[0];
+			return ok(route, [
+				{
+					creatorId: creator.id,
+					quantity: 2,
+					price: creator.price,
+					priceStroops: creator.priceStroops,
+					creatorShareSupply: creator.creatorShareSupply,
+				},
+			]);
+		}
 		if (path === '/keys/search') {
 			return ok(route, matchCreators(url.searchParams.get('q') ?? ''));
 		}

@@ -1,10 +1,15 @@
 import QuorumSettingsPanel from '@/components/common/QuorumSettingsPanel';
 import CurveMigrationPanel from '@/components/common/CurveMigrationPanel';
+import KeyUpgradeProxyPanel from '@/components/creator/KeyUpgradeProxyPanel';
 import {
 	useExecuteCurveMigrationMutation,
 	useSetQuorumBpsMutation,
 } from '@/hooks/useCreatorContractActions';
 import { useCurveMigrations } from '@/hooks/useCurveMigrations';
+import {
+	useKeyUpgradeProxy,
+	useKeyUpgradeProxyActions,
+} from '@/hooks/useKeyUpgradeProxy';
 import DashboardCard from './DashboardCard';
 import type { DashboardSectionProps } from './types';
 
@@ -24,6 +29,9 @@ export default function GovernanceSection({
 		isError: isCurveMigrationsError,
 	} = useCurveMigrations(isKeyCreator ? id : undefined);
 	const executeCurveMigration = useExecuteCurveMigrationMutation(id);
+	// Upgrade-proxy controls are creator-only too (#1654).
+	const upgradeProxy = useKeyUpgradeProxy(isKeyCreator ? id : undefined);
+	const upgradeProxyActions = useKeyUpgradeProxyActions(id);
 
 	return (
 		<div
@@ -64,6 +72,26 @@ export default function GovernanceSection({
 						onExecute={migrationId =>
 							executeCurveMigration.mutate(migrationId)
 						}
+					/>
+				</DashboardCard>
+			)}
+
+			{isKeyCreator && (
+				<DashboardCard
+					title="Upgrade Proxy"
+					description="See which implementation this key runs, propose a new one, and execute or cancel it once the timelock allows."
+					testId="upgrade-proxy-section"
+				>
+					<KeyUpgradeProxyPanel
+						state={upgradeProxy.data}
+						isLoading={upgradeProxy.isLoading}
+						isError={upgradeProxy.isError}
+						isProposing={upgradeProxyActions.propose.isPending}
+						isCancelling={upgradeProxyActions.cancel.isPending}
+						isExecuting={upgradeProxyActions.execute.isPending}
+						onPropose={address => upgradeProxyActions.propose.mutate(address)}
+						onCancel={() => upgradeProxyActions.cancel.mutate()}
+						onExecute={() => upgradeProxyActions.execute.mutate()}
 					/>
 				</DashboardCard>
 			)}
