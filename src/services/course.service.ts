@@ -9,6 +9,8 @@ import { BaseApiService } from './api.service';
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
 import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
+import type { AuctionBidEntry } from './course/course.market.types';
+import type { PerformanceBond, WhitelistEntry as CourseWhitelistEntry } from './course/course.config.types';
 
 export interface Course {
 	id: string;
@@ -192,7 +194,13 @@ export interface Course {
 	/** Backward-compatible alias for isWhitelistEnabled. */
 	whitelistEnabled?: boolean;
 	/** Approved wallet addresses on the early-access whitelist (#1031). */
-	whitelist?: WhitelistEntry[];
+	whitelist?: CourseWhitelistEntry[];
+	/** Whether transfers are restricted to allowlist wallets. */
+	allowlist_enabled?: boolean;
+	/** Number of wallets on transfer allowlist. */
+	allowlist_size?: number;
+	/** Minimum transfer lock duration in seconds. */
+	transfer_lock_seconds?: number;
 	/** Migration details shown when a deprecated key has a successor. */
 	deprecation?: KeyDeprecation | null;
 	/**
