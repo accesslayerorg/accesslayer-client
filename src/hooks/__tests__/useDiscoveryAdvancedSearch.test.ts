@@ -65,16 +65,12 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minVolume: 600,
-				} as any,
+				} as never,
 			})
 		);
 
 		// Should include creator1 (1000), creator2 (2000), exclude creator3 (500)
-		const allResults = [
-			...result.current.trendingKeys,
-			...result.current.newListings,
-		];
-		expect(result.current.isLoadingReputation).toBe(false);
+				expect(result.current.isLoadingReputation).toBe(false);
 	});
 
 	it('fetches reputation scores when reputation filter is set', async () => {
@@ -86,7 +82,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+				} as never,
 			})
 		);
 
@@ -107,7 +103,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+				} as never,
 			})
 		);
 
@@ -128,7 +124,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+				} as never,
 			})
 		);
 
@@ -150,7 +146,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				}),
 			{
 				initialProps: {
-					filters: { minReputation: 80 } as any,
+					filters: { minReputation: 80 } as never,
 				},
 			}
 		);
@@ -158,16 +154,9 @@ describe('useDiscoveryAdvancedSearch', () => {
 		mockGetKeyReputation.mockResolvedValue({ score: 90 });
 
 		// Change filter to new keys list
-		const newTrendingKeys: Course[] = [
-			{
-				id: 'creator4',
-				title: 'Creator 4',
-				volume24h: 1500,
-			} as Course,
-		];
-
+		
 		rerender({
-			filters: { minReputation: 80 } as any,
+			filters: { minReputation: 80 } as never,
 		});
 
 		// Should not crash

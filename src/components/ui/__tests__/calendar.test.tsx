@@ -42,7 +42,7 @@ describe('Calendar', () => {
 	});
 
 	it('navigates to next month on next button click', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		render(<Calendar />);
 
 		const nextButton = screen.getByRole('button', { name: /next/i });
@@ -57,7 +57,7 @@ describe('Calendar', () => {
 	});
 
 	it('navigates to previous month on previous button click', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		render(<Calendar />);
 
 		const prevButton = screen.getByRole('button', { name: /previous/i });
@@ -72,7 +72,7 @@ describe('Calendar', () => {
 	});
 
 	it('allows day selection with single mode', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		const selectedDate = new Date(2024, 0, 15);
 
 		render(
@@ -114,7 +114,7 @@ describe('Calendar', () => {
 	});
 
 	it('supports keyboard navigation', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		render(<Calendar />);
 
 		const dayButton = screen.getAllByRole('button').find(button =>
@@ -160,7 +160,7 @@ describe('Calendar', () => {
 	});
 
 	it('supports range selection mode', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		const startDate = new Date(2024, 0, 10);
 		const endDate = new Date(2024, 0, 20);
 
