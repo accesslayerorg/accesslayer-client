@@ -193,6 +193,10 @@ export interface Course {
 	isWhitelistEnabled?: boolean;
 	/** Backward-compatible alias for isWhitelistEnabled. */
 	whitelistEnabled?: boolean;
+	/** Snake-case backend alias for allowlist enabled flag. */
+	allowlist_enabled?: boolean;
+	/** Transfer lock duration in seconds for allowlisted keys. */
+	transfer_lock_seconds?: number;
 	/** Approved wallet addresses on the early-access whitelist (#1031). */
 	whitelist?: WhitelistEntry[];
 	/** Migration details shown when a deprecated key has a successor. */

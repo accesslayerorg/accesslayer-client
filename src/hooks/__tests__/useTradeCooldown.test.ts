@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { useTradeCooldown } from '@/hooks/useTradeCooldown';
 import * as useTradeCooldownStatusModule from '@/hooks/useTradeCooldownStatus';
 import * as tradeCooldownUtils from '@/utils/tradeCooldown.utils';
@@ -15,7 +15,7 @@ vi.mock('@/utils/tradeCooldown.utils');
 
 describe('useTradeCooldown (#998)', () => {
 	beforeEach(() => {
-		vi.clearAllMocks();
+		vi.resetAllMocks();
 		vi.useFakeTimers();
 	});
 
@@ -123,17 +123,17 @@ describe('useTradeCooldown (#998)', () => {
 
 		expect(result.current.remainingSeconds).toBe(120);
 
-		vi.advanceTimersByTime(1000);
-
-		await waitFor(() => {
-			expect(result.current.remainingSeconds).toBe(119);
+		act(() => {
+			vi.advanceTimersByTime(1000);
 		});
 
-		vi.advanceTimersByTime(1000);
+		expect(result.current.remainingSeconds).toBe(119);
 
-		await waitFor(() => {
-			expect(result.current.remainingSeconds).toBe(118);
+		act(() => {
+			vi.advanceTimersByTime(1000);
 		});
+
+		expect(result.current.remainingSeconds).toBe(118);
 	});
 
 	it('stops updating when cooldown reaches zero', async () => {
@@ -174,16 +174,16 @@ describe('useTradeCooldown (#998)', () => {
 
 		expect(result.current.isActive).toBe(true);
 
-		vi.advanceTimersByTime(1000);
-		await waitFor(() => {
-			expect(result.current.remainingSeconds).toBe(1);
+		act(() => {
+			vi.advanceTimersByTime(1000);
 		});
+		expect(result.current.remainingSeconds).toBe(1);
 
-		vi.advanceTimersByTime(1000);
-		await waitFor(() => {
-			expect(result.current.remainingSeconds).toBe(0);
-			expect(result.current.isActive).toBe(false);
+		act(() => {
+			vi.advanceTimersByTime(1000);
 		});
+		expect(result.current.remainingSeconds).toBe(0);
+		expect(result.current.isActive).toBe(false);
 	});
 
 	it('cleans up interval on unmount', () => {
@@ -254,7 +254,9 @@ describe('useTradeCooldown (#998)', () => {
 		const getRemainingSecondsMock = vi.mocked(
 			tradeCooldownUtils.getCooldownRemainingSeconds
 		);
-		getRemainingSecondsMock.mockReturnValueOnce(120).mockReturnValueOnce(60);
+		getRemainingSecondsMock.mockImplementation(cooldown =>
+			cooldown === mockCooldown1 ? 120 : 60
+		);
 
 		vi.mocked(tradeCooldownUtils.formatTradeCooldownTooltip).mockReturnValue(
 			'tooltip'
@@ -263,7 +265,7 @@ describe('useTradeCooldown (#998)', () => {
 		const resolveActiveCooldownMock = vi.mocked(
 			useTradeCooldownStatusModule.resolveActiveTradeCooldown
 		);
-		resolveActiveCooldownMock.mockReturnValueOnce(mockCooldown1);
+		resolveActiveCooldownMock.mockReturnValue(mockCooldown1);
 
 		const { result, rerender } = renderHook(
 			({ wallet }: { wallet: string }) => useTradeCooldown('key-1', wallet),
@@ -272,7 +274,7 @@ describe('useTradeCooldown (#998)', () => {
 
 		expect(result.current.remainingSeconds).toBe(120);
 
-		resolveActiveCooldownMock.mockReturnValueOnce(mockCooldown2);
+		resolveActiveCooldownMock.mockReturnValue(mockCooldown2);
 
 		rerender({ wallet: 'wallet-2' });
 

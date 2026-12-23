@@ -66,6 +66,10 @@ vi.mock('@/hooks/useWallet', async () => {
 		},
 		useTradeMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 		useReceivedGifts: () => ({ data: [] }),
+		useSelfFreezeMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+		useReinvestDividendMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+		useRedeemDeprecatedKeyMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+		useBatchTransferMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 	};
 });
 

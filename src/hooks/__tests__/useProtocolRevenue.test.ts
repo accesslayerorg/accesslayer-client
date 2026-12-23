@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import {
@@ -66,7 +66,9 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data?.pages).toHaveLength(1);
 		expect(result.current.data?.pages[0].items).toHaveLength(2);
@@ -83,7 +85,9 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data?.pages[0].items).toHaveLength(0);
 	});
@@ -104,15 +108,19 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data?.pages).toHaveLength(1);
 
-		void result.current.fetchNextPage();
+		await act(async () => {
+			await result.current.fetchNextPage();
+		});
 
-		await waitFor(() => !result.current.isFetchingNextPage);
-
-		expect(result.current.data?.pages).toHaveLength(2);
+		await waitFor(() => {
+			expect(result.current.data?.pages).toHaveLength(2);
+		});
 		expect(mockFetchProtocolRevenuePage).toHaveBeenCalledWith(
 			'wallet123',
 			'cursor123'
@@ -141,7 +149,9 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
 
 		expect(result.current.error).toBeDefined();
 	});
@@ -287,9 +297,11 @@ describe('useClaimHistory', () => {
 	it('loads claim history from localStorage on mount', () => {
 		const history = [
 			{
+				id: 'claim-1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				transactionHash: '0xabc',
 			},
 		];
 
@@ -298,7 +310,7 @@ describe('useClaimHistory', () => {
 		const { result } = renderHook(() => useClaimHistory('wallet123'));
 
 		expect(result.current.history).toHaveLength(1);
-		expect(result.current.history[0].creatorId).toBe('creator1');
+		expect(result.current.history[0].id).toBe('claim-1');
 	});
 
 	it('returns empty array when no history exists', () => {
@@ -312,9 +324,11 @@ describe('useClaimHistory', () => {
 	it('appends new claim records to history', () => {
 		const existing = [
 			{
+				id: 'claim-1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				transactionHash: '0xabc',
 			},
 		];
 
@@ -324,32 +338,40 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				id: 'claim-2',
 				creatorId: 'creator2',
 				amount: 50,
 				timestamp: Date.now(),
+				transactionHash: '0xdef',
 			},
 		];
 
-		result.current.appendHistory(newRecords);
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(result.current.history).toHaveLength(2);
 		// Newest first
-		expect(result.current.history[0].creatorId).toBe('creator2');
-		expect(result.current.history[1].creatorId).toBe('creator1');
+		expect(result.current.history[0].id).toBe('claim-2');
+		expect(result.current.history[1].id).toBe('claim-1');
 	});
 
 	it('sorts history by timestamp descending', () => {
 		const now = Date.now();
 		const history = [
 			{
+				id: 'claim-1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: now - 1000,
+				transactionHash: '0xabc',
 			},
 			{
+				id: 'claim-2',
 				creatorId: 'creator2',
 				amount: 50,
 				timestamp: now,
+				transactionHash: '0xdef',
 			},
 		];
 
@@ -369,13 +391,17 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				id: 'claim-1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now(),
+				transactionHash: '0xabc',
 			},
 		];
 
-		result.current.appendHistory(newRecords);
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(mockLocalStorage.setItem).toHaveBeenCalled();
 		const [key, value] = mockLocalStorage.setItem.mock.calls[0];
@@ -386,9 +412,11 @@ describe('useClaimHistory', () => {
 	it('ignores empty append', () => {
 		const history = [
 			{
+				id: 'claim-1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now(),
+				transactionHash: '0xabc',
 			},
 		];
 
@@ -396,7 +424,9 @@ describe('useClaimHistory', () => {
 
 		const { result } = renderHook(() => useClaimHistory('wallet123'));
 
-		result.current.appendHistory([]);
+		act(() => {
+			result.current.appendHistory([]);
+		});
 
 		expect(result.current.history).toHaveLength(1);
 		// setItem only called for initial load, not for empty append
@@ -406,7 +436,13 @@ describe('useClaimHistory', () => {
 	it('reloads history when address changes', () => {
 		mockLocalStorage.getItem.mockReturnValue(
 			JSON.stringify([
-				{ creatorId: 'creator1', amount: 100, timestamp: Date.now() },
+				{
+					id: 'claim-1',
+					creatorId: 'creator1',
+					amount: 100,
+					timestamp: Date.now(),
+					transactionHash: '0xabc',
+				},
 			])
 		);
 

@@ -37,10 +37,12 @@ export const ALLOWLISTED_PAYMENT_ASSETS: PaymentAsset[] = [
 	},
 ];
 
+const EMPTY_ORACLE_STATUSES: Record<string, OracleStatus> = {};
+
 export function usePaymentAssets(initialAssetCode: string = 'XLM') {
 	const [selectedCode, setSelectedCode] = useState<string>(initialAssetCode);
 
-	const { data: oracleStatuses = {}, isLoading } = useQuery({
+	const { data: oracleStatuses = EMPTY_ORACLE_STATUSES, isLoading } = useQuery({
 		queryKey: ['oracle', 'allPaymentAssets'],
 		queryFn: async () => {
 			const map: Record<string, OracleStatus> = {};

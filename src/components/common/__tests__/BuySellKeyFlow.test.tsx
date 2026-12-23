@@ -1,7 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import BuySellKeyFlow from '../BuySellKeyFlow';
 import showToast from '@/utils/toast.util';
+
+const renderWithRouter = (ui: React.ReactElement) =>
+	render(<MemoryRouter>{ui}</MemoryRouter>);
 
 vi.mock('@/utils/toast.util', () => ({
 	default: {
@@ -130,7 +134,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('opens confirmation modal displaying correct max_price bound for buy before submission', () => {
-		render(
+		renderWithRouter(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -172,7 +176,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('opens confirmation modal displaying correct min_price bound for sell before submission', () => {
-		render(
+		renderWithRouter(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -209,7 +213,7 @@ describe('BuySellKeyFlow (#919)', () => {
 		const onSubmitTrade = vi.fn().mockResolvedValue(undefined);
 		const onSuccess = vi.fn();
 
-		render(
+		renderWithRouter(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -273,7 +277,7 @@ describe('BuySellKeyFlow (#919)', () => {
 			.mockRejectedValue(new Error('User rejected signature'));
 		const onError = vi.fn();
 
-		render(
+		renderWithRouter(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -292,11 +296,13 @@ describe('BuySellKeyFlow (#919)', () => {
 		fireEvent.click(screen.getByTestId('confirmation-modal-confirm'));
 
 		await waitFor(() => {
-			expect(mockShowToast.error).toHaveBeenCalled();
+			expect(onError).toHaveBeenCalled();
 		});
 
-		expect(onError).toHaveBeenCalled();
-		// Modal stays open for retry
+		// Error dialog is shown and confirmation modal stays open for retry
+		expect(
+			screen.getByTestId('transaction-error-dialog')
+		).toBeInTheDocument();
 		expect(
 			screen.getByTestId('trade-confirmation-modal')
 		).toBeInTheDocument();

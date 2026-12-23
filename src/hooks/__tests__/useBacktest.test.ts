@@ -8,6 +8,7 @@ import {
 	useKeyCreatedDate,
 	useBacktestComputation,
 } from '@/hooks/useBacktest';
+import { queryKeys } from '@/lib/queryKeys';
 import {
 	fetchHistoricalPrices,
 	fetchXlmPrices,
@@ -65,7 +66,9 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data).toEqual(mockHistoricalPrices);
 		expect(mockFetchHistoricalPrices).toHaveBeenCalledWith('creator1', {
@@ -86,7 +89,8 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
 	});
 
@@ -102,7 +106,8 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
 	});
 
@@ -118,7 +123,8 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
 	});
 
@@ -134,7 +140,9 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data).toEqual([]);
 	});
@@ -151,7 +159,9 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
 
 		expect(result.current.error).toBeDefined();
 	});
@@ -194,7 +204,9 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data).toEqual(mockXlmPrices);
 		expect(mockFetchXlmPrices).toHaveBeenCalledWith({
@@ -215,7 +227,8 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchXlmPrices).not.toHaveBeenCalled();
 	});
 
@@ -231,7 +244,9 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data).toEqual([]);
 	});
@@ -262,7 +277,9 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		expect(result.current.data).toBe('2023-06-15');
 	});
@@ -275,7 +292,8 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchKeyExistenceDate).not.toHaveBeenCalled();
 	});
 
@@ -287,11 +305,13 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => {
+			expect(result.current.isPending).toBe(false);
+		});
 
 		const query = queryClient
 			.getQueryCache()
-			.find({ queryKey: ['backtest', 'keyCreatedDate', 'creator1'] });
+			.find({ queryKey: queryKeys.backtest.keyCreatedDate('creator1') });
 		expect(query?.options.staleTime).toBe(Infinity);
 	});
 
@@ -303,7 +323,9 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
 
 		expect(result.current.error).toBeDefined();
 	});
@@ -336,6 +358,10 @@ describe('useBacktestComputation', () => {
 		xlmReturn: 0.025,
 		outperformance: 0.125,
 	};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
 
 	it('computes backtest with valid data', () => {
 		mockCalculateBacktest.mockReturnValue(mockResult);

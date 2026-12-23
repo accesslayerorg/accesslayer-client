@@ -58,16 +58,10 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		// Wait for the portfolio value to be calculated and displayed
 		await waitFor(
 			() => {
-				const portfolioDisplay = screen.getByText(/XLM/);
-				expect(portfolioDisplay).toBeInTheDocument();
+				expect(screen.getByText(/0\.39 XLM/i)).toBeInTheDocument();
 			},
 			{ timeout: 3000 }
 		);
-
-		// The first position gets featuredHoldings (3), second gets DEMO_HELD_KEY_QUANTITIES[1] (2)
-		// Expected: (3 * 500,000) + (2 * 1,200,000) = 3,900,000 stroops = 0.39 XLM
-		const portfolioValue = screen.getByText(/0\.39 XLM/i);
-		expect(portfolioValue).toBeInTheDocument();
 
 		// Verify helper text shows 2 positions
 		expect(screen.getByText(/across 2 held creator positions/i)).toBeInTheDocument();
@@ -96,16 +90,10 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 
 		await waitFor(
 			() => {
-				const portfolioDisplay = screen.getByText(/XLM/);
-				expect(portfolioDisplay).toBeInTheDocument();
+				expect(screen.getByText(/0\.47 XLM/i)).toBeInTheDocument();
 			},
 			{ timeout: 3000 }
 		);
-
-		// DEMO_HELD_KEY_QUANTITIES = [0, 2, 1], so index 0 gets featuredHoldings (3)
-		// Total should be: 3*500,000 + 2*1,200,000 + 1*800,000 = 4,700,000 stroops = 0.47 XLM
-		const portfolioValue = screen.getByText(/0\.47 XLM/i);
-		expect(portfolioValue).toBeInTheDocument();
 
 		// Verify helper text shows 3 held positions (4th is excluded)
 		expect(screen.getByText(/across 3 held creator positions/i)).toBeInTheDocument();
@@ -128,8 +116,7 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 
 		await waitFor(
 			() => {
-				const portfolioDisplay = screen.getByText(/0 XLM/i);
-				expect(portfolioDisplay).toBeInTheDocument();
+				expect(screen.getAllByText(/0 XLM/i).length).toBeGreaterThan(0);
 			},
 			{ timeout: 3000 }
 		);
@@ -170,10 +157,10 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 
 		vi.mocked(courseService.getCourses).mockResolvedValue(updatedCourses);
 
-		// Force a re-render by remounting
+		// Force a re-render by remounting with a new key
 		rerender(
 			<MemoryRouter>
-				<LandingPage />
+				<LandingPage key="updated" />
 			</MemoryRouter>
 		);
 
@@ -181,9 +168,8 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		// New total: (3 * 500,000) + (2 * 2,000,000) = 5,500,000 stroops = 0.55 XLM
 		await waitFor(
 			() => {
-				const updatedValue = screen.queryByText(/0\.55 XLM/i);
-				// Note: Since we're remounting the entire component, it will refetch
-				expect(updatedValue).toBeInTheDocument();
+				const updatedValue = screen.queryAllByText(/0\.55 XLM/i);
+				expect(updatedValue.length).toBeGreaterThan(0);
 			},
 			{ timeout: 3000 }
 		);
@@ -205,15 +191,16 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 
 		await waitFor(
 			() => {
-				const portfolioDisplay = screen.getByText(/XLM/);
-				expect(portfolioDisplay).toBeInTheDocument();
+				expect(
+					screen.getAllByText(/[\d,]+(?:\.\d{1,4})?\s*XLM/).length
+				).toBeGreaterThan(0);
 			},
 			{ timeout: 3000 }
 		);
 
 		// The formatDisplayKeyPrice function formats to at most 4 decimal places
 		// but typically rounds sensibly. Check that XLM is present and formatted.
-		const xlmText = screen.getByText(/[\d,]+(?:\.\d{1,4})?\s*XLM/);
+		const xlmText = screen.getAllByText(/[\d,]+(?:\.\d{1,4})?\s*XLM/)[0];
 		expect(xlmText).toBeInTheDocument();
 
 		// Extract the numeric part to verify it's properly formatted
@@ -257,13 +244,12 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		// Wait for the data to load
 		await waitFor(
 			() => {
-				expect(screen.getByText(/XLM/)).toBeInTheDocument();
+				expect(screen.queryByText(/loading prices/i)).not.toBeInTheDocument();
 			},
 			{ timeout: 3000 }
 		);
 
-		// Loading text should be gone
-		expect(screen.queryByText(/loading prices/i)).not.toBeInTheDocument();
+		expect(screen.getAllByText(/XLM/).length).toBeGreaterThan(0);
 	});
 
 	it('handles empty portfolio (no holdings) correctly', async () => {
@@ -281,7 +267,7 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		await waitFor(
 			() => {
 				// Should show 0 XLM for empty portfolio
-				expect(screen.getByText(/0 XLM/i)).toBeInTheDocument();
+				expect(screen.getAllByText(/0 XLM/i).length).toBeGreaterThan(0);
 			},
 			{ timeout: 3000 }
 		);
@@ -295,7 +281,10 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		// Position 1: 2 keys (DEMO_HELD_KEY_QUANTITIES[1]) with null price - should cause unavailable
 		const mockCourses: Course[] = [
 			createMockCourse('creator1', 500_000),
-			createMockCourse('creator2', null, null), // Missing price, but has quantity = 2
+			{
+				...createMockCourse('creator2', null, null),
+				price: undefined as unknown as number,
+			}, // Missing price, but has quantity = 2
 		];
 
 		vi.mocked(courseService.getCourses).mockResolvedValue(mockCourses);
@@ -311,15 +300,13 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 				// When any held position is missing price, should show "Unavailable"
 				// Position 1 has quantity 2 (from DEMO_HELD_KEY_QUANTITIES[1]) and null price
 				// So the status should be "unavailable"
-				expect(screen.getByText(/unavailable/i)).toBeInTheDocument();
+				expect(screen.getAllByText(/unavailable/i).length).toBeGreaterThan(0);
+				expect(
+					screen.getByText(/missing current price data/i)
+				).toBeInTheDocument();
 			},
 			{ timeout: 3000 }
 		);
-
-		// Should show helper text about missing price data
-		expect(
-			screen.getByText(/missing current price data/i)
-		).toBeInTheDocument();
 	});
 
 	it('correctly sums when using legacy price field instead of priceStroops', async () => {
@@ -340,8 +327,8 @@ describe('LandingPage - Portfolio Total XLM Value', () => {
 		await waitFor(
 			() => {
 				// Expected: 3 * (1.5 * 10,000,000) = 45,000,000 stroops = 4.5 XLM
-				const portfolioDisplay = screen.getByText(/4\.5 XLM/i);
-				expect(portfolioDisplay).toBeInTheDocument();
+				const portfolioDisplays = screen.getAllByText(/4\.5 XLM/i);
+				expect(portfolioDisplays.length).toBeGreaterThan(0);
 			},
 			{ timeout: 3000 }
 		);

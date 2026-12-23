@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { useDiscoveryAdvancedSearch, useSavedViews } from '@/hooks/useDiscoveryAdvancedSearch';
 import { keyReputationService } from '@/services/keyReputation.service';
 import type { Course } from '@/services/course.service';
@@ -205,7 +205,10 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		const saveResult = result.current.save('New View');
+		let saveResult!: ReturnType<typeof result.current.save>;
+		act(() => {
+			saveResult = result.current.save('New View');
+		});
 
 		expect(saveResult.ok).toBe(true);
 		expect(result.current.views).toHaveLength(1);
@@ -287,7 +290,10 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		const saveResult = result.current.save('New View');
+		let saveResult!: ReturnType<typeof result.current.save>;
+		act(() => {
+			saveResult = result.current.save('New View');
+		});
 
 		expect(saveResult.ok).toBe(false);
 		expect(saveResult.reason).toBe('limit-reached');
@@ -312,7 +318,10 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		const applied = result.current.apply('view1');
+		let applied!: ReturnType<typeof result.current.apply>;
+		act(() => {
+			applied = result.current.apply('view1');
+		});
 
 		expect(applied).toBeTruthy();
 		expect(result.current.appliedView?.id).toBe('view1');
@@ -352,7 +361,10 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		const renameResult = result.current.rename('view1', 'New Name');
+		let renameResult!: ReturnType<typeof result.current.rename>;
+		act(() => {
+			renameResult = result.current.rename('view1', 'New Name');
+		});
 
 		expect(renameResult.ok).toBe(true);
 		expect(result.current.views[0].name).toBe('New Name');
@@ -383,7 +395,9 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		result.current.delete('view1');
+		act(() => {
+			result.current.delete('view1');
+		});
 
 		expect(result.current.views).toHaveLength(1);
 		expect(result.current.views[0].id).toBe('view2');
@@ -408,7 +422,9 @@ describe('useSavedViews', () => {
 			})
 		);
 
-		result.current.apply('view1');
+		act(() => {
+			result.current.apply('view1');
+		});
 
 		expect(result.current.isModified).toBe(true);
 	});
