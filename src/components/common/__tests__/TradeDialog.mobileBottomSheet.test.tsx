@@ -131,7 +131,7 @@ describe('TradeDialog mobile slide-up sheet (#865)', () => {
 			render(<TestTradeDialog />);
 
 			const content = document.querySelector('[data-slot="bottom-sheet-content"]');
-			expect(content).toHaveClass('max-h-[calc(100vh-80px)]');
+			expect(content).toHaveClass('max-h-[calc(100dvh-80px)]');
 			expect(content).toHaveClass('overflow-y-auto');
 		});
 	});
