@@ -410,7 +410,7 @@ describe('useBacktestComputation', () => {
 		const result = useBacktestComputation(
 			mockKeyPrices,
 			mockXlmPrices,
-			paramsNoKeyId as any,
+			paramsNoKeyId as never,
 			{ protocolFee: 0.02, creatorFee: 0.05 }
 		);
 

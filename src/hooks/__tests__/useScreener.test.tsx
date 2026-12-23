@@ -350,7 +350,7 @@ describe('validateRules', () => {
 				id: 'rule1',
 				metric: 'volume',
 				operator: 'gte',
-				value: 'not_a_number' as any,
+				value: 'not_a_number' as never,
 			},
 		];
 

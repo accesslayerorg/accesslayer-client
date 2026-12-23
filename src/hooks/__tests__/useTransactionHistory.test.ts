@@ -355,9 +355,9 @@ describe('useTransactionHistory', () => {
 	});
 
 	it('ignores stale responses from previous filter', async () => {
-		let resolveFirstCall: any;
+		let resolveFirstCall!: (value: WalletTransactionPage) => void;
 		const firstCallPromise = new Promise(resolve => {
-			resolveFirstCall = resolve;
+			resolveFirstCall = resolve as (value: WalletTransactionPage) => void;
 		});
 
 		const mockFetch = vi
