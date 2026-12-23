@@ -5,7 +5,9 @@
 	"packageManager": "pnpm@10.6.5",
 	"pnpm": {
 		"overrides": {
-			"parse5": "8.1.1"
+			"parse5": "8.1.1",
+			"es-toolkit": "1.54.0",
+			"axios": "1.23.0"
 		}
 	},
 	"type": "module",
@@ -55,7 +57,7 @@
 		"@tailwindcss/vite": "^4.1.11",
 		"@tanstack/react-query": "^5.90.12",
 		"@tanstack/react-virtual": "^3.14.28",
-		"axios": "^1.13.2",
+		"axios": "^1.23.0",
 		"canvas-confetti": "^1.9.4",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
