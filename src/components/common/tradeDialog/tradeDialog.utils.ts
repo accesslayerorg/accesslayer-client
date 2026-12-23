@@ -156,13 +156,13 @@ export function validateTradeAmount({
 	isFloorActive,
 }: TradeAmountValidationInput): string | null {
 	const normalized = amountText.trim();
+	if (!normalized) return 'Please enter an amount.';
 	if (
 		side === 'buy' &&
-		(!normalized || !Number.isFinite(parsedAmount) || parsedAmount < 1)
+		(!Number.isFinite(parsedAmount) || parsedAmount < 1)
 	) {
 		return 'Minimum quantity is 1';
 	}
-	if (!normalized) return 'Please enter an amount.';
 	if (!Number.isFinite(parsedAmount)) return 'Amount must be a valid number.';
 	if (parsedAmount <= 0) return 'Amount must be greater than zero.';
 	if (keyFreeze)
@@ -241,6 +241,10 @@ export function resolveBuyBlurAdjustment(
 	amountText: string,
 	maxBuyable: number | null
 ): BuyBlurAdjustment {
+	const normalized = amountText.trim();
+	if (!normalized || !Number.isFinite(Number(normalized))) {
+		return { value: null, note: null };
+	}
 	const maxClamp =
 		maxBuyable !== null
 			? Math.min(BUY_QUANTITY_BOUNDS.MAX_QTY, maxBuyable)

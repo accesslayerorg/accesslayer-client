@@ -22,6 +22,8 @@ import { useNetworkFeeEstimate } from './useNetworkFeeEstimate';
 import { useDynamicFeeRates } from './useDynamicFeeRates';
 import { useTradeQuote } from './useTradeQuote';
 import { useTradeGuards } from './useTradeGuards';
+import { isHighPriceImpact } from '@/utils/priceImpact.utils';
+import { PRICE_IMPACT_THRESHOLD_PERCENT } from '@/utils/priceImpact.utils';
 import { usePricePreviewFailureLogging } from './usePricePreviewFailureLogging';
 import { useTradeSubmission } from './useTradeSubmission';
 
@@ -103,6 +105,9 @@ export function useTradeDialogController(props: TradeDialogProps) {
 	const [slippageTolerancePercent, setSlippageTolerancePercent] = useState(
 		DEFAULT_SLIPPAGE_TOLERANCE_PERCENT
 	);
+	const [acknowledgedImpactKey, setAcknowledgedImpactKey] = useState<string | null>(
+		null
+	);
 
 	// Loyalty fee discount (#1173) — shown on the buy confirmation step.
 	const { data: feeDiscount } = useFeeDiscount(activeAddress);
@@ -157,6 +162,12 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		dynamicFeeRates: feeRates.rates,
 		xlmUsdRate,
 	});
+
+	const impactWarningActive =
+		amountValid &&
+		isHighPriceImpact(quote.priceImpactPercent, PRICE_IMPACT_THRESHOLD_PERCENT);
+	const impactAcknowledgementKey = `${side}:${parsedAmount}:${currentSupply ?? 0}`;
+	const impactAcknowledged = acknowledgedImpactKey === impactAcknowledgementKey;
 
 	const { networkFeeCopy } = useNetworkFeeEstimate({
 		open,
@@ -229,13 +240,14 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		guards.isApproving ||
 		guards.isAllowanceChecking ||
 		quote.isCircuitBreakerBreached ||
-		quote.exceedsLiquidityDepth ||
+		(quote.exceedsLiquidityDepth && !impactAcknowledged) ||
 		guards.atCap ||
 		guards.isPaused ||
 		guards.frozen ||
 		(side === 'sell' && guards.isFloorActive) ||
 		guards.requiresAllowanceApproval ||
-		nonceBusy;
+		nonceBusy ||
+		(impactWarningActive && !impactAcknowledged);
 
 	const submission = useTradeSubmission({
 		side,
@@ -273,6 +285,10 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		validationError,
 		amountValid,
 		showError,
+		impactWarningActive,
+		impactAcknowledged,
+		impactAcknowledgementKey,
+		setAcknowledgedImpactKey,
 		simulatedTrade,
 		demoFeatures,
 		confirmDisabled,

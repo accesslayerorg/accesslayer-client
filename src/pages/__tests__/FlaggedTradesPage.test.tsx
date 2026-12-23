@@ -38,7 +38,7 @@ function renderPage(url = '/admin/flagged-trades') {
 
 describe('FlaggedTradesPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
     vi.mocked(svc.fetchTradeFlags).mockResolvedValue({
       items: [flag('1'), flag('2')],
       nextCursor: null,

@@ -36,7 +36,6 @@ export default function TradeDialogActions({
 				<Button
 					type="button"
 					onClick={() => {
-						console.log('CONFIRM CLICK; confirmDisabled=', c.confirmDisabled, 'paused=', c.guards.paused, 'isPaused=', c.guards.isPaused, 'frozen=', c.guards.frozen, 'tradingPausedProp=', c.props.tradingPaused, 'previewLoading=', c.preview.previewLoading, 'previewError=', c.preview.previewError, 'amountValid=', c.amountValid, 'exceedsLiquidity=', c.quote.exceedsLiquidityDepth, 'atCap=', c.guards.atCap, 'nonceBusy=', c.nonceTradeSide && Boolean(c.activeAddress) && (c.tradeNonce.isLoading || c.tradeNonce.isRefreshing));
 						void c.submission.handleConfirm();
 					}}
 					disabled={

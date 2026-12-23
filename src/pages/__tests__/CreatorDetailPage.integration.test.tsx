@@ -196,7 +196,7 @@ describe('CreatorDetailPage Integration', () => {
 		expect(
 			await screen.findByText('Alex Rivers Profile')
 		).toBeInTheDocument();
-		expect(document.title).toBe('Alex Rivers — AccessLayer');
+		expect(document.title).toBe('Alex Rivers — Creator Key | AccessLayer');
 		expect(
 			await screen.findByTestId('holder-concentration-chart')
 		).toBeInTheDocument();
@@ -505,7 +505,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
@@ -535,7 +535,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
@@ -569,7 +569,7 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
-		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('mint-progress-bar')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});
