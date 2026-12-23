@@ -1,4 +1,5 @@
 // src/services/auth.service.ts
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 
 export interface User {
@@ -62,6 +63,28 @@ class AuthService extends BaseApiService {
 		}
 	}
 
+	// Renew the current session - POST /auth/refresh (#878)
+	//
+	// Used by the session-expiry warning's "Renew Session" action to
+	// re-establish a fresh access token without a full logout. If the
+	// response includes a new token it is stored via setAuthToken (the
+	// backend may instead — or additionally — rotate the cookie itself
+	// via Set-Cookie, matching how the response interceptor's own silent
+	// refresh-on-401 call already treats this endpoint).
+	async refreshSession(): Promise<void> {
+		try {
+			const response = await this.api.post<APIResponse<{ token?: string }>>(
+				'/auth/refresh'
+			);
+			const token = response.data?.data?.token;
+			if (token) {
+				this.setAuthToken(token);
+			}
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
 	// Logout - POST /auth/logout
 	async logout(): Promise<void> {
 		try {
@@ -110,11 +133,11 @@ class AuthService extends BaseApiService {
 
 	// User management
 	setUser(user: User): void {
-		localStorage.setItem(this.USER_PROFILE_KEY, JSON.stringify(user));
+		safeLocalStorage.setItem(this.USER_PROFILE_KEY, JSON.stringify(user));
 	}
 
 	getUser(): User | null {
-		const userStr = localStorage.getItem(this.USER_PROFILE_KEY);
+		const userStr = safeLocalStorage.getItem(this.USER_PROFILE_KEY);
 		return userStr ? JSON.parse(userStr) : null;
 	}
 
@@ -123,7 +146,7 @@ class AuthService extends BaseApiService {
 	}
 
 	protected clearAuth(): void {
-		localStorage.removeItem(this.USER_PROFILE_KEY);
+		safeLocalStorage.removeItem(this.USER_PROFILE_KEY);
 	}
 }
 

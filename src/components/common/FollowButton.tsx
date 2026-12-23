@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import showToast from '@/utils/toast.util';
+import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 interface FollowButtonProps {
   creatorAddress: string;
   isFollowing: boolean;
   onFollow: (creatorAddress: string) => Promise<void>;
   onUnfollow: (creatorAddress: string) => Promise<void>;
+  /** Extra classes so callers can theme the button for their surface. */
+  className?: string;
 }
 
 export default function FollowButton({
@@ -13,6 +17,7 @@ export default function FollowButton({
   isFollowing,
   onFollow,
   onUnfollow,
+  className,
 }: FollowButtonProps) {
   const [loading, setLoading] = useState(false);
 
@@ -24,6 +29,8 @@ export default function FollowButton({
       } else {
         await onFollow(creatorAddress);
       }
+    } catch (error) {
+      showToast.error(getSignatureErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -31,9 +38,13 @@ export default function FollowButton({
 
   return (
     <Button
-      onClick={handleClick}
+      onClick={() => {
+        void handleClick();
+      }}
       disabled={loading}
       variant={isFollowing ? 'outline' : 'default'}
+      aria-pressed={isFollowing}
+      className={className}
       data-testid="follow-button"
     >
       {loading ? 'Loading...' : isFollowing ? 'Following' : 'Follow'}

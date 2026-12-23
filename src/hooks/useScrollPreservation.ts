@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { useEffect, useRef } from 'react';
 
 interface UseScrollPreservationOptions {
@@ -34,11 +35,11 @@ export function useScrollPreservation(
 		// Save scroll position for the previous tab
 		if (previousTabRef.current && previousTabRef.current !== currentTab) {
 			const previousKey = `${storageKey}.${previousTabRef.current}`;
-			window.sessionStorage.setItem(previousKey, String(window.scrollY));
+			safeSessionStorage.setItem(previousKey, String(window.scrollY));
 		}
 
 		// Restore scroll position for the current tab
-		const savedScroll = window.sessionStorage.getItem(fullStorageKey);
+		const savedScroll = safeSessionStorage.getItem(fullStorageKey);
 		if (savedScroll) {
 			const scrollY = Number(savedScroll);
 			if (Number.isFinite(scrollY)) {
@@ -78,7 +79,7 @@ export function useScrollPreservation(
 
 		const handleScroll = () => {
 			const fullStorageKey = `${storageKey}.${currentTab}`;
-			window.sessionStorage.setItem(fullStorageKey, String(window.scrollY));
+			safeSessionStorage.setItem(fullStorageKey, String(window.scrollY));
 		};
 
 		window.addEventListener('scroll', handleScroll, { passive: true });

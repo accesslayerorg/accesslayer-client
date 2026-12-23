@@ -8,7 +8,6 @@
  * default 3 keys for the featured creator; only external seams (course API,
  * toast sink, network badges, animation) are mocked.
  */
-import type { ComponentProps, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -23,6 +22,13 @@ import showToast from '@/utils/toast.util';
 
 vi.mock('@/services/course.service', () => ({
 	courseService: { getCourses: vi.fn() },
+}));
+
+// No backend serves wallet holdings in tests, so stub the service the real
+// `useWalletHoldings` query calls (#921). Server-side holdings resolve empty
+// and the demo quantities still come from LandingPage's local demo state.
+vi.mock('@/services/wallet.service', () => ({
+	fetchWalletHoldings: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/utils/toast.util', () => ({
@@ -78,34 +84,6 @@ vi.mock('@/components/common/FeaturedCreatorAudienceChip', async () => {
 	return {
 		FeaturedCreatorAudienceChip: () =>
 			React.createElement('div', { 'data-testid': 'mock-audience-chip' }),
-	};
-});
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionDivProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionDivProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
 	};
 });
 

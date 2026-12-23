@@ -2,6 +2,10 @@
 
 Thanks for contributing to the frontend for Access Layer, a Stellar-native creator keys marketplace.
 
+## Local assistant files
+
+Do not commit local assistant tooling folders such as `.freebuff`, `.kiro`, or `.kilo`. Those directories hold editor or agent state and specs that are unrelated to building the app. If a spec is still useful, copy it into `docs/specs/` and keep the original tooling folder untracked.
+
 ## Before you start
 
 - Read the [README](./README.md) for product context.
@@ -11,7 +15,7 @@ Thanks for contributing to the frontend for Access Layer, a Stellar-native creat
 
 ## Local setup
 
-1. Install Node.js 20+ and `pnpm`.
+1. Install Node.js `24.13.0` (the exact version in `.nvmrc`) and pnpm `10.6.5` (the version declared in `package.json`). If you use nvm, run `nvm install` and `nvm use` from the repository root. Enable Corepack with `corepack enable` to activate the pinned pnpm version. The committed `.npmrc` enables strict engine checks, so unsupported Node.js versions fail during dependency installation.
 2. Copy `.env.example` to `.env` and adjust values as needed (see [Environment variables](#environment-variables)):
 
    ```bash
@@ -52,6 +56,8 @@ Validation lives in [`src/utils/env.utils.ts`](./src/utils/env.utils.ts).
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `VITE_SEPOLIA_RPC_URL`                                                                         | RPC URL for the Ethereum Sepolia testnet (chain `11155111`). Only needed when testing on Sepolia. |
 | `VITE_MAINNET_RPC_URL`                                                                         | RPC URL for Ethereum mainnet (chain `1`). Only needed when testing against mainnet.               |
+| `VITE_KEY_RENTAL_CONTRACT_ID`                                                                  | Key rental contract (#1360). Leave unset until deployed; rental pages then show as not live.      |
+| `VITE_DEMO_MODE`                                                                               | Demo mode (#1559): `true` runs simulated actions. Development and preview builds only.            |
 | `VITE_UTM_SOURCE`, `VITE_UTM_MEDIUM`, `VITE_UTM_CAMPAIGN`, `VITE_UTM_TERM`, `VITE_UTM_CONTENT` | UTM parameters appended to shared profile links. Leave blank to disable UTM tracking.             |
 
 ### Where to get testnet RPC URLs
@@ -71,10 +77,27 @@ Run these before opening a pull request:
 
 ```bash
 pnpm lint
+pnpm format:check
 pnpm build
 ```
 
+`pnpm lint` uses type-aware TypeScript linting, including
+`@typescript-eslint/no-floating-promises` and
+`@typescript-eslint/no-misused-promises`. Handle async errors with user feedback
+or logging as described in
+[docs/async-promise-conventions.md](./docs/async-promise-conventions.md).
+
+`pnpm build` first runs `pnpm check:assets`, which fails when `index.html`
+references a file that is missing from `public/` (for example the social
+preview image) or when `public/robots.txt` or `public/sitemap.xml` is missing.
+When you add a public static route, add it to `public/sitemap.xml`; when you
+add a private or admin route, add it to `public/robots.txt`.
+
 The repository also uses Husky plus `lint-staged` to run lightweight checks on staged files before commit.
+
+`pnpm lint` includes the recommended `jsx-a11y` rules. Existing findings are ratcheted
+with a warning cap; fix findings and lower the cap rather than increasing it. Any
+`eslint-disable` comment must explain why the exception is necessary.
 
 ## Issue and PR rules
 
@@ -90,6 +113,7 @@ The repository also uses Husky plus `lint-staged` to run lightweight checks on s
 - Keep copy concise and product-specific.
 - Do not reintroduce old template-era pages or branding.
 - Prefer accessible, keyboard-friendly UI behavior.
+- Do not construct `WebSocket` directly (lint enforces this). Subscribe through `socketClient` in [`src/services/socketClient.ts`](./src/services/socketClient.ts), which shares one connection per endpoint and handles reconnects, resubscription and pausing.
 - Keep new routes focused and incremental until the main marketplace flows land.
 - See [docs/adding-page-routes.md](./docs/adding-page-routes.md) for how to register a new page, the file naming convention, and the recommended pattern for auth-protected routes.
 - Non-technical contributors can edit marketing page copy without a local setup — see [docs/marketing-page-copy.md](./docs/marketing-page-copy.md).
@@ -145,3 +169,4 @@ Issues labeled `good first issue` should:
 ## Questions
 
 If something is unclear, open a documentation issue or ask in the repo before starting implementation.
+..

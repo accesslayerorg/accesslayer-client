@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useWalletDetection } from '@/hooks/useStellarWallet';
 
 function Dialog({
 	...props
@@ -60,6 +61,13 @@ function DialogContent({
 			<DialogOverlay />
 			<DialogPrimitive.Content
 				data-slot="dialog-content"
+				// Radix's Dialog.Content does not stamp aria-modal itself;
+				// set it explicitly so every modal built on this shared
+				// component is correctly announced as modal to assistive
+				// tech (#876). role="dialog" and the focus trap /
+				// Escape-to-dismiss / focus-restore behavior are already
+				// provided by Radix.
+				aria-modal="true"
 				className={cn(
 					'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-lg duration-200 outline-none sm:max-w-lg sm:pb-6',
 					className
@@ -154,6 +162,155 @@ function DialogDescription({
 		/>
 	);
 }
+
+export interface WalletHelpModalProps {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}
+
+export function WalletHelpModal({ open, onOpenChange }: WalletHelpModalProps) {
+	const {
+		wallets,
+		detectedReason: reason,
+		checking: isRechecking,
+		recheck,
+		getDiagnostics,
+	} = useWalletDetection();
+	const reasonLabel = reason?.replaceAll('-', ' ');
+	const diagnostics = JSON.stringify(getDiagnostics(), null, 2);
+	const [copied, setCopied] = React.useState(false);
+
+	const copyDiagnostics = React.useCallback(async () => {
+		try {
+			await navigator.clipboard.writeText(diagnostics);
+			setCopied(true);
+			window.setTimeout(() => setCopied(false), 2000);
+		} catch {
+			setCopied(false);
+		}
+	}, [diagnostics]);
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="max-h-[85vh] overflow-y-auto">
+				<DialogHeader>
+					<DialogTitle>Wallet help</DialogTitle>
+					<DialogDescription>
+						{reasonLabel
+							? `We detected: ${reasonLabel}. Try the highlighted fix first.`
+							: 'Follow the steps below to install or connect a Stellar wallet.'}
+					</DialogDescription>
+				</DialogHeader>
+
+				<section aria-labelledby="wallet-install-heading" className="space-y-3">
+					<h3 id="wallet-install-heading" className="text-sm font-semibold">
+						Install a wallet
+					</h3>
+					<ul className="space-y-2">
+						{wallets.map((wallet) => (
+							<li
+								key={wallet.id}
+								className="flex items-center justify-between gap-3 rounded-md border p-3"
+							>
+								<div>
+									<p className="text-sm font-medium">{wallet.name}</p>
+									<p className="text-muted-foreground text-xs">
+										{wallet.installed ? 'Installed' : 'Not detected'}
+									</p>
+								</div>
+								{!wallet.installed && (
+									<a
+										href={`https://www.google.com/search?q=${encodeURIComponent(wallet.name + ' Stellar wallet')}`}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="text-primary text-sm underline"
+									>
+										Install {wallet.name}
+									</a>
+								)}
+							</li>
+						))}
+					</ul>
+					<Button
+						variant="outline"
+						onClick={recheck}
+						disabled={isRechecking}
+						aria-live="polite"
+					>
+						{isRechecking ? 'Rechecking…' : 'Recheck'}
+					</Button>
+				</section>
+
+				<section aria-labelledby="wallet-checklist-heading" className="space-y-2">
+					<h3 id="wallet-checklist-heading" className="text-sm font-semibold">
+						Troubleshooting checklist
+					</h3>
+					<ul className="space-y-2">
+						{checklistItems.map((item) => {
+							const isRelevant = reason === item.reason;
+							return (
+								<li
+									key={item.reason}
+									className={cn(
+										'rounded-md border p-3 text-sm',
+										isRelevant && 'border-primary bg-primary/5'
+									)}
+								>
+									<p className="font-medium">
+										{isRelevant && <span aria-hidden="true">★ </span>}
+										{item.title}
+									</p>
+									<p className="text-muted-foreground text-xs">{item.fix}</p>
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+
+				<DialogFooter>
+					<Button
+						variant="outline"
+						onClick={() => {
+							void copyDiagnostics();
+						}}
+					>
+						{copied ? 'Copied' : 'Copy diagnostics'}
+					</Button>
+					<DialogClose asChild>
+						<Button>Close</Button>
+					</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+const checklistItems: Array<{
+	reason: string;
+	title: string;
+	fix: string;
+}> = [
+	{
+		reason: 'locked',
+		title: 'Wallet is locked',
+		fix: 'Open your wallet extension and unlock it, then press Recheck.',
+	},
+	{
+		reason: 'wrong-network',
+		title: 'Wrong network',
+		fix: 'Switch your wallet to the Stellar network this app uses, then press Recheck.',
+	},
+	{
+		reason: 'blocked-popup',
+		title: 'Pop-ups blocked',
+		fix: 'Allow pop-ups for this site in your browser settings, then try connecting again.',
+	},
+	{
+		reason: 'adblocker',
+		title: 'Ad blocker or extension conflict',
+		fix: 'Disable ad blockers or conflicting extensions for this site, then press Recheck.',
+	},
+];
 
 export {
 	Dialog,
