@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import RecentBuyerActivityFeed from '../RecentBuyerActivityFeed';
 
-const useKeyTrades = vi.hoisted(() => vi.fn());
+const mockUseKeyTrades = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useKeyTrades', () => ({
-	default: (...args: unknown[]) => useKeyTrades(...args),
+	default: (...args: unknown[]) => mockUseKeyTrades(...args),
 }));
 vi.mock('@/hooks/usePrefersReducedMotion', () => ({
 	usePrefersReducedMotion: () => false,
@@ -12,11 +12,11 @@ vi.mock('@/hooks/usePrefersReducedMotion', () => ({
 
 describe('RecentBuyerActivityFeed', () => {
 	beforeEach(() => {
-		useKeyTrades.mockReset();
+		mockUseKeyTrades.mockReset();
 	});
 
 	it('renders loading state', () => {
-		useKeyTrades.mockReturnValue({
+		mockUseKeyTrades.mockReturnValue({
 			trades: [],
 			newTradeIds: new Set(),
 			isLoading: true,
@@ -30,7 +30,7 @@ describe('RecentBuyerActivityFeed', () => {
 
 	it('renders error state and retries', () => {
 		const refetch = vi.fn();
-		useKeyTrades.mockReturnValue({
+		mockUseKeyTrades.mockReturnValue({
 			trades: [],
 			newTradeIds: new Set(),
 			isLoading: false,
@@ -44,7 +44,7 @@ describe('RecentBuyerActivityFeed', () => {
 	});
 
 	it('renders empty state', () => {
-		useKeyTrades.mockReturnValue({
+		mockUseKeyTrades.mockReturnValue({
 			trades: [],
 			newTradeIds: new Set(),
 			isLoading: false,
@@ -57,7 +57,7 @@ describe('RecentBuyerActivityFeed', () => {
 	});
 
 	it('renders trades and marks new ones', () => {
-		useKeyTrades.mockReturnValue({
+		mockUseKeyTrades.mockReturnValue({
 			trades: [
 				{
 					id: 't1',

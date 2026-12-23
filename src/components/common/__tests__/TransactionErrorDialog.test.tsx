@@ -12,10 +12,10 @@ describe('TransactionErrorDialog', () => {
 		entry: {
 			title: 'Insufficient balance',
 			message: 'You do not have enough XLM.',
-			recoveryAction: 'add-funds',
+			recoveryAction: 'add-funds' as const,
 			recoveryLabel: 'Add funds',
 		},
-	} as any;
+	};
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -67,10 +67,10 @@ describe('TransactionErrorDialog', () => {
 					entry: {
 						title: 'Something went wrong',
 						message: 'Try again later.',
-						recoveryAction: 'none',
+						recoveryAction: 'none' as const,
 						recoveryLabel: '',
 					},
-				} as any}
+				}}
 			/>
 		);
 

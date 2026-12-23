@@ -28,7 +28,7 @@ describe('WalletStatusChip', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		copyTextToClipboard.mockResolvedValue(undefined);
-		vi.mocked(useDisconnect).mockReturnValue({ disconnect } as any);
+		vi.mocked(useDisconnect).mockReturnValue({ disconnect } as unknown as ReturnType<typeof useDisconnect>);
 	});
 
 	it('renders connect link when disconnected', () => {

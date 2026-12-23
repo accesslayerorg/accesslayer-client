@@ -14,7 +14,7 @@ vi.mock('@/hooks/useKeySocialFeed', () => ({
 }));
 
 vi.mock('../PostComposer', () => ({
-	default: ({ onSubmit }: { onSubmit: (input: any) => Promise<void> }) => (
+	default: ({ onSubmit }: { onSubmit: (input: { content: string; imageUrl?: string; linkUrl?: string; isGated?: boolean; minHoldingThreshold?: number }) => Promise<void> }) => (
 		<button onClick={() => void onSubmit({ content: 'hi' })} type="button">
 			Mock Composer
 		</button>
