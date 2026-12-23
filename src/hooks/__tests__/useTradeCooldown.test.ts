@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useTradeCooldown } from '@/hooks/useTradeCooldown';
 import * as useTradeCooldownStatusModule from '@/hooks/useTradeCooldownStatus';
 import * as tradeCooldownUtils from '@/utils/tradeCooldown.utils';

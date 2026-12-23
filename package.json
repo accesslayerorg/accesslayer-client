@@ -5,6 +5,8 @@
 	"packageManager": "pnpm@10.6.5",
 	"pnpm": {
 		"overrides": {
+			"axios": "^1.21.0",
+			"es-toolkit": "^1.53.1",
 			"parse5": "8.1.1"
 		}
 	},
@@ -118,6 +120,8 @@
 	},
 	"pnpm": {
 		"overrides": {
+			"axios": "^1.21.0",
+			"es-toolkit": "^1.53.1",
 			"parse5": "8.1.1"
 		}
 	},
