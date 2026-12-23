@@ -3,11 +3,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GraduatedCurvePanel, { type GraduatedCurveMilestone } from '../GraduatedCurvePanel';
 
-vi.mock('@/components/common/BondingCurveChart', () => ({
-	BondingCurveChart: ({ data }: { data: unknown[] }) => (
+vi.mock('@/components/common/BondingCurveChart', () => {
+	const MockChart = ({ data }: { data: unknown[] }) => (
 		<div data-testid="mock-graduated-chart" data-points={JSON.stringify(data)} />
-	),
-}));
+	);
+	return { default: MockChart, BondingCurveChart: MockChart };
+});
 
 describe('GraduatedCurvePanel', () => {
 	it('limits the configuration to five milestone rows', async () => {

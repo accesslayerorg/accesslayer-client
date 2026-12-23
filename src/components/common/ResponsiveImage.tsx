@@ -62,7 +62,7 @@ export const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
 		return (
 			<div
 				role="img"
-				aria-label={alt || fallbackLabel || 'Image placeholder'}
+				aria-label={fallbackLabel || alt || 'Image placeholder'}
 				data-testid="responsive-image-fallback"
 				className={cn(
 					'relative flex size-full items-center justify-center overflow-hidden bg-slate-800 text-slate-400 select-none',

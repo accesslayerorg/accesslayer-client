@@ -74,7 +74,7 @@ describe('BondingCurveChart mobile resize (#1055)', () => {
 		// (The inner recharts div is measurement-driven and reads 0px in
 		// jsdom, so it is deliberately not asserted here.)
 		const surface = container.querySelector<HTMLElement>(
-			':scope > div > div'
+			'[data-testid="bonding-curve-chart-surface"]'
 		);
 		expect(surface).not.toBeNull();
 		expect(surface?.style.width).toBe('100%');

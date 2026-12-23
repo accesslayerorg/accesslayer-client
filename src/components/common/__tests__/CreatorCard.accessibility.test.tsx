@@ -1,9 +1,22 @@
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import CreatorCard from '@/components/common/CreatorCard';
 vi.mock('@/components/common/PrefetchLink', () => ({
-	default: ({ children, to, ...props }: any) => <a href={typeof to === 'string' ? to : '#'} {...props}>{children}</a>,
+	default: ({
+		children,
+		to,
+		...props
+	}: {
+		children?: ReactNode;
+		to?: unknown;
+		[key: string]: unknown;
+	}) => (
+		<a href={typeof to === 'string' ? to : '#'} {...props}>
+			{children}
+		</a>
+	),
 }));
 
 import type { Course } from '@/services/course.service';
@@ -39,6 +52,7 @@ const creator: Course = {
 	category: 'Design',
 	level: 'BEGINNER',
 	change24h: 50,
+	priceHistory: [8, 12],
 };
 
 describe('CreatorCard accessibility', () => {
