@@ -79,6 +79,13 @@ async function setOffered(user: User, amount: string) {
 	await user.tab();
 }
 
+async function setDesired(user: User, amount: string) {
+	const input = screen.getByLabelText('Amount wanted');
+	await user.clear(input);
+	await user.type(input, amount);
+	await user.tab();
+}
+
 const createButton = () =>
 	screen.getByRole('button', { name: /create proposal/i });
 
@@ -115,11 +122,13 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 		const { user, onOpenChange } = await renderForm();
 		await chooseKeys(user);
 		await setOffered(user, '2');
+		// Keep both legs at parity so the #1650 deviation gate allows submitting.
+		await setDesired(user, '2');
 		await user.type(
 			screen.getByLabelText('Counterparty wallet address'),
 			` ${TEST_CREATOR_ADDRESS} `
 		);
-		expect(screen.getByText('2 keys')).toBeInTheDocument();
+		expect(screen.getAllByText('2 keys')).toHaveLength(2);
 		expect(screen.getByText('Expires in 1 hour')).toBeInTheDocument();
 
 		await user.click(createButton());
@@ -134,7 +143,7 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 			offeredAmount: 2,
 			desiredKeyId: 'grace',
 			desiredKeyName: 'Grace Keys',
-			desiredAmount: 1,
+			desiredAmount: 2,
 			counterpartyAddress: TEST_CREATOR_ADDRESS,
 			expiryHours: 1,
 		});
@@ -151,6 +160,39 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 
 		await user.click(within(dialog).getByRole('button', { name: 'Done' }));
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it('blocks submission when parity deviation exceeds the tolerance (#1650)', async () => {
+		const { user } = await renderForm();
+		await chooseKeys(user);
+		// 1 Ada key (10 XLM) for 3 Grace keys (30 XLM) = 200% deviation.
+		await setDesired(user, '3');
+
+		expect(screen.getByTestId('swap-parity-deviation')).toHaveTextContent(
+			'200.00%'
+		);
+		expect(screen.getByTestId('swap-parity-preview').className).toContain(
+			'red'
+		);
+		expect(createButton()).toBeDisabled();
+		expect(screen.getByTestId('swap-create-submit')).toHaveAttribute(
+			'data-parity-blocked'
+		);
+
+		await user.click(createButton());
+		expect(mockCreate).not.toHaveBeenCalled();
+	});
+
+	it('allows submission when both legs are at parity (#1650)', async () => {
+		const { user } = await renderForm();
+		await chooseKeys(user);
+		await setOffered(user, '3');
+		await setDesired(user, '3');
+
+		expect(screen.getByTestId('swap-parity-deviation')).toHaveTextContent(
+			'0.00%'
+		);
+		expect(createButton()).toBeEnabled();
 	});
 
 	it('reports a failed copy', async () => {
