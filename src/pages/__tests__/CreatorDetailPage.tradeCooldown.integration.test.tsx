@@ -58,6 +58,9 @@ vi.mock('@/services/course.service', async importOriginal => {
 		courseService: {
 			...actual.courseService,
 			getTradeCooldownStatus: vi.fn(),
+			// Per-wallet endpoint (#1653): 404 -> null, so the key-level
+			// endpoint these tests drive stays in charge.
+			getKeyWalletCooldown: vi.fn(async () => null),
 		},
 	};
 });
@@ -143,13 +146,19 @@ describe('CreatorDetailPage trade cooldown countdown (#998)', () => {
 		const countdown = screen.getByTestId('trade-cooldown-text');
 		expect(countdown).toHaveTextContent(/Cooldown \d{1,2}m \d{2}s/);
 
-		// Tooltip explains the creator-set policy.
+		// Tooltip explains the creator-set policy. Scope to the tooltip because
+		// the cooldown banner shows the same policy text (#1653).
+		const tooltips = screen
+			.getAllByRole('tooltip')
+			.map(tooltip => tooltip.textContent ?? '');
 		expect(
-			screen.getByText(/You can trade this key again in/i)
-		).toBeInTheDocument();
+			tooltips.some(text => /You can trade this key again in/i.test(text))
+		).toBe(true);
 		expect(
-			screen.getByText(/cooldown between trades, set by the creator/i)
-		).toBeInTheDocument();
+			tooltips.some(text =>
+				/cooldown between trades, set by the creator/i.test(text)
+			)
+		).toBe(true);
 	});
 
 	it('keeps the Buy button enabled when no cooldown is in effect', async () => {

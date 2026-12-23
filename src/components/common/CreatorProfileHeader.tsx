@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import ShareQrModal from '@/components/common/ShareQrModal';
 import { buildCreatorProfileReferralLink } from '@/utils/referral.utils';
+import TransferRestrictedBadge from '@/components/common/TransferRestrictedBadge';
+import type { TransferRestrictionMetadata } from '@/types/transferRestriction';
 
 interface CreatorProfileHeaderProps {
 	name: string;
@@ -37,6 +39,8 @@ interface CreatorProfileHeaderProps {
 	isVerified?: boolean;
 	bio?: string | null;
 	priceStroops?: number | null;
+	/** Transfer restriction metadata used for the header badge (#1674). */
+	transferRestrictions?: Partial<TransferRestrictionMetadata> | null;
 	className?: string;
 	connectedWalletAddress?: string | null;
 	showBackButton?: boolean;
@@ -60,6 +64,7 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 	isVerified,
 	bio,
 	priceStroops,
+	transferRestrictions,
 	className,
 	connectedWalletAddress,
 	showBackButton = false,
@@ -210,6 +215,7 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 									{symbol}
 								</span>
 							)}
+							<TransferRestrictedBadge metadata={transferRestrictions} />
 							{whitelistBadge && (
 								<div className="shrink-0">{whitelistBadge}</div>
 							)}
