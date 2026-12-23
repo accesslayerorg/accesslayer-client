@@ -5,11 +5,9 @@ export * from './course/course.market.types';
 import { courseCatalogMethods } from './course/course.catalog.methods';
 import { courseConfigMethods } from './course/course.config.methods';
 import { courseMarketMethods } from './course/course.market.methods';
-import { BaseApiService, ApiError, type APIResponse } from './api.service';
+import { BaseApiService } from './api.service';
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
-import type { ContractDynamicFeeRate } from '@/utils/dynamicFeeRate.utils';
-import { cacheManager } from '@/utils/cache.utils';
 import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 
 export interface Course {
