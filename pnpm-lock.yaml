@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  axios: ^1.21.0
-  es-toolkit: ^1.53.1
+  axios: 1.23.0
+  es-toolkit: 1.54.0
   parse5: 8.1.1
 
 importers:
@@ -56,7 +56,7 @@ importers:
         specifier: ^3.14.28
         version: 3.14.31(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       axios:
-        specifier: ^1.21.0
+        specifier: 1.23.0
         version: 1.23.0
       canvas-confetti:
         specifier: ^1.9.4
@@ -3327,7 +3327,7 @@ packages:
     resolution: {integrity: sha512-aR99oXhpEDGo0UuAlYcn2iGRds30k366Zfa05XWScR9QaQD4JYiP3/1Qt1u7YlefUOK+cn0CcwoL1oefavQUlQ==}
     deprecated: axios-retry is no longer maintained. See https://github.com/softonic/axios-retry for alternatives.
     peerDependencies:
-      axios: ^1.21.0
+      axios: 1.23.0
 
   axios@1.23.0:
     resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
