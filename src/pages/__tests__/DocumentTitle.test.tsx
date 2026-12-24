@@ -4,9 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/pages/HomePage';
 import ProfilePage from '@/pages/ProfilePage';
 
-vi.mock('wagmi', () => ({
-	useAccount: () => ({ address: undefined, isConnected: false }),
-}));
 vi.mock('@/components/home/Header', () => ({
 	default: () => <header>Header</header>,
 }));
@@ -57,6 +54,7 @@ vi.mock('@/hooks/useProfileStore', () => ({
 }));
 vi.mock('@/hooks/useWallet', () => ({
 	useWalletHoldings: () => ({ data: [], isLoading: false }),
+	useWalletBadges: () => ({ data: [], isLoading: false }),
 }));
 vi.mock('@/hooks/useCreatorPrices', () => ({
 	useCreatorPrices: () => ({ data: [], isLoading: false }),

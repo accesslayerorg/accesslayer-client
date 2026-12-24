@@ -183,7 +183,7 @@ describe('mergeRevenueDistributions (#1223)', () => {
 
 	it('merges both sources newest first', () => {
 		const merged = mergeRevenueDistributions(
-			[distribution({ id: 'dist-remote', timestamp: 2_000 })],
+			[distribution({ id: 'dist-remote', timestamp: 1_800_000_000_000 })],
 			[localRecord]
 		);
 

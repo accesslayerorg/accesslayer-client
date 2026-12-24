@@ -47,6 +47,7 @@ interface CreatorProfileHeaderProps {
 	onBack?: () => void;
 	isOnChainLoading?: boolean;
 	onReport?: () => void;
+	whitelistBadge?: React.ReactNode;
 }
 
 const CREATOR_PROFILE_SUBTITLE_WRAP_CLASS_NAME =
@@ -70,6 +71,7 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 	onBack,
 	isOnChainLoading = false,
 	onReport,
+	whitelistBadge,
 }) => {
 	const [copied, setCopied] = useState(false);
 	const [isScrolled, setIsScrolled] = useState(false);
@@ -214,6 +216,9 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 								</span>
 							)}
 							<TransferRestrictedBadge metadata={transferRestrictions} />
+							{whitelistBadge && (
+								<div className="shrink-0">{whitelistBadge}</div>
+							)}
 						</div>
 						{!isScrolled ? (
 							<div className="animate-in fade-in slide-in-from-top-1 duration-300">

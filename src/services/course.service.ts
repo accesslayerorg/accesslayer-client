@@ -9,6 +9,7 @@ import { courseMarketMethods } from './course/course.market.methods';
 
 export class CourseService extends BaseApiService {
 	PROFILE_CACHE_TTL = 30000;
+
 }
 
 Object.assign(

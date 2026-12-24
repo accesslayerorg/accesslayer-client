@@ -2,70 +2,6 @@
 	"$comment": "High/critical advisories accepted temporarily. Each needs a reason, addedOn and expiresOn (YYYY-MM-DD). Expired entries fail CI. See docs/dependency-management.md.",
 	"exceptions": [
 		{
-			"id": "GHSA-3pq3-5fj3-cg6v",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-542g-h47m-68v8",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-c29m-xwm3-cm6r",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-gcfj-64vw-6mp9",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via wagmi@2.19.5. Fix by upgrading to axios >=1.18.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-m8m8-qj5v-23w3",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-mghh-pgcx-3jjj",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-r4gj-5m52-g5wh",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-x97p-jq2g-jp4f",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to axios >=1.20.0 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
 			"id": "GHSA-6j4f-fj2g-mc7p",
 			"package": "brace-expansion",
 			"severity": "high",
@@ -110,38 +46,6 @@
 			"package": "decode-uri-component",
 			"severity": "high",
 			"reason": "Pre-existing when the audit gate was adopted; transitive via wagmi@2.19.5. Fix by upgrading to decode-uri-component >=0.5.1 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-8r9p-f939-6h3c",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.1 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-mrwp-f3q8-3g9p",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.2 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-q3jh-wrc6-jgq8",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.1 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-hmw2-7cc7-3qxx",
-			"package": "form-data",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to form-data >=4.0.6 through Dependabot.",
 			"addedOn": "2026-12-21",
 			"expiresOn": "2027-02-28"
 		},

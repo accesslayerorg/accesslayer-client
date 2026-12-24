@@ -33,6 +33,8 @@ export interface TradeDialogProps {
 	launchPenaltyBps?: number | null;
 	/** Max buy quantity allowed per transaction; null means no limit. */
 	maxBuyQuantity?: number | null;
+	/** Max keys a wallet may hold for this creator; null/undefined means unlimited (#1015). */
+	holdingCap?: number | null;
 	/** Keys still available to mint for this creator; null means no ceiling (#753). */
 	availableSupply?: number | null;
 	/** Live key trading config carrying the bid-ask spread (#951). */

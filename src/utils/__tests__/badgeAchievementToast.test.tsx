@@ -55,6 +55,10 @@ describe('showBadgeEarnedToast (#1222)', () => {
 		expect(screen.getByTestId('badge-earned-toast')).toBeInTheDocument();
 
 		act(() => {
+			vi.advanceTimersByTime(1);
+		});
+		act(() => {
+			// Allow the 1s exit removal delay after the toast duration expires.
 			vi.advanceTimersByTime(1_000);
 		});
 		expect(screen.queryByTestId('badge-earned-toast')).not.toBeInTheDocument();
