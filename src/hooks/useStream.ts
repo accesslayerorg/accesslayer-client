@@ -55,12 +55,6 @@ export function useStream(
 	}, [stream]);
 
 	const mutation = useMutation({
-		mutationFn: (amount: number) =>
-			creatorStreamContractService.withdraw(
-				streamId,
-				amount,
-				stream?.creatorAddress ?? initialStream?.creatorAddress,
-				stream ?? undefined
 		mutationFn: async (amount: number) =>
 			requireTransactionHash(
 				await creatorStreamContractService.withdraw(streamId, amount)
