@@ -109,7 +109,7 @@ describe('useStakerProtocolRevenue', () => {
 
 		expect(result.current.data?.pages).toHaveLength(1);
 
-		result.current.fetchNextPage();
+		void result.current.fetchNextPage();
 
 		await waitFor(() => !result.current.isFetchingNextPage);
 
@@ -174,18 +174,18 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 50,
-				} as any,
+				},
 				{
 					keyId: 'creator2',
 					name: 'Creator 2',
 					quantity: 5,
 					unclaimedDividend: 25,
-				} as any,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -206,12 +206,12 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 0,
-				} as any,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -230,12 +230,12 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: undefined,
-				} as any,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -251,7 +251,7 @@ describe('useClaimableRevenue', () => {
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as any);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -268,7 +268,7 @@ describe('useClaimableRevenue', () => {
 			isLoading: true,
 			isError: false,
 			error: null,
-		} as any);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),

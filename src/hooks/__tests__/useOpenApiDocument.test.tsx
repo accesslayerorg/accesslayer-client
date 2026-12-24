@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, type MockInstance } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -6,7 +6,7 @@ import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } fro
 
 describe('useOpenApiDocument', () => {
 	let queryClient: QueryClient;
-	let fetchSpy: any;
+	let fetchSpy: MockInstance<typeof fetch>;
 
 	beforeEach(() => {
 		queryClient = new QueryClient({
@@ -227,8 +227,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles abort signal', async () => {
-		const abortController = new AbortController();
-
 		fetchSpy.mockImplementation(async (url, options) => {
 			const signal = options?.signal as AbortSignal;
 			if (signal?.aborted) {

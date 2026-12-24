@@ -61,7 +61,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -90,7 +90,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -118,7 +118,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -147,7 +147,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -175,7 +175,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -234,7 +234,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -262,7 +262,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -285,7 +285,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -315,7 +315,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -334,7 +334,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -364,7 +364,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }
@@ -395,7 +395,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as any,
+					'30d',
 					positions
 				),
 			{ wrapper }

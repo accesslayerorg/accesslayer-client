@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useDiscoveryAdvancedSearch, useSavedViews } from '@/hooks/useDiscoveryAdvancedSearch';
 import { keyReputationService } from '@/services/keyReputation.service';
 import type { Course } from '@/services/course.service';
+import type { DiscoveryFilters } from '@/utils/advancedSearch.utils';
 import { safeLocalStorage } from '@/lib/storage';
 
 vi.mock('@/services/keyReputation.service', () => ({
@@ -65,15 +66,12 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minVolume: 600,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
 		// Should include creator1 (1000), creator2 (2000), exclude creator3 (500)
-		const allResults = [
-			...result.current.trendingKeys,
-			...result.current.newListings,
-		];
 		expect(result.current.isLoadingReputation).toBe(false);
 	});
 
@@ -86,7 +84,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -107,7 +106,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -128,7 +128,8 @@ describe('useDiscoveryAdvancedSearch', () => {
 				newListings: mockNewListings,
 				filters: {
 					minReputation: 80,
-				} as any,
+					supplyCappedOnly: false,
+				},
 			})
 		);
 
@@ -150,7 +151,10 @@ describe('useDiscoveryAdvancedSearch', () => {
 				}),
 			{
 				initialProps: {
-					filters: { minReputation: 80 } as any,
+					filters: {
+						minReputation: 80,
+						supplyCappedOnly: false,
+					} satisfies DiscoveryFilters,
 				},
 			}
 		);
@@ -158,16 +162,11 @@ describe('useDiscoveryAdvancedSearch', () => {
 		mockGetKeyReputation.mockResolvedValue({ score: 90 });
 
 		// Change filter to new keys list
-		const newTrendingKeys: Course[] = [
-			{
-				id: 'creator4',
-				title: 'Creator 4',
-				volume24h: 1500,
-			} as Course,
-		];
-
 		rerender({
-			filters: { minReputation: 80 } as any,
+			filters: {
+				minReputation: 80,
+				supplyCappedOnly: false,
+			} satisfies DiscoveryFilters,
 		});
 
 		// Should not crash
