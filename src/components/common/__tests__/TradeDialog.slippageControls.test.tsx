@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import TradeDialog from '../TradeDialog';
 
 describe('TradeDialog slippage protection controls (#919)', () => {
@@ -150,18 +151,20 @@ describe('TradeDialog slippage protection controls (#919)', () => {
 		const onConfirm = vi.fn();
 
 		render(
-			<TradeDialog
-				open={true}
-				side="buy"
-				creatorName="Alex Rivers"
-				availableHoldings={10}
-				keyPriceStroops={1_000_000}
-				protocolFeeBps={0}
-				creatorFeeBps={0}
-				requireConfirmation={true}
-				onOpenChange={vi.fn()}
-				onConfirm={onConfirm}
-			/>
+			<MemoryRouter>
+				<TradeDialog
+					open={true}
+					side="buy"
+					creatorName="Alex Rivers"
+					availableHoldings={10}
+					keyPriceStroops={1_000_000}
+					protocolFeeBps={0}
+					creatorFeeBps={0}
+					requireConfirmation={true}
+					onOpenChange={vi.fn()}
+					onConfirm={onConfirm}
+				/>
+			</MemoryRouter>
 		);
 
 		const amountInput = screen.getByTestId('trade-dialog-amount');

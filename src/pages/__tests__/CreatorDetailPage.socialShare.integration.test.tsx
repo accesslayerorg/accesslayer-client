@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as clipboardUtils from '@/utils/clipboard.utils';
 
 vi.mock('@/hooks/useCreators', () => ({
+	CREATOR_DETAIL_REFRESH_INTERVAL_MS: 30_000,
 	useCreatorDetail: vi.fn(),
 	useSetCoCreator: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 	usePriceHistory: vi.fn(() => ({ data: [], isLoading: false })),
@@ -134,9 +135,15 @@ describe('CreatorDetailPage Social Share Functionality (#1050)', () => {
 		fireEvent.change(amountInput, { target: { value: '2' } });
 		await screen.findByTestId('buy-fee-breakdown');
 
+		fireEvent.click(screen.getByTestId('slippage-preset-2'));
+
 		if (screen.queryByTestId('price-impact-override-checkbox')) {
 			fireEvent.click(screen.getByTestId('price-impact-override-checkbox'));
 		}
+
+		await waitFor(() => {
+			expect(screen.getByTestId('trade-dialog-confirm')).not.toBeDisabled();
+		});
 
 		// Click Confirm in trade dialog (opens confirmation modal)
 		const dialogConfirm = screen.getByTestId('trade-dialog-confirm');
