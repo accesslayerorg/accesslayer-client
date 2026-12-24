@@ -192,22 +192,6 @@
 			"reason": "Pre-existing when the audit gate was adopted; transitive via wagmi@2.19.5. Fix by upgrading to zod >=4.6.6 through Dependabot.",
 			"addedOn": "2026-12-21",
 			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-6746-99mh-37fc",
-			"package": "axios",
-			"severity": "high",
-			"reason": "Transitive dependency via @stellar/stellar-sdk@17.0.1 and wagmi@2.19.5. Fix by upgrading to axios >=1.21.0 through Dependabot.",
-			"addedOn": "2026-12-23",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-mc5p-3gj7-h877",
-			"package": "es-toolkit",
-			"severity": "high",
-			"reason": "Transitive dependency via recharts. Fix by upgrading to es-toolkit >=1.53.1 through Dependabot.",
-			"addedOn": "2026-12-23",
-			"expiresOn": "2027-02-28"
 		}
 	]
 }
