@@ -882,6 +882,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				maxPriceStroops={slippageBounds?.maxPriceStroops ?? null}
 				minPriceStroops={slippageBounds?.minPriceStroops ?? null}
 				priceImpactPercent={priceImpactPercent}
+				keyId={creatorId}
 				onConfirm={handleConfirmSubmission}
 				nonceState={
 					activeWallet
