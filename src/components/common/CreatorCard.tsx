@@ -539,10 +539,16 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 								minHeight={40}
 							>
 								<div className="mt-3">
-									<Sparkline
-										data={creator.priceHistory}
-										color={lineColor}
-									/>
+									<div
+										role="img"
+										aria-label={priceChartAccessibility.summary}
+										aria-describedby={priceChartDescriptionId}
+									>
+										<Sparkline
+											data={creator.priceHistory}
+											color={lineColor}
+										/>
+									</div>
 									<table
 										id={priceChartDescriptionId}
 										className="sr-only"

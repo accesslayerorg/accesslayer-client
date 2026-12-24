@@ -165,7 +165,9 @@ describe('GlobalSearch (#1053)', () => {
 
 		// Verify Keys group
 		expect(screen.getByTestId('global-search-group-keys')).toBeInTheDocument();
-		expect(screen.getByText('Alpha Key')).toBeInTheDocument();
+		expect(screen.getByTestId('global-search-item-key')).toHaveTextContent(
+			'Alpha Key'
+		);
 
 		// Verify Creators group
 		expect(screen.getByTestId('global-search-group-creators')).toBeInTheDocument();

@@ -1,13 +1,18 @@
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import TradeConfirmationModal from '../TradeConfirmationModal';
+
+const renderWithRouter = (ui: ReactElement) =>
+	render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('TradeConfirmationModal', () => {
 	it('renders buy confirmation modal with correct max_price bound', () => {
 		const onConfirm = vi.fn();
 		const onCancel = vi.fn();
 
-		render(
+		renderWithRouter(
 			<TradeConfirmationModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -57,7 +62,7 @@ describe('TradeConfirmationModal', () => {
 	});
 
 	it('renders sell confirmation modal with correct min_price bound', () => {
-		render(
+		renderWithRouter(
 			<TradeConfirmationModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -88,7 +93,7 @@ describe('TradeConfirmationModal', () => {
 	});
 
 	it('displays price impact warning when impact exceeds 5%', () => {
-		render(
+		renderWithRouter(
 			<TradeConfirmationModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -111,7 +116,7 @@ describe('TradeConfirmationModal', () => {
 	});
 
 	it('disables buttons when submitting', () => {
-		render(
+		renderWithRouter(
 			<TradeConfirmationModal
 				open={true}
 				onOpenChange={vi.fn()}

@@ -21,7 +21,10 @@ export interface UseStreamResult {
 	error: Error | null;
 }
 
-export function useStream(streamId: string): UseStreamResult {
+export function useStream(
+	streamId: string,
+	initialStream?: EarningsStream
+): UseStreamResult {
 	const queryClient = useQueryClient();
 
 	const {
@@ -30,7 +33,13 @@ export function useStream(streamId: string): UseStreamResult {
 		error,
 	} = useQuery({
 		queryKey: queryKeys.stream.detail(streamId),
-		queryFn: () => creatorStreamContractService.getStream(streamId),
+		queryFn: () =>
+			creatorStreamContractService.getStream(
+				streamId,
+				initialStream?.creatorAddress
+			),
+		initialData: initialStream,
+		staleTime: 30_000,
 		enabled: Boolean(streamId),
 	});
 
@@ -98,6 +107,7 @@ export function useCreatorStreams(creatorAddress?: string) {
 	} = useQuery({
 		queryKey: queryKeys.stream.list(creatorAddress),
 		queryFn: () => creatorStreamContractService.getStreams(creatorAddress),
+		enabled: Boolean(creatorAddress),
 	});
 
 	return {

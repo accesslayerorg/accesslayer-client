@@ -4,6 +4,7 @@
  * clipboard + toast confirmation on the referral link.
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,7 +101,9 @@ function renderPage() {
 
 	return render(
 		<QueryClientProvider client={queryClient}>
-			<ReferralDashboardPage />
+			<MemoryRouter>
+				<ReferralDashboardPage />
+			</MemoryRouter>
 		</QueryClientProvider>
 	);
 }
@@ -190,7 +193,7 @@ describe('ReferralDashboardPage (#1119)', () => {
 		).toHaveTextContent('Tier 1');
 		expect(
 			within(rows[0]).getByTestId('referral-earning-amount')
-		).toHaveTextContent('2 XLM');
+		).toHaveTextContent('2.00 XLM');
 		expect(
 			within(rows[1]).getByTestId('referral-earning-tier')
 		).toHaveTextContent('Tier 2');

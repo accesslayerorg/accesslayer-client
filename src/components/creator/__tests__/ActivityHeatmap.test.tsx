@@ -1,11 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ActivityHeatmap } from '../ActivityHeatmap';
 import { keyTradeService, type KeyTrade } from '@/services/keyTrades.service';
 import { aggregateHeatmap, getLocalDayAndHour } from '@/hooks/useActivityHeatmap';
 
-const mockTrades: KeyTrade[] = [
+	const TEST_NOW_MS = Date.parse('2026-06-18T12:00:00.000Z');
+
+	const mockTrades: KeyTrade[] = [
 	{
 		id: 't-1',
 		keyId: 'creator-test',
@@ -43,6 +45,11 @@ describe('ActivityHeatmap (#1486)', () => {
 			defaultOptions: { queries: { retry: false } },
 		});
 		vi.clearAllMocks();
+		vi.spyOn(Date, 'now').mockReturnValue(TEST_NOW_MS);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it('aggregates trade counts and volume correctly into grid cells', () => {

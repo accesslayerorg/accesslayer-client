@@ -30,13 +30,49 @@ function renderPage() {
 describe('DcaPlansPage (#1470)', () => {
 	beforeEach(() => {
 		localStorage.clear();
+		const wallet = 'GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI';
+		const plan = {
+			id: 'dca-plan-test',
+			creatorKeyId: 'creator-1',
+			creatorName: 'Test Key',
+			wallet,
+			amountPerPurchaseXlm: 10,
+			amountPerPurchaseStroops: 100000000,
+			frequency: 'daily',
+			startDate: new Date().toISOString(),
+			endDate: null,
+			totalCapXlm: 100,
+			maxSlippagePercent: 1,
+			approvedBudgetXlm: 100,
+			status: 'active',
+			nextRunTime: new Date(Date.now() + 86400000).toISOString(),
+			consecutiveFailures: 0,
+			totalInvestedXlm: 100,
+			totalQuantityBought: 8,
+			averagePriceXlm: 12.5,
+			runs: [
+				{
+					id: 'run-3',
+					planId: 'dca-plan-test',
+					timestamp: new Date().toISOString(),
+					status: 'skipped',
+					skipReason: 'Insufficient balance',
+				},
+			],
+			createdAt: new Date().toISOString(),
+			updatedAt: new Date().toISOString(),
+		};
+		localStorage.setItem(
+			'accesslayer_dca_plans',
+			JSON.stringify([plan])
+		);
 	});
 
 	it('renders existing DCA plans, average price, and per-run history with skipped reasons', async () => {
 		renderPage();
 
 		expect(await screen.findByTestId('dca-plans-list')).toBeInTheDocument();
-		expect(screen.getByTestId('dca-avg-price-dca-plan-1')).toHaveTextContent('12.50 XLM');
+		expect(screen.getByTestId('dca-avg-price-dca-plan-test')).toHaveTextContent('12.50 XLM');
 		expect(screen.getByTestId('dca-history-table')).toBeInTheDocument();
 		expect(screen.getByTestId('run-skip-reason-run-3')).toHaveTextContent('Insufficient balance');
 	});
@@ -44,18 +80,18 @@ describe('DcaPlansPage (#1470)', () => {
 	it('pauses and resumes a plan immediately', async () => {
 		renderPage();
 
-		const pauseBtn = await screen.findByTestId('pause-plan-btn-dca-plan-1');
+		const pauseBtn = await screen.findByTestId(/^pause-plan-btn-/);
 		fireEvent.click(pauseBtn);
 
 		await waitFor(() => {
-			expect(screen.getByTestId('dca-status-badge-dca-plan-1')).toHaveTextContent('paused');
+			expect(screen.getByTestId('dca-status-badge-dca-plan-test')).toHaveTextContent('paused');
 		});
 
-		const resumeBtn = await screen.findByTestId('resume-plan-btn-dca-plan-1');
+		const resumeBtn = await screen.findByTestId(/^resume-plan-btn-/);
 		fireEvent.click(resumeBtn);
 
 		await waitFor(() => {
-			expect(screen.getByTestId('dca-status-badge-dca-plan-1')).toHaveTextContent('active');
+			expect(screen.getByTestId('dca-status-badge-dca-plan-test')).toHaveTextContent('active');
 		});
 	});
 

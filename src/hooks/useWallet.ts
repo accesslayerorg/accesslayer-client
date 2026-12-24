@@ -28,7 +28,9 @@ import type {
 import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
 import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
-import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
+import {
+	assertSimulatedCallAllowed,
+} from '@/utils/demoMode.utils';
 import {
 	createSimulatedTransactionHash,
 	requireTransactionHash,

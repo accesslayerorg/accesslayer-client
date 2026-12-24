@@ -143,7 +143,7 @@ describe('DropdownMenu', () => {
 					<Button>Menu</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent>
-					<DropdownMenuItem disabled onClick={handleClick}>
+					<DropdownMenuItem disabled onSelect={handleClick}>
 						Disabled Option
 					</DropdownMenuItem>
 				</DropdownMenuContent>

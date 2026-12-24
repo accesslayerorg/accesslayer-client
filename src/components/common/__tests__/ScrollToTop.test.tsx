@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitForElementToBeRemoved } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ScrollToTop from '@/components/common/ScrollToTop';
 
 describe('ScrollToTop', () => {
@@ -40,7 +40,11 @@ describe('ScrollToTop', () => {
 		window.scrollY = 50;
 		fireEvent.scroll(window);
 		
-		await waitForElementToBeRemoved(() => screen.queryByLabelText('Scroll to top'));
+		await waitFor(() =>
+			expect(
+				screen.queryByLabelText('Scroll to top')
+			).not.toBeInTheDocument()
+		);
 	});
 
 	it('triggers window.scrollTo when clicked', () => {

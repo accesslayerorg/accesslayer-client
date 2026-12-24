@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import {
@@ -67,7 +67,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages).toHaveLength(1);
 		expect(result.current.data?.pages[0].items).toHaveLength(2);
@@ -84,7 +84,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages[0].items).toHaveLength(0);
 	});
@@ -105,13 +105,15 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages).toHaveLength(1);
 
-		void result.current.fetchNextPage();
+		await result.current.fetchNextPage();
 
-		await waitFor(() => !result.current.isFetchingNextPage);
+		await waitFor(() =>
+			expect(result.current.isFetchingNextPage).toBe(false)
+		);
 
 		expect(result.current.data?.pages).toHaveLength(2);
 		expect(mockFetchProtocolRevenuePage).toHaveBeenCalledWith(
@@ -142,7 +144,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error).toBeDefined();
 	});
@@ -289,9 +291,11 @@ describe('useClaimHistory', () => {
 	it('loads claim history from localStorage on mount', () => {
 		const history = [
 			{
+				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -314,9 +318,11 @@ describe('useClaimHistory', () => {
 	it('appends new claim records to history', () => {
 		const existing = [
 			{
+				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -326,13 +332,17 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				id: 'claim2',
 				creatorId: 'creator2',
 				amount: 50,
 				timestamp: Date.now(),
+				transactionHash: 'hash2',
 			},
 		];
 
-		result.current.appendHistory(newRecords);
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(result.current.history).toHaveLength(2);
 		// Newest first
@@ -344,14 +354,18 @@ describe('useClaimHistory', () => {
 		const now = Date.now();
 		const history = [
 			{
+				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: now - 1000,
+				transactionHash: 'hash1',
 			},
 			{
+				id: 'claim2',
 				creatorId: 'creator2',
 				amount: 50,
 				timestamp: now,
+				transactionHash: 'hash2',
 			},
 		];
 
@@ -371,13 +385,17 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now(),
+				transactionHash: 'hash1',
 			},
 		];
 
-		result.current.appendHistory(newRecords);
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(mockLocalStorage.setItem).toHaveBeenCalled();
 		const [key, value] = mockLocalStorage.setItem.mock.calls[0];
@@ -388,9 +406,11 @@ describe('useClaimHistory', () => {
 	it('ignores empty append', () => {
 		const history = [
 			{
+				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now(),
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -408,7 +428,13 @@ describe('useClaimHistory', () => {
 	it('reloads history when address changes', () => {
 		mockLocalStorage.getItem.mockReturnValue(
 			JSON.stringify([
-				{ creatorId: 'creator1', amount: 100, timestamp: Date.now() },
+				{
+					id: 'claim1',
+					creatorId: 'creator1',
+					amount: 100,
+					timestamp: Date.now(),
+					transactionHash: 'hash1',
+				},
 			])
 		);
 

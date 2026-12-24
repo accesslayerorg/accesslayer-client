@@ -71,9 +71,7 @@ describe('useExecuteCurveMigrationMutation', () => {
 			{ wrapper }
 		);
 
-		act(() => {
-			result.current.mutate('migration-42');
-		});
+		result.current.mutate('migration-42');
 
 		await waitFor(() => expect(result.current.isPending).toBe(true));
 		expect(result.current.variables).toBe('migration-42');

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, type MockInstance } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } from '@/hooks/useOpenApiDocument';
@@ -13,6 +13,7 @@ describe('useOpenApiDocument', () => {
 			defaultOptions: {
 				queries: {
 					retry: false,
+					retryDelay: 0,
 				},
 			},
 		});
@@ -54,7 +55,7 @@ describe('useOpenApiDocument', () => {
 
 		expect(result.current.isLoading).toBe(true);
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
 		expect(result.current.isError).toBe(false);
@@ -69,7 +70,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const query = queryClient
 			.getQueryCache()
@@ -79,14 +80,14 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles HTTP error responses', async () => {
-		fetchSpy.mockResolvedValueOnce({
+		fetchSpy.mockResolvedValue({
 			ok: false,
 			status: 404,
 		});
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
 		expect(result.current.error).toBeTruthy();
@@ -95,18 +96,18 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles fetch network errors', async () => {
-		fetchSpy.mockRejectedValueOnce(new Error('Network failed'));
+		fetchSpy.mockRejectedValue(new Error('Network failed'));
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
 		expect(result.current.error?.message).toContain('Network failed');
 	});
 
 	it('handles malformed JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
+		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => {
 				throw new Error('Invalid JSON');
@@ -115,35 +116,35 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
 		expect(result.current.error?.message).toContain('not valid JSON');
 	});
 
 	it('handles non-object JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
+		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => 'not an object',
 		});
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
 		expect(result.current.error?.message).toContain('malformed');
 	});
 
 	it('handles null JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
+		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => null,
 		});
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
 	});
@@ -161,15 +162,17 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document?.info?.version).toBe('1.0.0');
 
-		result.current.retry();
+		act(() => {
+			result.current.retry();
+		});
 
-		await waitFor(() => !result.current.isFetching);
-
-		expect(result.current.document?.info?.version).toBe('2.0.0');
+		await waitFor(() =>
+			expect(result.current.document?.info?.version).toBe('2.0.0')
+		);
 		expect(fetchSpy).toHaveBeenCalledTimes(2);
 	});
 
@@ -185,9 +188,7 @@ describe('useOpenApiDocument', () => {
 
 		expect(result.current.isFetching).toBe(true);
 
-		await waitFor(() => !result.current.isFetching);
-
-		expect(result.current.isFetching).toBe(false);
+		await waitFor(() => expect(result.current.isFetching).toBe(false));
 	});
 
 	it('retries once on failure (retry: 1)', async () => {
@@ -200,7 +201,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
 		// 2 calls: initial + 1 retry
@@ -215,7 +216,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			'/v1/openapi.json',
@@ -240,7 +241,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
 	});
@@ -260,20 +261,23 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const firstDoc = result.current.document;
 
-		result.current.retry();
+		act(() => {
+			result.current.retry();
+		});
+
+		await waitFor(() => expect(result.current.isFetching).toBe(true));
 
 		// Document should be retained during refetch
 		expect(result.current.document).toEqual(firstDoc);
-		expect(result.current.isFetching).toBe(true);
-
-		await waitFor(() => !result.current.isFetching);
 
 		// Document should update after refetch completes
-		expect(result.current.document?.info?.version).toBe('2.0.0');
+		await waitFor(() =>
+			expect(result.current.document?.info?.version).toBe('2.0.0')
+		);
 	});
 
 	it('disables refetch on window focus', async () => {
@@ -284,7 +288,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const query = queryClient
 			.getQueryCache()
@@ -293,14 +297,14 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles 500 server error', async () => {
-		fetchSpy.mockResolvedValueOnce({
+		fetchSpy.mockResolvedValue({
 			ok: false,
 			status: 500,
 		});
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error?.message).toContain('HTTP 500');
 	});
@@ -313,7 +317,7 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual({});
 		expect(result.current.isError).toBe(false);

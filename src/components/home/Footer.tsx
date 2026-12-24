@@ -2,16 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Check, Copy } from 'lucide-react';
 import { useDebugDrawerStore } from '@/hooks/useDebugDrawerStore';
+import { footerLinks } from '@/components/home/navigation';
 import { buildInfo } from '@/utils/buildInfo.utils';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
-
-const links = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'About', href: '/about', external: false },
-	{ label: 'GitHub', href: 'https://github.com/accesslayerorg', external: true },
-	{ label: 'Telegram', href: 'https://t.me/c/accesslayerorg/', external: true },
-];
 
 export default function Footer() {
 	const [copied, setCopied] = useState(false);
@@ -42,7 +35,7 @@ export default function Footer() {
 
 					{/* Links */}
 					<nav className="flex flex-wrap items-center gap-6">
-						{links.map(link =>
+						{footerLinks.map(link =>
 							link.external ? (
 								<a
 									key={link.label}
