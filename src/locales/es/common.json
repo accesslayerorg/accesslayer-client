@@ -15,6 +15,8 @@
 		"logoAlt": "Access Layer",
 		"marketplace": "Mercado",
 		"discover": "Descubrir",
+		"collections": "Colecciones",
+		"screener": "Filtro",
 		"status": "Estado",
 		"about": "Acerca de",
 		"github": "GitHub",
@@ -120,7 +122,8 @@
 			"transfer": "Confirmar transferencia",
 			"frozen": "Clave congelada",
 			"paused": "Contrato en pausa",
-			"priceFloor": "Precio mínimo activo"
+			"priceFloor": "Precio mínimo activo",
+			"capLimitReached": "Límite de tenencia alcanzado"
 		},
 		"validation": {
 			"enterAmount": "Introduce una cantidad.",
@@ -134,10 +137,11 @@
 			"frozen": "{{reason}} El comercio se reanuda cuando se levante la congelación.",
 			"priceFloorActive": "La venta está deshabilitada mientras el precio actual esté en o por debajo del precio mínimo.",
 			"paused": "El comercio está suspendido porque el contrato está en pausa.",
-			"maxBuyable": "Solo puedes comprar {{max}} claves más (límite de tenencia).",
 			"exceedsSupply": "Supera la oferta disponible",
 			"stakeMore": "No puedes bloquear más de tus tenencias ({{holdings}} claves).",
-			"transferMore": "No puedes transferir más de tus tenencias ({{holdings}} claves)."
+			"transferMore": "No puedes transferir más de tus tenencias ({{holdings}} claves).",
+			"maxBuyable_one": "Solo puedes comprar {{max}} clave más (límite de tenencia).",
+			"maxBuyable_other": "Solo puedes comprar {{max}} claves más (límite de tenencia)."
 		},
 		"error": {
 			"pricePreview": "No se pudo obtener la vista previa del precio",
@@ -198,7 +202,8 @@
 		},
 		"paused": {
 			"title": "Comercio suspendido — contrato en pausa",
-			"description": "Las acciones están deshabilitadas hasta que el administrador levante la pausa de emergencia."
+			"description": "Las acciones están deshabilitadas hasta que el administrador levante la pausa de emergencia.",
+			"confirmTooltip": "Comercio suspendido: el contrato está en pausa"
 		},
 		"maxYouCanBuy": "Máximo que puedes comprar:",
 		"unavailable": {
@@ -216,6 +221,13 @@
 			"confirm": "confirmar",
 			"close": "cerrar",
 			"adjust": "ajustar"
-		}
+		},
+		"networkFeeLabel": "Comisión de red aprox.",
+		"keysCount_one": "clave",
+		"keysCount_other": "claves",
+		"holdings_one": "Tenencias: {{count}} clave",
+		"holdings_other": "Tenencias: {{count}} claves",
+		"holdingsAria_one": "Tenencias actuales de la cartera: {{count}} clave",
+		"holdingsAria_other": "Tenencias actuales de la cartera: {{count}} claves"
 	}
 }

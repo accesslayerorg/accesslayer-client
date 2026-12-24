@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
-import { formatNumber } from '@/utils/numberFormat.utils';
 import PercentageBadge from '@/components/common/PercentageBadge';
 import LiquidityDepthIndicator from '@/components/common/LiquidityDepthIndicator';
 import type { TradeDialogController } from './hooks/useTradeDialogController';
@@ -10,6 +11,8 @@ export default function TradeAmountField({
 }: {
 	controller: TradeDialogController;
 }) {
+	const { t } = useTranslation();
+	const { formatNumber } = useLocaleFormat();
 	const { side, availableHoldings, isSubmitting = false } = c.props;
 	const { atCap, isPaused, frozen, isFloorActive, maxBuyable } = c.guards;
 	const { amountText, parsedAmount, adjustmentNote } = c.amount;
@@ -18,7 +21,7 @@ export default function TradeAmountField({
 
 	return (
 		<>
-			<div className="text-sm text-white/70">Amount</div>
+			<div className="text-sm text-white/70">{t('swap.amount')}</div>
 			<div className="relative flex items-center">
 				<input
 					ref={c.amountInputRef}
@@ -33,7 +36,7 @@ export default function TradeAmountField({
 						c.showError ? 'border-red-500/60' : '',
 						inputLocked ? 'opacity-40 cursor-not-allowed' : ''
 					)}
-					aria-label="Trade amount"
+					aria-label={t('swap.amountAria')}
 					aria-describedby={c.showError ? 'trade-amount-error' : undefined}
 					aria-invalid={c.showError || undefined}
 					data-focus-order="1"
@@ -51,7 +54,7 @@ export default function TradeAmountField({
 					}
 					className="absolute right-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
 				>
-					MAX
+					{t('swap.max')}
 				</button>
 			</div>
 
@@ -77,9 +80,10 @@ export default function TradeAmountField({
 
 			{side === 'buy' && maxBuyable !== null && !atCap && (
 				<p className="text-xs text-white/40">
-					Max you can buy:{' '}
+					{t('swap.maxYouCanBuy')}{' '}
 					<span className="font-semibold text-white/60">
-						{formatNumber(maxBuyable)} key{maxBuyable !== 1 ? 's' : ''}
+						{formatNumber(maxBuyable)}{' '}
+						{t('swap.keysCount', { count: maxBuyable })}
 					</span>
 				</p>
 			)}
@@ -94,16 +98,20 @@ export default function TradeAmountField({
 
 			<div className="flex flex-wrap items-center gap-2 text-xs text-white/45">
 				<span
-					aria-label={`Current wallet holdings: ${formatNumber(availableHoldings)} keys`}
+					aria-label={t('swap.holdingsAria', {
+						count: formatNumber(availableHoldings),
+					})}
 				>
-					Holdings: {formatNumber(availableHoldings)} keys
+					{t('swap.holdings', {
+						count: formatNumber(availableHoldings),
+					})}
 				</span>
 				{(side === 'sell' || side === 'stake' || side === 'transfer') &&
 					availableHoldings > 0 &&
 					Number.isFinite(parsedAmount) &&
 					parsedAmount > 0 && (
 						<PercentageBadge
-							label="of holdings"
+							label={t('swap.ofHoldings')}
 							value={(parsedAmount / availableHoldings) * 100}
 							tone={
 								parsedAmount > availableHoldings

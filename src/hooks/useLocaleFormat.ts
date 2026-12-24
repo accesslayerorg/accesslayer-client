@@ -44,5 +44,3 @@ export function useLocaleFormat() {
 		};
 	}, [i18n.resolvedLanguage, i18n.language]);
 }
-
-export default useLocaleFormat;

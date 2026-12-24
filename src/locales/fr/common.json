@@ -15,6 +15,8 @@
 		"logoAlt": "Access Layer",
 		"marketplace": "Marché",
 		"discover": "Découvrir",
+		"collections": "Collections",
+		"screener": "Filtre",
 		"status": "État",
 		"about": "À propos",
 		"github": "GitHub",
@@ -120,7 +122,8 @@
 			"transfer": "Confirmer le transfert",
 			"frozen": "Clé gelée",
 			"paused": "Contrat en pause",
-			"priceFloor": "Prix plancher actif"
+			"priceFloor": "Prix plancher actif",
+			"capLimitReached": "Limite de détention atteinte"
 		},
 		"validation": {
 			"enterAmount": "Veuillez saisir une quantité.",
@@ -134,10 +137,11 @@
 			"frozen": "{{reason}} Les échanges reprendront lorsque le gel sera levé.",
 			"priceFloorActive": "La vente est désactivée tant que le prix actuel est égal ou inférieur au prix plancher.",
 			"paused": "Les échanges sont suspendus car le contrat est en pause.",
-			"maxBuyable": "Vous ne pouvez acheter que {{max}} clés supplémentaires (limite de détention).",
 			"exceedsSupply": "Dépasse l'offre disponible",
 			"stakeMore": "Vous ne pouvez pas mettre en jeu plus que vos détentions ({{holdings}} clés).",
-			"transferMore": "Vous ne pouvez pas transférer plus que vos détentions ({{holdings}} clés)."
+			"transferMore": "Vous ne pouvez pas transférer plus que vos détentions ({{holdings}} clés).",
+			"maxBuyable_one": "Vous ne pouvez acheter que {{max}} clé supplémentaire (limite de détention).",
+			"maxBuyable_other": "Vous ne pouvez acheter que {{max}} clés supplémentaires (limite de détention)."
 		},
 		"error": {
 			"pricePreview": "Impossible de récupérer l'aperçu du prix",
@@ -198,7 +202,8 @@
 		},
 		"paused": {
 			"title": "Échanges suspendus — contrat en pause",
-			"description": "Les actions sont désactivées jusqu'à ce que l'administrateur lève la pause d'urgence."
+			"description": "Les actions sont désactivées jusqu'à ce que l'administrateur lève la pause d'urgence.",
+			"confirmTooltip": "Échanges suspendus : le contrat est en pause"
 		},
 		"maxYouCanBuy": "Maximum que vous pouvez acheter :",
 		"unavailable": {
@@ -216,6 +221,13 @@
 			"confirm": "confirmer",
 			"close": "fermer",
 			"adjust": "ajuster"
-		}
+		},
+		"networkFeeLabel": "Frais de réseau env.",
+		"keysCount_one": "clé",
+		"keysCount_other": "clés",
+		"holdings_one": "Détentions : {{count}} clé",
+		"holdings_other": "Détentions : {{count}} clés",
+		"holdingsAria_one": "Détentions actuelles du portefeuille : {{count}} clé",
+		"holdingsAria_other": "Détentions actuelles du portefeuille : {{count}} clés"
 	}
 }

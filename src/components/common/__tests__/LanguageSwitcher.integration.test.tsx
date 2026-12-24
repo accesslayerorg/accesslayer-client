@@ -26,8 +26,11 @@ vi.mock('@/hooks/useWatchlist', () => ({
 	useConnectedWallet: (selector: (state: { walletKey: string }) => unknown) =>
 		selector({ walletKey: 'guest' }),
 	useWatchlist: (
-		selector: (state: { getWatchlistCount: () => number }) => unknown
-	) => selector({ getWatchlistCount: () => 2 }),
+		selector: (state: {
+			getWatchlistCount: () => number;
+			getWatchlist: () => unknown[];
+		}) => unknown
+	) => selector({ getWatchlistCount: () => 2, getWatchlist: () => [] }),
 }));
 vi.mock('@/hooks/useKeyDiscovery', () => ({
 	useKeyDiscovery: () => ({

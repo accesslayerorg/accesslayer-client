@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import enCommon from '@/locales/en/common.json';
 import esCommon from '@/locales/es/common.json';
 import frCommon from '@/locales/fr/common.json';
+import { getStoredString, setStoredString } from '@/lib/storage';
 
 export const LANGUAGE_STORAGE_KEY = 'al:lang';
 
@@ -38,23 +39,11 @@ export function getActiveLanguage(language?: string | null): SupportedLanguage {
 }
 
 function readStoredLanguage(): SupportedLanguage | null {
-	if (typeof window === 'undefined') return null;
-	try {
-		const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-		return normalizeLanguageTag(stored);
-	} catch {
-		return null;
-	}
+	return normalizeLanguageTag(getStoredString(LANGUAGE_STORAGE_KEY));
 }
 
 function persistLanguage(language: SupportedLanguage): void {
-	if (typeof window === 'undefined') return;
-	try {
-		window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-	} catch {
-		// Storage can be unavailable (private mode); the in-memory language
-		// still applies for the current session.
-	}
+	setStoredString(LANGUAGE_STORAGE_KEY, language);
 }
 
 /**

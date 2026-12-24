@@ -15,6 +15,8 @@
 		"logoAlt": "Access Layer",
 		"marketplace": "Marketplace",
 		"discover": "Discover",
+		"collections": "Collections",
+		"screener": "Screener",
 		"status": "Status",
 		"about": "About",
 		"github": "GitHub",
@@ -120,7 +122,8 @@
 			"transfer": "Confirm transfer",
 			"frozen": "Key frozen",
 			"paused": "Contract paused",
-			"priceFloor": "Price Floor Active"
+			"priceFloor": "Price Floor Active",
+			"capLimitReached": "Holding Cap Reached"
 		},
 		"validation": {
 			"enterAmount": "Please enter an amount.",
@@ -134,10 +137,11 @@
 			"frozen": "{{reason}} Trading resumes when the freeze lifts.",
 			"priceFloorActive": "PriceFloorActive: Selling is disabled while current price is at or below the floor price.",
 			"paused": "Trading is currently suspended because the contract is paused.",
-			"maxBuyable": "You can only buy up to {{max}} more keys (holding cap).",
 			"exceedsSupply": "Exceeds available supply",
 			"stakeMore": "You can't stake more than your holdings ({{holdings}} keys).",
-			"transferMore": "You can't transfer more than your holdings ({{holdings}} keys)."
+			"transferMore": "You can't transfer more than your holdings ({{holdings}} keys).",
+			"maxBuyable_one": "You can only buy up to {{max}} more key (holding cap).",
+			"maxBuyable_other": "You can only buy up to {{max}} more keys (holding cap)."
 		},
 		"error": {
 			"pricePreview": "Failed to fetch price preview",
@@ -198,7 +202,8 @@
 		},
 		"paused": {
 			"title": "Trading suspended — contract paused",
-			"description": "Actions are disabled until the emergency pause is lifted by the admin."
+			"description": "Actions are disabled until the emergency pause is lifted by the admin.",
+			"confirmTooltip": "Trading suspended: contract is paused"
 		},
 		"maxYouCanBuy": "Max you can buy:",
 		"unavailable": {
@@ -216,6 +221,13 @@
 			"confirm": "confirm",
 			"close": "close",
 			"adjust": "adjust"
-		}
+		},
+		"networkFeeLabel": "Approx. network fee",
+		"keysCount_one": "key",
+		"keysCount_other": "keys",
+		"holdings_one": "Holdings: {{count}} key",
+		"holdings_other": "Holdings: {{count}} keys",
+		"holdingsAria_one": "Current wallet holdings: {{count}} key",
+		"holdingsAria_other": "Current wallet holdings: {{count}} keys"
 	}
 }

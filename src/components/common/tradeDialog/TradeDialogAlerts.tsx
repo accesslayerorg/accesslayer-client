@@ -1,6 +1,7 @@
 import { ShieldAlert, Snowflake } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { KeyFreezeStatus } from '@/hooks/useKeyFreeze';
-import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { TradeSide } from './tradeDialog.types';
 
 export interface TradeDialogAlertsProps {
@@ -19,6 +20,9 @@ export default function TradeDialogAlerts({
 	priceFloorStroops,
 	isPaused,
 }: TradeDialogAlertsProps) {
+	const { t } = useTranslation();
+	const { formatKeyPrice, formatDateTime } = useLocaleFormat();
+
 	return (
 		<>
 			{/* Key frozen alert (#1121) */}
@@ -34,7 +38,7 @@ export default function TradeDialogAlerts({
 					/>
 					<div>
 						<p className="font-semibold text-orange-300">
-							Trading frozen — this key is frozen
+							{t('swap.frozen.title')}
 						</p>
 						<p
 							className="mt-0.5 text-orange-200/80"
@@ -42,10 +46,12 @@ export default function TradeDialogAlerts({
 						>
 							{keyFreeze.reason}{' '}
 							{keyFreeze.expiresAt
-								? `Freeze lifts on ${new Date(
-										keyFreeze.expiresAtMs ?? keyFreeze.expiresAt
-									).toLocaleString()}.`
-								: 'The freeze is indefinite.'}
+								? t('swap.frozen.liftsOn', {
+										date: formatDateTime(
+											keyFreeze.expiresAtMs ?? keyFreeze.expiresAt
+										),
+									})
+								: t('swap.frozen.indefinite')}
 						</p>
 					</div>
 				</div>
@@ -64,18 +70,18 @@ export default function TradeDialogAlerts({
 					/>
 					<div>
 						<p className="font-semibold text-rose-300">
-							Price Floor Active
+							{t('swap.priceFloor.title')}
 						</p>
 						<p
 							className="mt-0.5 text-rose-200/80"
 							data-testid="trade-dialog-price-floor-reason"
 						>
-							PriceFloorActive: Selling is disabled because current price
-							is at or below the configured floor price
-							{priceFloorStroops != null
-								? ` (${formatDisplayKeyPrice(priceFloorStroops)})`
-								: ''}
-							.
+							{t('swap.priceFloor.description', {
+								price:
+									priceFloorStroops != null
+										? ` (${formatKeyPrice(priceFloorStroops)})`
+										: '',
+							})}
 						</p>
 					</div>
 				</div>
@@ -94,11 +100,10 @@ export default function TradeDialogAlerts({
 					/>
 					<div>
 						<p className="font-semibold text-red-300">
-							Trading suspended — contract paused
+							{t('swap.paused.title')}
 						</p>
 						<p className="mt-0.5 text-red-200/80">
-							Actions are disabled until the emergency pause is lifted by
-							the admin.
+							{t('swap.paused.description')}
 						</p>
 					</div>
 				</div>
