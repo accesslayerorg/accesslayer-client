@@ -1,18 +1,22 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useTransactionHistory, type UseTransactionHistoryOptions } from '@/hooks/useTransactionHistory';
 import type { WalletTransaction, WalletTransactionPage } from '@/services/transactionHistory.service';
+import type { TransactionTypeFilter } from '@/utils/transactionHistory.utils';
 
 describe('useTransactionHistory', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
 
+	const now = Date.now();
+	const baseRange = { from: now - 86400000, to: now };
+
 	const mockTransactions: WalletTransaction[] = [
 		{
 			id: 'tx1',
 			hash: 'hash1',
-			timestamp: Date.now() - 86400000,
+			timestamp: now - 3600000,
 			type: 'sell',
 			keyId: 'creator1',
 			amount: 100,
@@ -21,7 +25,7 @@ describe('useTransactionHistory', () => {
 		{
 			id: 'tx2',
 			hash: 'hash2',
-			timestamp: Date.now() - 43200000,
+			timestamp: now - 7200000,
 			type: 'buy',
 			keyId: 'creator2',
 			amount: 50,
@@ -39,7 +43,7 @@ describe('useTransactionHistory', () => {
 			{
 				id: 'tx3',
 				hash: 'hash3',
-				timestamp: Date.now() - 10000,
+				timestamp: now - 10000,
 				type: 'buy',
 				keyId: 'creator3',
 				amount: 25,
@@ -56,14 +60,14 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000 * 30), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
 		expect(result.current.status).toBe('loading');
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.transactions).toHaveLength(2);
 		expect(result.current.hasMore).toBe(true);
@@ -77,7 +81,7 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: undefined,
 				filter: 'all',
-				range: { from: new Date(), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
@@ -111,12 +115,12 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'error');
+		await waitFor(() => expect(result.current.status).toBe('error'));
 
 		expect(result.current.status).toBe('error');
 		expect(result.current.transactions).toHaveLength(0);
@@ -142,19 +146,21 @@ describe('useTransactionHistory', () => {
 				useTransactionHistory({
 					address,
 					filter: 'all',
-					range: { from: new Date(Date.now() - 86400000), to: new Date() },
+					range: baseRange,
 					fetchPage: mockFetch,
 				}),
 			{ initialProps: { address: 'wallet1' } }
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.transactions).toHaveLength(2);
 
 		rerender({ address: 'wallet2' });
 
-		await waitFor(() => result.current.transactions[0].keyId === 'creator4');
+		await waitFor(() =>
+			expect(result.current.transactions[0].keyId).toBe('creator4')
+		);
 
 		expect(result.current.transactions).toHaveLength(1);
 	});
@@ -168,22 +174,26 @@ describe('useTransactionHistory', () => {
 		});
 
 		const { result, rerender } = renderHook(
-			({ filter }) =>
+			({ filter }: { filter: TransactionTypeFilter }) =>
 				useTransactionHistory({
 					address: 'wallet123',
 					filter,
-					range: { from: new Date(Date.now() - 86400000), to: new Date() },
+					range: baseRange,
 					fetchPage: mockFetch,
 				}),
 			{ initialProps: { filter: 'all' as never } }
+			{ initialProps: { filter: 'all' as TransactionTypeFilter } }
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 		expect(result.current.transactions).toHaveLength(2);
 
 		rerender({ filter: 'sell' as never });
+		rerender({ filter: 'sells' });
 
-		await waitFor(() => result.current.transactions.length === 1);
+		await waitFor(() =>
+			expect(result.current.transactions).toHaveLength(1)
+		);
 
 		expect(result.current.transactions).toHaveLength(1);
 	});
@@ -207,18 +217,20 @@ describe('useTransactionHistory', () => {
 				}),
 			{
 				initialProps: {
-					range: { from: new Date(Date.now() - 86400000), to: new Date() },
+					range: baseRange,
 				},
 			}
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		rerender({
-			range: { from: new Date(Date.now() - 172800000), to: new Date() },
+			range: { from: now - 172800000, to: now },
 		});
 
-		await waitFor(() => result.current.transactions.length === 1);
+		await waitFor(() =>
+			expect(result.current.transactions).toHaveLength(1)
+		);
 
 		expect(mockFetch).toHaveBeenCalledTimes(2);
 	});
@@ -233,18 +245,22 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.transactions).toHaveLength(2);
 
-		result.current.loadMore();
+		act(() => {
+			result.current.loadMore();
+		});
 
-		await waitFor(() => result.current.isLoadingMore === false);
+		await waitFor(() =>
+			expect(result.current.isLoadingMore).toBe(false)
+		);
 
 		expect(result.current.transactions).toHaveLength(3);
 		expect(mockFetch).toHaveBeenCalledWith(
@@ -269,17 +285,23 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
-		result.current.loadMore();
-		result.current.loadMore(); // Second call while first is in flight
+		act(() => {
+			result.current.loadMore();
+		});
+		act(() => {
+			result.current.loadMore(); // Second call while first is in flight
+		});
 
-		await waitFor(() => result.current.isLoadingMore === false);
+		await waitFor(() =>
+			expect(result.current.isLoadingMore).toBe(false)
+		);
 
 		// Should only fetch once
 		expect(mockFetch).toHaveBeenCalledTimes(2);
@@ -295,16 +317,18 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
-		result.current.loadMore();
+		act(() => {
+			result.current.loadMore();
+		});
 
-		await waitFor(() => result.current.loadMoreError === true);
+		await waitFor(() => expect(result.current.loadMoreError).toBe(true));
 
 		expect(result.current.loadMoreError).toBe(true);
 		expect(result.current.transactions).toHaveLength(2); // Unchanged
@@ -320,16 +344,18 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'error');
+		await waitFor(() => expect(result.current.status).toBe('error'));
 
-		result.current.retry();
+		act(() => {
+			result.current.retry();
+		});
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.transactions).toHaveLength(2);
 	});
@@ -344,12 +370,12 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.hasMore).toBe(false);
 	});
@@ -358,6 +384,9 @@ describe('useTransactionHistory', () => {
 		let resolveFirstCall!: (value: WalletTransactionPage) => void;
 		const firstCallPromise = new Promise(resolve => {
 			resolveFirstCall = resolve as (value: WalletTransactionPage) => void;
+		let resolveFirstCall!: (page: WalletTransactionPage) => void;
+		const firstCallPromise = new Promise<WalletTransactionPage>(resolve => {
+			resolveFirstCall = resolve;
 		});
 
 		const mockFetch = vi
@@ -369,11 +398,11 @@ describe('useTransactionHistory', () => {
 			});
 
 		const { result, rerender } = renderHook(
-			({ filter }) =>
+			({ filter }: { filter: TransactionTypeFilter }) =>
 				useTransactionHistory({
 					address: 'wallet123',
 					filter,
-					range: { from: new Date(Date.now() - 86400000), to: new Date() },
+					range: baseRange,
 					fetchPage: mockFetch,
 				}),
 			{ initialProps: { filter: 'all' as never } }
@@ -381,11 +410,16 @@ describe('useTransactionHistory', () => {
 
 		// Change filter before first call resolves
 		rerender({ filter: 'buy' as never });
+			{ initialProps: { filter: 'all' as TransactionTypeFilter } }
+		);
+
+		// Change filter before first call resolves
+		rerender({ filter: 'buys' });
 
 		// Resolve first call after filter changed
 		resolveFirstCall({ items: mockTransactions, nextCursor: undefined });
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		// Should only have the second call's data
 		expect(result.current.transactions).toHaveLength(1);
@@ -402,12 +436,12 @@ describe('useTransactionHistory', () => {
 			useTransactionHistory({
 				address: 'wallet123',
 				filter: 'all',
-				range: { from: new Date(Date.now() - 86400000), to: new Date() },
+				range: baseRange,
 				fetchPage: mockFetch,
 			} as UseTransactionHistoryOptions)
 		);
 
-		await waitFor(() => result.current.status === 'ready');
+		await waitFor(() => expect(result.current.status).toBe('ready'));
 
 		expect(result.current.transactions).toHaveLength(0);
 		expect(result.current.hasMore).toBe(false);

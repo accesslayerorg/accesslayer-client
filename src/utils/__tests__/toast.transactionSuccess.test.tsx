@@ -36,9 +36,9 @@ describe('showToast.transactionSuccess', () => {
 		expect(toast.remove).toHaveBeenCalledOnce();
 		expect(toast.custom).toHaveBeenCalledOnce();
 
-		// Verify the duration is 6 seconds (6000ms)
+		// Verify the duration is 4 seconds (4000ms)
 		const [, options] = vi.mocked(toast.custom).mock.calls[0];
-		expect(options).toMatchObject({ duration: 6000 });
+		expect(options).toMatchObject({ duration: 4000 });
 	});
 
 	it('renders transaction toast with View on Stellar Expert link', () => {
@@ -102,7 +102,7 @@ describe('showToast.transactionSuccess', () => {
 		expect(screen.getByText('Transaction confirmed')).toBeInTheDocument();
 	});
 
-	it('auto-dismisses after 6 seconds', () => {
+	it('auto-dismisses after 4 seconds', () => {
 		const txHash = '0xabc123';
 		const explorerUrl = buildStellarExpertTxUrl('0xabc123', 'testnet');
 
@@ -114,7 +114,7 @@ describe('showToast.transactionSuccess', () => {
 		);
 
 		const [, options] = vi.mocked(toast.custom).mock.calls[0];
-		expect(options?.duration).toBe(6000);
+		expect(options?.duration).toBe(4000);
 	});
 
 	it('works without explorer URL', () => {

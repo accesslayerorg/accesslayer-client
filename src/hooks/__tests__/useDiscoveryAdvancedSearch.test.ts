@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDiscoveryAdvancedSearch, useSavedViews } from '@/hooks/useDiscoveryAdvancedSearch';
 import { keyReputationService } from '@/services/keyReputation.service';
 import type { Course } from '@/services/course.service';
@@ -66,11 +66,15 @@ describe('useDiscoveryAdvancedSearch', () => {
 				filters: {
 					minVolume: 600,
 				} as never,
+				filters: { minVolume: 600, supplyCappedOnly: false },
 			})
 		);
 
 		// Should include creator1 (1000), creator2 (2000), exclude creator3 (500)
 				expect(result.current.isLoadingReputation).toBe(false);
+		expect(result.current.trendingKeys).toHaveLength(2);
+		expect(result.current.newListings).toHaveLength(0);
+		expect(result.current.isLoadingReputation).toBe(false);
 	});
 
 	it('fetches reputation scores when reputation filter is set', async () => {
@@ -83,6 +87,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				filters: {
 					minReputation: 80,
 				} as never,
+				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);
 
@@ -104,6 +109,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				filters: {
 					minReputation: 80,
 				} as never,
+				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);
 
@@ -125,6 +131,7 @@ describe('useDiscoveryAdvancedSearch', () => {
 				filters: {
 					minReputation: 80,
 				} as never,
+				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);
 
@@ -137,17 +144,26 @@ describe('useDiscoveryAdvancedSearch', () => {
 	});
 
 	it('cancels old reputation requests on filter change', async () => {
+		const newTrendingKeys: Course[] = [
+			{
+				id: 'creator4',
+				title: 'Creator 4',
+				volume24h: 1500,
+			} as Course,
+		];
+
 		const { rerender } = renderHook(
-			({ filters }) =>
+			({ trendingKeys }) =>
 				useDiscoveryAdvancedSearch({
-					trendingKeys: mockTrendingKeys,
-					newListings: mockNewListings,
-					filters,
+					trendingKeys,
+					newListings: [],
+					filters: { minReputation: 80, supplyCappedOnly: false },
 				}),
 			{
 				initialProps: {
 					filters: { minReputation: 80 } as never,
 				},
+				initialProps: { trendingKeys: mockTrendingKeys },
 			}
 		);
 
@@ -161,6 +177,11 @@ describe('useDiscoveryAdvancedSearch', () => {
 
 		// Should not crash
 		expect(mockGetKeyReputation).toBeDefined();
+		rerender({ trendingKeys: newTrendingKeys });
+
+		await waitFor(() =>
+			expect(mockGetKeyReputation).toHaveBeenCalledWith('creator4')
+		);
 	});
 });
 
@@ -185,7 +206,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -199,14 +220,17 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: { minVolume: 500 },
+				currentFilters: { minVolume: 500, supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
 
-		const saveResult = result.current.save('New View');
+		let saveResult: ReturnType<typeof result.current.save> | undefined;
+		act(() => {
+			saveResult = result.current.save('New View');
+		});
 
-		expect(saveResult.ok).toBe(true);
+		expect(saveResult?.ok).toBe(true);
 		expect(result.current.views).toHaveLength(1);
 		expect(mockLocalStorage.setItem).toHaveBeenCalled();
 	});
@@ -216,7 +240,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -241,7 +265,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -257,7 +281,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -281,7 +305,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -306,12 +330,15 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
 
-		const applied = result.current.apply('view1');
+		let applied: ReturnType<typeof result.current.apply> | undefined;
+		act(() => {
+			applied = result.current.apply('view1');
+		});
 
 		expect(applied).toBeTruthy();
 		expect(result.current.appliedView?.id).toBe('view1');
@@ -322,7 +349,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
@@ -346,14 +373,17 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
 
-		const renameResult = result.current.rename('view1', 'New Name');
+		let renameResult: ReturnType<typeof result.current.rename> | undefined;
+		act(() => {
+			renameResult = result.current.rename('view1', 'New Name');
+		});
 
-		expect(renameResult.ok).toBe(true);
+		expect(renameResult?.ok).toBe(true);
 		expect(result.current.views[0].name).toBe('New Name');
 	});
 
@@ -377,12 +407,14 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
 
-		result.current.delete('view1');
+		act(() => {
+			result.current.delete('view1');
+		});
 
 		expect(result.current.views).toHaveLength(1);
 		expect(result.current.views[0].id).toBe('view2');
@@ -402,12 +434,14 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: { minVolume: 500 }, // Changed
+				currentFilters: { minVolume: 500, supplyCappedOnly: false }, // Changed
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);
 
-		result.current.apply('view1');
+		act(() => {
+			result.current.apply('view1');
+		});
 
 		expect(result.current.isModified).toBe(true);
 	});
@@ -419,7 +453,7 @@ describe('useSavedViews', () => {
 
 		const { result } = renderHook(() =>
 			useSavedViews({
-				currentFilters: {},
+				currentFilters: { supplyCappedOnly: false },
 				currentSort: { field: 'volume', direction: 'desc' },
 			})
 		);

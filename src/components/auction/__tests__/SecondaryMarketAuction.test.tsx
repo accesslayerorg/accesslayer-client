@@ -141,7 +141,7 @@ describe('SecondaryMarketSellPanel (#1174)', () => {
 describe('ActiveAuctionCard (#1174)', () => {
 	const auction = {
 		auctionId: 'auc-1',
-		seller: 'GSSELLER',
+		seller: 'GSELLER',
 		fractionAmount: 5,
 		reservePriceStroops: 2_500_000,
 		highestBidStroops: 3_100_000,
@@ -173,8 +173,8 @@ describe('ActiveAuctionCard (#1174)', () => {
 	});
 
 	it('isAuctionSeller is case-insensitive', () => {
-		expect(isAuctionSeller({ seller: 'GSSELLER' }, 'gseller')).toBe(true);
-		expect(isAuctionSeller({ seller: 'GSSELLER' }, 'gother')).toBe(false);
-		expect(isAuctionSeller({ seller: 'GSSELLER' }, null)).toBe(false);
+		expect(isAuctionSeller({ seller: 'GSELLER' }, 'gseller')).toBe(true);
+		expect(isAuctionSeller({ seller: 'GSELLER' }, 'gother')).toBe(false);
+		expect(isAuctionSeller({ seller: 'GSELLER' }, null)).toBe(false);
 	});
 });

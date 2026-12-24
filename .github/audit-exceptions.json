@@ -122,38 +122,6 @@
 			"expiresOn": "2027-02-28"
 		},
 		{
-			"id": "GHSA-8r9p-f939-6h3c",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.1 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-mrwp-f3q8-3g9p",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.2 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-q3jh-wrc6-jgq8",
-			"package": "follow-redirects",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to follow-redirects >=1.16.1 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
-			"id": "GHSA-hmw2-7cc7-3qxx",
-			"package": "form-data",
-			"severity": "high",
-			"reason": "Pre-existing when the audit gate was adopted; transitive via @stellar/stellar-sdk@17.0.1. Fix by upgrading to form-data >=4.0.6 through Dependabot.",
-			"addedOn": "2026-12-21",
-			"expiresOn": "2027-02-28"
-		},
-		{
 			"id": "GHSA-2883-xcg3-v3hh",
 			"package": "js-yaml",
 			"severity": "high",
@@ -167,6 +135,14 @@
 			"severity": "high",
 			"reason": "Pre-existing when the audit gate was adopted; transitive via @tailwindcss/vite@4.3.3. Fix by upgrading to nanoid >=3.3.18 through Dependabot.",
 			"addedOn": "2026-12-21",
+			"expiresOn": "2027-02-28"
+		},
+		{
+			"id": "GHSA-wp8c-jm64-5g84",
+			"package": "parse5",
+			"severity": "high",
+			"reason": "Pre-existing when the audit gate was adopted; transitive via jsdom@29.1.1. Fix by upgrading to parse5 >=8.1.1 through Dependabot.",
+			"addedOn": "2026-12-22",
 			"expiresOn": "2027-02-28"
 		},
 		{

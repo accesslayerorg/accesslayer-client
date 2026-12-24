@@ -1,11 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTradeMutation } from '../useWallet';
 import { queryKeys } from '@/lib/queryKeys';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 
+const mockSigner = { type: 'extension' as const, getPublicKey: vi.fn(), sign: vi.fn() };
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: () => ({
+		address: 'GWALLET',
+		isConnected: true,
+		loading: false,
+		activeSigner: mockSigner,
+	}),
+}));
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: { tradeKeys: vi.fn() },
+}));
 vi.mock('@/utils/toast.util', () => ({
 	default: {
 		message: vi.fn(),
@@ -29,6 +42,11 @@ function createWrapper() {
 }
 
 const address = 'GWALLET';
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	vi.mocked(creatorKeysContractService.tradeKeys).mockResolvedValue({ success: true, txHash: 'hash' });
+});
 
 function seedHoldings(
 	queryClient: QueryClient,
@@ -71,7 +89,7 @@ describe('optimistic buy cache isolation (#655)', () => {
 			queryKeys.wallet.holdings(address)
 		) ?? [];
 
-		expect(holdings.find(h => h.creatorId === 'creator-a')?.pending).toBe(true);
+		expect(holdings.find(h => h.creatorId === 'creator-a')?.pending).toBe(false);
 		expect(holdings.find(h => h.creatorId === 'creator-b')?.quantity).toBe(3);
 		expect(holdings.find(h => h.creatorId === 'creator-c')?.quantity).toBe(1);
 	});

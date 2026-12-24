@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import {
@@ -68,6 +69,7 @@ describe('useStakerProtocolRevenue', () => {
 		);
 
 		await waitFor(() => !result.current.isPending);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages).toHaveLength(1);
 		expect(result.current.data?.pages[0].items).toHaveLength(2);
@@ -85,6 +87,7 @@ describe('useStakerProtocolRevenue', () => {
 		);
 
 		await waitFor(() => !result.current.isPending);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages[0].items).toHaveLength(0);
 	});
@@ -112,6 +115,15 @@ describe('useStakerProtocolRevenue', () => {
 		result.current.fetchNextPage();
 
 		await waitFor(() => !result.current.isFetchingNextPage);
+		await waitFor(() => expect(result.current.isPending).toBe(false));
+
+		expect(result.current.data?.pages).toHaveLength(1);
+
+		await result.current.fetchNextPage();
+
+		await waitFor(() =>
+			expect(result.current.isFetchingNextPage).toBe(false)
+		);
 
 		expect(result.current.data?.pages).toHaveLength(2);
 		expect(mockFetchProtocolRevenuePage).toHaveBeenCalledWith(
@@ -143,6 +155,7 @@ describe('useStakerProtocolRevenue', () => {
 		);
 
 		await waitFor(() => result.current.isError);
+		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error).toBeDefined();
 	});
@@ -175,17 +188,20 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: 50,
 				} as never,
+				},
 				{
 					keyId: 'creator2',
 					name: 'Creator 2',
 					quantity: 5,
 					unclaimedDividend: 25,
 				} as never,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
 		} as never);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -207,11 +223,13 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: 0,
 				} as never,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
 		} as never);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -231,11 +249,13 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: undefined,
 				} as never,
+				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
 		} as never);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -252,6 +272,7 @@ describe('useClaimableRevenue', () => {
 			isError: false,
 			error: null,
 		} as never);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -269,6 +290,7 @@ describe('useClaimableRevenue', () => {
 			isError: false,
 			error: null,
 		} as never);
+		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
 			() => useClaimableRevenue('wallet123'),
@@ -292,6 +314,11 @@ describe('useClaimHistory', () => {
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				id: 'claim1',
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now() - 86400000,
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -317,6 +344,11 @@ describe('useClaimHistory', () => {
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now() - 86400000,
+				id: 'claim1',
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now() - 86400000,
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -333,6 +365,17 @@ describe('useClaimHistory', () => {
 		];
 
 		result.current.appendHistory(newRecords);
+				id: 'claim2',
+				creatorId: 'creator2',
+				amount: 50,
+				timestamp: Date.now(),
+				transactionHash: 'hash2',
+			},
+		];
+
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(result.current.history).toHaveLength(2);
 		// Newest first
@@ -352,6 +395,18 @@ describe('useClaimHistory', () => {
 				creatorId: 'creator2',
 				amount: 50,
 				timestamp: now,
+				id: 'claim1',
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: now - 1000,
+				transactionHash: 'hash1',
+			},
+			{
+				id: 'claim2',
+				creatorId: 'creator2',
+				amount: 50,
+				timestamp: now,
+				transactionHash: 'hash2',
 			},
 		];
 
@@ -378,6 +433,17 @@ describe('useClaimHistory', () => {
 		];
 
 		result.current.appendHistory(newRecords);
+				id: 'claim1',
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now(),
+				transactionHash: 'hash1',
+			},
+		];
+
+		act(() => {
+			result.current.appendHistory(newRecords);
+		});
 
 		expect(mockLocalStorage.setItem).toHaveBeenCalled();
 		const [key, value] = mockLocalStorage.setItem.mock.calls[0];
@@ -391,6 +457,11 @@ describe('useClaimHistory', () => {
 				creatorId: 'creator1',
 				amount: 100,
 				timestamp: Date.now(),
+				id: 'claim1',
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now(),
+				transactionHash: 'hash1',
 			},
 		];
 
@@ -409,6 +480,13 @@ describe('useClaimHistory', () => {
 		mockLocalStorage.getItem.mockReturnValue(
 			JSON.stringify([
 				{ creatorId: 'creator1', amount: 100, timestamp: Date.now() },
+				{
+					id: 'claim1',
+					creatorId: 'creator1',
+					amount: 100,
+					timestamp: Date.now(),
+					transactionHash: 'hash1',
+				},
 			])
 		);
 
