@@ -34,8 +34,9 @@ const router = createBrowserRouter([
 Key things to know:
 
 - **Order matters** only for the `*` catch-all — keep it as the **last entry** so it does not shadow real routes.
-- **Imports** for new page components live at the top of `src/App.tsx` alongside the existing ones. Use the relative `'./pages/<Name>Page'` path shown above, matching the existing imports.
-- **Do not** create a second router or wrap the app in another `<RouterProvider />`. The router configured here is the only one.
+- **Imports** for new page components live at the top of `src/routes.tsx` alongside the existing ones. Use the relative `'./pages/<Name>Page'` path shown above, matching the existing imports.
+- **Do not** create a second router or wrap the app in another `<RouterProvider />`. The router configured in `src/App.tsx` from `src/routes.tsx` is the only one.
+- Map each newly registered page through `withRouteErrorBoundary(...)` so route failures show the shared error boundary.
 - Nested routes for sub-pages (for example `/creators/:handle/keys`) are added the same way — just declare the full pattern on each entry. The current client uses flat routes only.
 
 ---
@@ -53,12 +54,12 @@ The component itself uses `export default function <Name>Page()` — not a named
 ```
 src/pages/
 ├── HomePage.tsx        // registered as '/'
-├── MarketingPage.tsx   // exists on disk, not yet registered
-├── LandingPage.tsx     // exists on disk, not yet registered
+├── MarketingPage.tsx   // registered as '/about'
+├── WatchlistPage.tsx   // registered as '/watchlist'
 └── NotFoundPage.tsx    // registered as '*' (catch-all)
 ```
 
-A few pages exist as files but are not currently wired into the router in `src/App.tsx`. They are kept on disk because they are planned routes waiting on the marketplace flows to land. If you need one of them live, follow this guide to register it like any other page.
+Every page file in `src/pages/` must be registered in `src/routes.tsx`. If a page is no longer used, remove it together with its tests and any hooks that only it used.
 
 ### What a page component looks like
 

@@ -17,16 +17,13 @@ vi.mock('@/hooks/useCreators', async importOriginal => {
 });
 
 // A connected wallet: the cooldown is fetched per connected wallet (#915).
-vi.mock('wagmi', async importOriginal => {
-	const actual = await importOriginal<typeof import('wagmi')>();
-	return {
-		...actual,
-		useAccount: vi.fn(() => ({
-			address: 'GBUYERWALLET',
-			isConnected: true,
-		})),
-	};
-});
+vi.mock('wagmi', () => ({
+	useAccount: vi.fn(() => ({
+		address: 'GBUYERWALLET',
+		isConnected: true,
+	})),
+	useConnect: vi.fn(() => ({ connect: vi.fn(), connectors: [] })),
+}));
 
 vi.mock('@/hooks/useCreatorProfileStaleIndicator', () => ({
 	useCreatorProfileStaleIndicator: () => ({
@@ -149,12 +146,19 @@ describe('CreatorDetailPage trade cooldown countdown (#998)', () => {
 		const countdown = screen.getByTestId('trade-cooldown-text');
 		expect(countdown).toHaveTextContent(/Cooldown \d{1,2}m \d{2}s/);
 
-		// Tooltip explains the creator-set policy.
-		const tooltip = screen.getByRole('tooltip');
-		expect(tooltip).toHaveTextContent('You can trade this key again in');
-		expect(tooltip).toHaveTextContent(
-			'cooldown between trades, set by the creator'
-		);
+		// Tooltip explains the creator-set policy. Scope to the tooltip because
+		// the cooldown banner shows the same policy text (#1653).
+		const tooltips = screen
+			.getAllByRole('tooltip')
+			.map(tooltip => tooltip.textContent ?? '');
+		expect(
+			tooltips.some(text => /You can trade this key again in/i.test(text))
+		).toBe(true);
+		expect(
+			tooltips.some(text =>
+				/cooldown between trades, set by the creator/i.test(text)
+			)
+		).toBe(true);
 	});
 
 	it('keeps the Buy button enabled when no cooldown is in effect', async () => {

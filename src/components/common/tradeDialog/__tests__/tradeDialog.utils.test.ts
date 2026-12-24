@@ -37,6 +37,9 @@ describe('validateTradeAmount (#1610)', () => {
 	it('enforces the buy minimum and empty input', () => {
 		expect(
 			validateTradeAmount({ ...valid, amountText: '', parsedAmount: NaN })
+		).toBe('Please enter an amount.');
+		expect(
+			validateTradeAmount({ ...valid, amountText: '0', parsedAmount: 0 })
 		).toBe('Minimum quantity is 1');
 		expect(
 			validateTradeAmount({

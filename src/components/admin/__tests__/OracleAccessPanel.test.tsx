@@ -69,7 +69,7 @@ describe('OracleAccessPanel (#829)', () => {
 	});
 
 	afterEach(() => {
-		vi.resetAllMocks();
+		vi.clearAllMocks();
 	});
 
 	it('lists each approved caller with a Remove button (acceptance #1)', async () => {

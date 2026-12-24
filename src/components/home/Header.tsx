@@ -13,20 +13,8 @@ import PrefetchLink from '@/components/common/PrefetchLink';
 import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
+import { navLinks } from '@/components/home/navigation';
 import PriceTickerBar from '@/components/ticker/PriceTickerBar';
-
-const navLinks = [
-	{ labelKey: 'nav.marketplace', href: '/marketplace', external: false },
-	{ labelKey: 'nav.discover', href: '/discovery', external: false },
-	{ labelKey: 'nav.status', href: '/status', external: false },
-	{ labelKey: 'nav.borrow', href: '/borrow', external: false },
-	{ labelKey: 'nav.about', href: '/about', external: false },
-	{
-		labelKey: 'nav.github',
-		href: 'https://github.com/accesslayerorg',
-		external: true,
-	},
-];
 
 export default function Header() {
 	const { t } = useTranslation();

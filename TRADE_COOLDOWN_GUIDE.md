@@ -3,6 +3,7 @@
 ## Overview
 
 This implementation adds a live-updating trade cooldown countdown indicator to the SwapPanel component. When a user trades a key with an active cooldown, they'll see:
+
 1. A mm:ss countdown badge in the panel header
 2. A disabled swap button during the cooldown
 3. Explanatory tooltip on hover
@@ -29,6 +30,7 @@ const cooldown = useTradeCooldown(keyId, walletAddress);
 ```
 
 **Features:**
+
 - Automatically fetches cooldown status from the backend
 - Updates remaining seconds every second
 - Stops polling when cooldown expires
@@ -42,13 +44,14 @@ const cooldown = useTradeCooldown(keyId, walletAddress);
 A visual badge that displays the countdown in mm:ss format.
 
 ```typescript
-<CooldownBadge 
+<CooldownBadge
   remainingSeconds={120}
   tooltipText="You can trade this key again in 2m 00s..."
 />
 ```
 
 **Features:**
+
 - Displays mm:ss countdown
 - Shows clock icon
 - Includes explanatory tooltip on hover
@@ -72,6 +75,7 @@ The SwapPanel component now accepts an optional `walletAddress` prop and integra
 ```
 
 **Changes:**
+
 - Badge displayed in header when cooldown is active
 - Button disabled when `cooldown.isActive === true`
 - Explanatory message shown below button
@@ -97,20 +101,24 @@ This endpoint is already implemented via `courseService.getTradeCooldownStatus(k
 ### Unit Tests
 
 **Hook tests:** `src/hooks/__tests__/useTradeCooldown.test.ts`
+
 - Fake timers for interval testing
 - Tests countdown updates every second
 - Tests cleanup on unmount
 - Tests wallet change recalculation
 
 **Component tests:** `src/components/common/__tests__/CooldownBadge.test.tsx`
+
 - Tests mm:ss formatting
 - Tests visibility toggle
 - Tests edge cases (1s, 60s, etc.)
 
 **Integration tests:** `src/components/__tests__/SwapPanel.oracle.test.tsx`
+
 - Already passes with new optional `walletAddress` prop
 
 Run tests:
+
 ```bash
 pnpm test                    # Run all tests
 pnpm test useTradeCooldown   # Run hook tests

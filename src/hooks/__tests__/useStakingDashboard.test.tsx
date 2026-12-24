@@ -14,6 +14,7 @@ vi.mock('@/utils/toast.util', () => ({
 		success: vi.fn(),
 		error: vi.fn(),
 		message: vi.fn(),
+		transactionSuccess: vi.fn(),
 	},
 }));
 
@@ -48,8 +49,11 @@ describe('useStakingDashboard hooks', () => {
 			});
 		});
 
-		expect(showToast.success).toHaveBeenCalledWith(
-			'Keys staked successfully'
+		expect(showToast.transactionSuccess).toHaveBeenCalledWith(
+			'Keys staked successfully',
+			undefined,
+			expect.any(String),
+			expect.any(String)
 		);
 	});
 
@@ -66,8 +70,11 @@ describe('useStakingDashboard hooks', () => {
 			});
 		});
 
-		expect(showToast.success).toHaveBeenCalledWith(
-			'Keys unstaked successfully'
+		expect(showToast.transactionSuccess).toHaveBeenCalledWith(
+			'Keys unstaked successfully',
+			undefined,
+			expect.any(String),
+			expect.any(String)
 		);
 	});
 
@@ -84,8 +91,11 @@ describe('useStakingDashboard hooks', () => {
 			});
 		});
 
-		expect(showToast.success).toHaveBeenCalledWith(
-			'Staking rewards claimed'
+		expect(showToast.transactionSuccess).toHaveBeenCalledWith(
+			'Staking rewards claimed',
+			undefined,
+			expect.any(String),
+			expect.any(String)
 		);
 	});
 });

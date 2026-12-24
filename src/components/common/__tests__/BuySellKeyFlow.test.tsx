@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
 import BuySellKeyFlow from '../BuySellKeyFlow';
 import showToast from '@/utils/toast.util';
 
@@ -15,6 +17,9 @@ vi.mock('@/utils/toast.util', () => ({
 
 const mockShowToast = vi.mocked(showToast);
 
+const renderFlow = (ui: ReactElement) =>
+	render(<MemoryRouter>{ui}</MemoryRouter>);
+
 describe('BuySellKeyFlow (#919)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -22,7 +27,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('renders buy/sell input panel with amount field and max button', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -38,7 +43,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('applies Max button correctly on buy and sell sides', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={7}
@@ -63,7 +68,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('disables Max button on sell side when holdings are 0', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={0}
@@ -76,7 +81,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('renders slippage tolerance selector with 0.5%, 1%, 2% presets and custom input', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -91,7 +96,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('shows price impact warning when impact exceeds 5% threshold', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={50}
@@ -112,7 +117,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('does not show price impact warning when impact is within 5%', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={50}
@@ -130,7 +135,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('opens confirmation modal displaying correct max_price bound for buy before submission', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -172,7 +177,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('opens confirmation modal displaying correct min_price bound for sell before submission', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -209,7 +214,7 @@ describe('BuySellKeyFlow (#919)', () => {
 		const onSubmitTrade = vi.fn().mockResolvedValue(undefined);
 		const onSuccess = vi.fn();
 
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -273,7 +278,7 @@ describe('BuySellKeyFlow (#919)', () => {
 			.mockRejectedValue(new Error('User rejected signature'));
 		const onError = vi.fn();
 
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={10}
@@ -303,7 +308,7 @@ describe('BuySellKeyFlow (#919)', () => {
 	});
 
 	it('renders holding cap indicator on buy side and enforces cap', () => {
-		render(
+		renderFlow(
 			<BuySellKeyFlow
 				creatorName="Alex Rivers"
 				availableHoldings={8}

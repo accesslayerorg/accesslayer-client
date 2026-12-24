@@ -71,7 +71,10 @@ describe('creatorRevenueService', () => {
 		mockGet.mockReset();
 		mockPost.mockReset();
 		mockSubmitCreatorContractCall.mockReset();
-		mockSubmitCreatorContractCall.mockResolvedValue({ success: true });
+		mockSubmitCreatorContractCall.mockResolvedValue({
+			success: true,
+			hash: 'a'.repeat(64),
+		});
 		window.localStorage.removeItem(
 			getCreatorDistributionStorageKey(CREATOR_ID)
 		);
