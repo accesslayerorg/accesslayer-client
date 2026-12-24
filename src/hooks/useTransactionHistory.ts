@@ -107,7 +107,7 @@ export function useTransactionHistory({
 				setTransactions(
 					mergeTransactionPages([], keepMatching(page.items))
 				);
-				setNextCursor(page.nextCursor);
+				setNextCursor(page.nextCursor ?? null);
 				setStatus('ready');
 			})
 			.catch(() => {
@@ -129,7 +129,7 @@ export function useTransactionHistory({
 				setTransactions(current =>
 					mergeTransactionPages(current, keepMatching(page.items))
 				);
-				setNextCursor(page.nextCursor);
+				setNextCursor(page.nextCursor ?? null);
 			})
 			.catch(() => {
 				if (generation !== generationRef.current) return;

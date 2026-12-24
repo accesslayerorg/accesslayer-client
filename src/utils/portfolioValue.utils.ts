@@ -136,7 +136,9 @@ export function resolveBondingCurveParams(
  * both the base price and the growth factor — so a position that only reports
  * supply is priced from the live quote instead.
  */
-function hasResolvableCurveParams(position: BondingCurvePriceFields): boolean {
+function hasResolvableCurveParams(
+	position: BondingCurvePriceFields
+): boolean {
 	return (
 		normalizeCostBasisStroops(position.curveBasePriceStroops) != null &&
 		normalizeCostBasisStroops(position.curveGrowthFactor) != null
@@ -408,17 +410,19 @@ const buildEmptyPositionPnL = (
  * When a position has no cost basis the P&L is withheld (`null`) rather than
  * reported as zero, so an unknown entry price is never mistaken for break-even.
  */
-export function calculatePositionPnL(position: HeldKeyPosition): PositionPnL {
+export function calculatePositionPnL(
+	position: HeldKeyPosition
+): PositionPnL {
 	const quantity = normalizeHeldQuantity(position.quantity);
 	const currentPriceStroops = resolveCurrentSellPriceStroops(position);
-	const averagePurchasePriceStroops = normalizeCostBasisStroops(
+	const suppliedAverage = normalizeCostBasisStroops(
 		position.averagePurchasePriceStroops
 	);
 
 	if (quantity === 0) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'unavailable'
 		);
@@ -427,7 +431,7 @@ export function calculatePositionPnL(position: HeldKeyPosition): PositionPnL {
 	if (position.isPriceLoading) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'loading'
 		);
@@ -436,22 +440,19 @@ export function calculatePositionPnL(position: HeldKeyPosition): PositionPnL {
 	if (currentPriceStroops == null) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'unavailable'
 		);
 	}
 
 	const currentValueStroops = Math.round(currentPriceStroops * quantity);
+	const explicitCostBasis = resolveCostBasisStroops(position);
+	const averagePurchasePriceStroops =
+		suppliedAverage ??
+		(explicitCostBasis != null ? explicitCostBasis / quantity : null);
 
-	const directCostBasisStroops = resolveCostBasisStroops(position);
-	const effectiveAveragePurchasePriceStroops =
-		averagePurchasePriceStroops ??
-		(directCostBasisStroops != null && quantity > 0
-			? directCostBasisStroops / quantity
-			: null);
-
-	if (effectiveAveragePurchasePriceStroops == null) {
+	if (averagePurchasePriceStroops == null) {
 		return {
 			...buildEmptyPositionPnL(quantity, null, currentPriceStroops, 'ready'),
 			currentValueStroops,
@@ -459,22 +460,18 @@ export function calculatePositionPnL(position: HeldKeyPosition): PositionPnL {
 	}
 
 	const costBasisStroops =
-		directCostBasisStroops != null && averagePurchasePriceStroops == null
-			? directCostBasisStroops
-			: Math.round(effectiveAveragePurchasePriceStroops * quantity);
+		explicitCostBasis ?? Math.round(averagePurchasePriceStroops * quantity);
 	const unrealisedPnLStroops = currentValueStroops - costBasisStroops;
 
 	return {
 		quantity,
-		averagePurchasePriceStroops: effectiveAveragePurchasePriceStroops,
+		averagePurchasePriceStroops,
 		costBasisStroops,
 		currentPriceStroops,
 		currentValueStroops,
 		unrealisedPnLStroops,
 		pnlPercentage:
-			costBasisStroops > 0
-				? (unrealisedPnLStroops / costBasisStroops) * 100
-				: 0,
+			costBasisStroops > 0 ? (unrealisedPnLStroops / costBasisStroops) * 100 : 0,
 		status: 'ready',
 	};
 }
@@ -514,7 +511,9 @@ const buildEmptyPnLSummary = (
  * contribute a meaningful profit or loss, so they are excluded from the totals
  * rather than silently counted as break-even.
  */
-export function calculatePnLSummary(positions: HeldKeyPosition[]): PnLSummary {
+export function calculatePnLSummary(
+	positions: HeldKeyPosition[]
+): PnLSummary {
 	const heldPositions = positions.filter(
 		position => normalizeHeldQuantity(position.quantity) > 0
 	);
@@ -528,9 +527,7 @@ export function calculatePnLSummary(positions: HeldKeyPosition[]): PnLSummary {
 	}
 
 	if (
-		heldPositions.some(
-			position => resolveCurrentSellPriceStroops(position) == null
-		)
+		heldPositions.some(position => resolveCurrentSellPriceStroops(position) == null)
 	) {
 		return buildEmptyPnLSummary('unavailable', heldPositions.length);
 	}
@@ -538,9 +535,7 @@ export function calculatePnLSummary(positions: HeldKeyPosition[]): PnLSummary {
 	const pricedPositions = heldPositions
 		.map(position => calculatePositionPnL(position))
 		.filter(
-			(
-				pnl
-			): pnl is PositionPnL & {
+			(pnl): pnl is PositionPnL & {
 				costBasisStroops: number;
 				currentValueStroops: number;
 			} =>
@@ -608,9 +603,7 @@ export function getPnLToneClassName(pnl: number | null | undefined): string {
 }
 
 /** Border/background/text chip classes for a P&L badge. */
-export function getPnLToneChipClassName(
-	pnl: number | null | undefined
-): string {
+export function getPnLToneChipClassName(pnl: number | null | undefined): string {
 	return PNL_TONE_CHIP_CLASS_NAMES[getPnLTone(pnl)];
 }
 

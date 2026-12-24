@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,6 +22,10 @@ vi.mock('@/services/course.service', () => ({
 vi.mock('wagmi', () => ({
 	useAccount: vi.fn(),
 	useConnect: vi.fn(),
+}));
+
+vi.mock('@/providers/themeContext', () => ({
+	useTheme: () => ({ resolvedTheme: 'dark' }),
 }));
 
 vi.mock('@/services/keyComments.service', () => ({
@@ -379,21 +383,12 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(
-			await screen.findByTestId('early-access-badge')
+			await screen.findByTestId('whitelist-status-badge')
 		).toBeInTheDocument();
-		const buyButton =
-			screen.queryByTestId('creator-buy-button') ??
-			screen.getByTestId('key-detail-buy-button');
-		expect(buyButton).toBeDisabled();
+		expect(screen.getByTestId('whitelist-gated-card')).toBeInTheDocument();
 		expect(
-			screen
-				.getAllByRole('tooltip')
-				.some(el =>
-					el.textContent?.includes(
-						'Early access is restricted to approved whitelisted wallets.'
-					)
-				)
-		).toBe(true);
+			screen.queryByTestId('key-detail-buy-button')
+		).not.toBeInTheDocument();
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -402,11 +397,9 @@ describe('CreatorDetailPage Integration', () => {
 			});
 		});
 		await waitFor(() =>
-			expect(
-				screen.queryByTestId('creator-buy-button') ??
-					screen.getByTestId('key-detail-buy-button')
-			).toBeEnabled()
+			expect(screen.getByTestId('invest-tab-buy')).toBeInTheDocument()
 		);
+		expect(screen.getByTestId('key-detail-buy-button')).toBeEnabled();
 	});
 
 	it('shows the configured public launch date and removes early access badge when disabled', async () => {
@@ -512,16 +505,9 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		const mintSection = await screen.findByTestId(
-			'key-mint-progress-section'
-		);
-		expect(within(mintSection).getByRole('progressbar')).toBeInTheDocument();
-		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent(
-			'50%'
-		);
-		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent(
-			'150 keys'
-		);
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
+		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
+		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});
 
@@ -549,16 +535,9 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		const mintSection = await screen.findByTestId(
-			'key-mint-progress-section'
-		);
-		expect(within(mintSection).getByRole('progressbar')).toBeInTheDocument();
-		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent(
-			'100%'
-		);
-		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent(
-			'0 keys'
-		);
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
+		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
+		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
 		expect(screen.getByTestId('max-supply-message')).toHaveTextContent(
 			/maximum supply reached/i
@@ -589,15 +568,9 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(
-			await screen.findByText('Uncapped Creator Profile')
-		).toBeInTheDocument();
-		expect(
-			screen.queryByTestId('mint-progress-percentage')
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByTestId('remaining-mintable-chip')
-		).not.toBeInTheDocument();
+		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
+		expect(screen.queryByTestId('mint-progress-bar')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});
 

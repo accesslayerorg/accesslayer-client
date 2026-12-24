@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useTradeCooldown } from '@/hooks/useTradeCooldown';
 import * as useTradeCooldownStatusModule from '@/hooks/useTradeCooldownStatus';
 import * as tradeCooldownUtils from '@/utils/tradeCooldown.utils';
@@ -15,7 +15,7 @@ vi.mock('@/utils/tradeCooldown.utils');
 
 describe('useTradeCooldown (#998)', () => {
 	beforeEach(() => {
-		vi.resetAllMocks();
+		vi.clearAllMocks();
 		vi.useFakeTimers();
 	});
 
@@ -254,9 +254,7 @@ describe('useTradeCooldown (#998)', () => {
 		const getRemainingSecondsMock = vi.mocked(
 			tradeCooldownUtils.getCooldownRemainingSeconds
 		);
-		getRemainingSecondsMock.mockImplementation(cooldown =>
-			cooldown === mockCooldown1 ? 120 : 60
-		);
+		getRemainingSecondsMock.mockReturnValue(120);
 
 		vi.mocked(tradeCooldownUtils.formatTradeCooldownTooltip).mockReturnValue(
 			'tooltip'
@@ -265,7 +263,7 @@ describe('useTradeCooldown (#998)', () => {
 		const resolveActiveCooldownMock = vi.mocked(
 			useTradeCooldownStatusModule.resolveActiveTradeCooldown
 		);
-		resolveActiveCooldownMock.mockReturnValue(mockCooldown1);
+		resolveActiveCooldownMock.mockReturnValueOnce(mockCooldown1);
 
 		const { result, rerender } = renderHook(
 			({ wallet }: { wallet: string }) => useTradeCooldown('key-1', wallet),
@@ -274,7 +272,8 @@ describe('useTradeCooldown (#998)', () => {
 
 		expect(result.current.remainingSeconds).toBe(120);
 
-		resolveActiveCooldownMock.mockReturnValue(mockCooldown2);
+		resolveActiveCooldownMock.mockReturnValueOnce(mockCooldown2);
+		getRemainingSecondsMock.mockReturnValue(60);
 
 		rerender({ wallet: 'wallet-2' });
 

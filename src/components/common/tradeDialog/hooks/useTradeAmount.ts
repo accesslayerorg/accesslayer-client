@@ -86,10 +86,23 @@ export function useTradeAmount({
 
 	const handleBlur = useCallback(() => {
 		setTouched(true);
-		if (side !== 'buy') return;
-		const adjustment = resolveBuyBlurAdjustment(amountText, maxBuyable);
-		if (adjustment.value !== null) setAmountText(adjustment.value);
-		setAdjustmentNote(adjustment.note);
+		if (side === 'buy') {
+			const adjustment = resolveBuyBlurAdjustment(amountText, maxBuyable);
+			if (adjustment.value !== null) setAmountText(adjustment.value);
+			setAdjustmentNote(adjustment.note);
+			return;
+		}
+		// Sell side also respects the global quantity bounds.
+		const normalized = amountText.trim();
+		if (!normalized || !Number.isFinite(Number(normalized))) return;
+		const parsed = Math.round(Number(normalized));
+		if (parsed < BUY_QUANTITY_BOUNDS.MIN_QTY) {
+			setAmountText(String(BUY_QUANTITY_BOUNDS.MIN_QTY));
+		} else if (parsed > BUY_QUANTITY_BOUNDS.MAX_QTY) {
+			setAmountText(String(BUY_QUANTITY_BOUNDS.MAX_QTY));
+		} else if (parsed !== Number(normalized)) {
+			setAmountText(String(parsed));
+		}
 	}, [amountText, maxBuyable, side]);
 
 	const handleMaxClick = useCallback(() => {
@@ -97,15 +110,13 @@ export function useTradeAmount({
 		if (side === 'sell') {
 			setAmountText(String(Math.max(0, availableHoldings)));
 		} else {
-			setAmountText(
-				String(
-					maxBuyQuantity != null
-						? maxBuyQuantity
-						: BUY_QUANTITY_BOUNDS.MAX_QTY
-				)
+			const buyMax = Math.min(
+				maxBuyable ?? BUY_QUANTITY_BOUNDS.MAX_QTY,
+				maxBuyQuantity ?? BUY_QUANTITY_BOUNDS.MAX_QTY
 			);
+			setAmountText(String(Math.max(0, buyMax)));
 		}
-	}, [side, availableHoldings, maxBuyQuantity]);
+	}, [side, availableHoldings, maxBuyable, maxBuyQuantity]);
 
 	return {
 		amountText,

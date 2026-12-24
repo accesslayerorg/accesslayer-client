@@ -101,6 +101,7 @@ export default function CreatorDashboardPage() {
 
 				{isKeyCreator && <DashboardOnboarding {...sectionProps} />}
 
+
 				<ProfileTabPillGroup
 					tabs={[...CREATOR_DASHBOARD_TABS]}
 					activeTab={activeTab}

@@ -110,7 +110,7 @@ export default function ActivityFeed() {
 	const headingRef = useRef<HTMLDivElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 
-	const { trades, isLoading } = useRecentActivity();
+	const { trades, isLoading, isError, refetch } = useRecentActivity();
 
 	useEffect(() => {
 		const observer = new IntersectionObserver(
@@ -130,6 +130,27 @@ export default function ActivityFeed() {
 
 		return () => observer.disconnect();
 	}, []);
+
+	if (isError) {
+		return (
+			<section className="bg-white px-6 py-20">
+				<div className="mx-auto max-w-5xl">
+					<div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6">
+						<p className="font-jakarta text-sm font-medium text-red-700">
+							Couldn&apos;t load recent activity.
+						</p>
+						<button
+							type="button"
+							onClick={() => refetch()}
+							className="mt-3 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700"
+						>
+							Try again
+						</button>
+					</div>
+				</div>
+			</section>
+		);
+	}
 
 	if (!isLoading && (!trades || trades.length === 0)) {
 		return null;
