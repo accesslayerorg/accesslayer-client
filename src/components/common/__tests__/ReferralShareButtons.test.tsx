@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ReferralShareButtons from '../ReferralShareButtons';
@@ -12,6 +12,10 @@ describe('ReferralShareButtons (#1119)', () => {
 		openSpy = vi
 			.spyOn(window, 'open')
 			.mockReturnValue(null as unknown as Window);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it('opens the pre-filled X (Twitter) share URL', async () => {

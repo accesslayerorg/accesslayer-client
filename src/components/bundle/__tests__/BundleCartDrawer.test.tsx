@@ -59,7 +59,7 @@ describe('BundleCartDrawer (#1118)', () => {
 
 		render(<BundleCartDrawer open onClose={vi.fn()} />);
 
-		expect(screen.getByTestId('bundle-item-name')).toHaveTextContent(
+		expect(screen.getAllByTestId('bundle-item-name')[0]).toHaveTextContent(
 			'Alpha Key'
 		);
 		const names = screen.getAllByTestId('bundle-item-name');
@@ -137,6 +137,11 @@ describe('BundleCartDrawer (#1118)', () => {
 		const onClose = vi.fn();
 		useBundleCartStore.setState({ items: [alphaItem, betaItem] });
 
+		mockMutate.mockImplementationOnce(
+			(_variables: unknown, options?: { onSettled?: () => void }) => {
+				options?.onSettled?.();
+			}
+		);
 		render(<BundleCartDrawer open onClose={onClose} />);
 
 		await user.click(screen.getByTestId('bundle-submit'));

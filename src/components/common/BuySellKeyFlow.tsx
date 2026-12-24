@@ -518,6 +518,9 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 		} catch (error) {
 			const decoded = decodeContractError(error);
 			setTxErrorDecoded(decoded);
+			showToast.error(
+				error instanceof Error ? error.message : 'Trade failed'
+			);
 			onError?.(error);
 		} finally {
 			setInternalSubmitting(false);
@@ -882,6 +885,7 @@ export const BuySellKeyFlow: React.FC<BuySellKeyFlowProps> = ({
 				maxPriceStroops={slippageBounds?.maxPriceStroops ?? null}
 				minPriceStroops={slippageBounds?.minPriceStroops ?? null}
 				priceImpactPercent={priceImpactPercent}
+				keyId={creatorId}
 				onConfirm={handleConfirmSubmission}
 				nonceState={
 					activeWallet

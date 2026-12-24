@@ -30,6 +30,9 @@ import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
 import {
+	assertSimulatedCallAllowed,
+} from '@/utils/demoMode.utils';
+import {
 	createSimulatedTransactionHash,
 	requireTransactionHash,
 } from '@/utils/onChainMutation.utils';

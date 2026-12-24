@@ -10,6 +10,7 @@
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import TradeDialog from '@/components/common/TradeDialog';
 import { courseService } from '@/services/course.service';
 
@@ -47,20 +48,22 @@ function renderDialog(
 	props: Partial<React.ComponentProps<typeof TradeDialog>> = {}
 ) {
 	return render(
-		<TradeDialog
-			open={true}
-			side="buy"
-			creatorName="Alice"
-			availableHoldings={100}
-			keyPriceStroops={1_000_000}
-			protocolFeeBps={250}
-			creatorFeeBps={250}
-			requireConfirmation={true}
-			xlmUsdRate={0.5}
-			onOpenChange={vi.fn()}
-			onConfirm={vi.fn()}
-			{...props}
-		/>
+		<MemoryRouter>
+			<TradeDialog
+				open={true}
+				side="buy"
+				creatorName="Alice"
+				availableHoldings={100}
+				keyPriceStroops={1_000_000}
+				protocolFeeBps={250}
+				creatorFeeBps={250}
+				requireConfirmation={true}
+				xlmUsdRate={0.5}
+				onOpenChange={vi.fn()}
+				onConfirm={vi.fn()}
+				{...props}
+			/>
+		</MemoryRouter>
 	);
 }
 
@@ -154,7 +157,9 @@ describe('TradeDialog confirmation fee breakdown (#994)', () => {
 		mockRates({
 			rates: { baseFeeBps: 500, protocolFeeBps: 250, creatorRoyaltyBps: 250 },
 		});
-		renderDialog();
+		// Keep both price impact and liquidity depth within the default
+		// slippage tolerance so this test exercises the volume fee tier.
+		renderDialog({ currentSupply: 20_000 });
 		await openConfirmation('100');
 
 		// 100 keys × 0.1 XLM = 10 XLM → first tier → 50 bps discount:

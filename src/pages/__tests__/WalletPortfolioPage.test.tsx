@@ -167,7 +167,7 @@ describe('WalletPortfolioPage (#1116)', () => {
 			expect(renderedRowIds()).toEqual(['beta', 'alpha']);
 		});
 		expect(
-			screen.getByRole('columnheader', { name: /Key/i })
+			screen.getByTestId('portfolio-sort-key_name').closest('th')
 		).toHaveAttribute('aria-sort', 'ascending');
 
 		await user.click(screen.getByTestId('portfolio-sort-pnl_percent'));

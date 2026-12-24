@@ -147,8 +147,8 @@ describe('HoverCard', () => {
 		await user.hover(screen.getByRole('button', { name: /hover me/i }));
 
 		expect(await screen.findByText('User Info')).toBeInTheDocument();
-		expect(screen.getByText('user@example.com')).toBeInTheDocument();
-		expect(screen.getByText('Active')).toBeInTheDocument();
+		expect(screen.getByText('Email: user@example.com')).toBeInTheDocument();
+		expect(screen.getByText('Status: Active')).toBeInTheDocument();
 	});
 
 	it('manages hover card open state', async () => {
@@ -240,7 +240,7 @@ describe('HoverCard', () => {
 	it('allows moving from trigger to content', async () => {
 		const user = userEvent.setup();
 
-		const { container } = render(
+		render(
 			<HoverCard>
 				<HoverCardTrigger asChild>
 					<button data-testid="trigger">Hover</button>

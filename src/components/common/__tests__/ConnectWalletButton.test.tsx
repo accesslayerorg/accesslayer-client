@@ -4,9 +4,10 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 
 import ConnectWalletButton from '@/components/common/ConnectWalletButton';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
@@ -20,6 +21,10 @@ vi.mock('wagmi', () => ({
 const mockUseAccount = vi.mocked(useAccount);
 const mockUseConnect = vi.mocked(useConnect);
 const mockUseDisconnect = vi.mocked(useDisconnect);
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 const FULL_ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
 const TRUNCATED_ADDRESS_PATTERN = /0x12.*5678/i;
@@ -70,6 +75,8 @@ describe('ConnectWalletButton wallet address popover', () => {
 
 		openAddressPopover();
 		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
+		// Confirm the disconnect in the confirmation dialog.
+		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
 
 		expect(disconnect).toHaveBeenCalledTimes(1);
 	});
@@ -87,6 +94,7 @@ describe('ConnectWalletButton wallet address popover', () => {
 		});
 
 		openAddressPopover();
+		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
 		fireEvent.click(screen.getByRole('button', { name: /^disconnect$/i }));
 
 		expect(disconnect).toHaveBeenCalledTimes(1);
@@ -272,7 +280,7 @@ describe('ConnectWalletButton copy wallet address', () => {
 
 		fireEvent.click(openAndFindCopyButton());
 
-		expect(await screen.findByText('Copied')).toBeInTheDocument();
+		expect(await screen.findByText('Copied!')).toBeInTheDocument();
 	});
 
 	it('removes the Copied state after 2 seconds', async () => {
@@ -286,13 +294,13 @@ describe('ConnectWalletButton copy wallet address', () => {
 			await Promise.resolve();
 		});
 
-		expect(screen.getByText('Copied')).toBeInTheDocument();
+		expect(screen.getByText('Copied!')).toBeInTheDocument();
 
 		act(() => {
 			vi.advanceTimersByTime(2000);
 		});
 
-		expect(screen.queryByText('Copied')).not.toBeInTheDocument();
+		expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
 
 		vi.useRealTimers();
 	});
@@ -357,8 +365,12 @@ describe('ConnectWalletButton connection states', () => {
 			} as unknown as ReturnType<typeof useDisconnect>);
 
 			render(<ConnectWalletButton />);
+			fireEvent.click(
+				screen.getByRole('button', { name: /Connect Wallet/i })
+			);
 
-			const connectButton = screen.getByRole('button', {
+			const dialog = screen.getByRole('dialog');
+			const connectButton = within(dialog).getByRole('button', {
 				name: /Connect Wallet/i,
 			});
 			expect(connectButton).toBeDisabled();
@@ -401,8 +413,10 @@ describe('ConnectWalletButton connection states', () => {
 			} as unknown as ReturnType<typeof useDisconnect>);
 
 			render(<ConnectWalletButton />);
+			fireEvent.click(screen.getByRole('button', { name: /Connecting/i }));
 
-			const connectButton = screen.getByRole('button', {
+			const dialog = screen.getByRole('dialog');
+			const connectButton = within(dialog).getByRole('button', {
 				name: /Connecting/i,
 			});
 			expect(connectButton).toBeDisabled();
@@ -460,6 +474,9 @@ describe('ConnectWalletButton connection states', () => {
 			} as unknown as ReturnType<typeof useDisconnect>);
 
 			render(<ConnectWalletButton />);
+			fireEvent.click(
+				screen.getByRole('button', { name: /Connect Wallet/i })
+			);
 
 			expect(screen.getByText(errorMessage)).toBeInTheDocument();
 		});
@@ -469,7 +486,7 @@ describe('ConnectWalletButton connection states', () => {
 			mockUseConnect.mockReturnValue({
 				connect: mockConnect,
 				connectors: [{ id: 'test-connector' }] as unknown[],
-				error: null,
+				error: { message: 'User rejected the request' } as unknown,
 				isPending: false,
 			} as unknown as ReturnType<typeof useConnect>);
 			mockUseDisconnect.mockReturnValue({
@@ -477,11 +494,11 @@ describe('ConnectWalletButton connection states', () => {
 			} as unknown as ReturnType<typeof useDisconnect>);
 
 			render(<ConnectWalletButton />);
-
-			// Click the Connect button (acts as retry)
 			fireEvent.click(
 				screen.getByRole('button', { name: /Connect Wallet/i })
 			);
+
+			fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
 
 			expect(mockConnect).toHaveBeenCalled();
 		});

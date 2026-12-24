@@ -42,6 +42,8 @@ function normalizeDiscount(dto: FeeDiscountDto | null | undefined): FeeDiscount 
 	const tier = normalizeTier(dto.tier);
 	const active = dto.active !== false && tier !== 'None' && discountPercent > 0;
 
+	if (!active) return NO_FEE_DISCOUNT;
+
 	return { tier, discountPercent, active };
 }
 

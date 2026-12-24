@@ -46,6 +46,7 @@ export default function TradeAmountField({
 					disabled={
 						isSubmitting ||
 						frozen ||
+						(side === 'buy' && (atCap || isPaused)) ||
 						(side === 'sell' && (availableHoldings <= 0 || isFloorActive))
 					}
 					className="absolute right-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
