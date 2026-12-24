@@ -14,6 +14,13 @@ export function validateTriggerPrice(
   currentPrice: number,
   type: TriggerType
 ): TriggerValidation {
+  if (!Number.isFinite(triggerPrice)) {
+    return {
+      valid: false,
+      message: 'Trigger price must be a finite number',
+    };
+  }
+
   if (type === 'take-profit' && triggerPrice <= currentPrice) {
     return {
       valid: false,
