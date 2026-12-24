@@ -1,14 +1,26 @@
+/**
+ * Pure trade dialog logic (#1610). Copy is resolved through i18next so the
+ * dialog follows the language switcher.
+ */
+import type { TFunction } from 'i18next';
 import { BUY_QUANTITY_BOUNDS } from '@/constants/fees';
 import type { KeyFreezeStatus } from '@/hooks/useKeyFreeze';
+import i18n from '@/lib/i18n';
 import { clampBuyQuantity } from '@/utils/buyQuantity';
 import { formatNumber } from '@/utils/numberFormat.utils';
 import type { ContractDynamicFeeRate } from '@/utils/dynamicFeeRate.utils';
 import type { TradeSide } from './tradeDialog.types';
 
-/**
- * Pure trade dialog logic (#1610). Everything here was previously inline in
- * TradeDialog.tsx; behaviour and copy are unchanged.
- */
+/** Translator shape shared by `useTranslation().t` and the shared i18n instance. */
+export type TradeTranslator = TFunction;
+
+/** Fallback for non-React callers; React callers pass the reactive hook value. */
+const fallbackTranslator = ((key: string, options?: Record<string, unknown>) =>
+	i18n.t(key, options as never)) as unknown as TradeTranslator;
+
+function translatorFor(t?: TradeTranslator): TradeTranslator {
+	return t ?? fallbackTranslator;
+}
 
 export const PRICE_FLOOR_BLOCKED_MESSAGE =
 	'PriceFloorActive: Selling is disabled while current price is at or below the floor price.';
@@ -48,27 +60,18 @@ export function isNonceTradeSide(
 	return side === 'buy' || side === 'sell' || side === 'transfer';
 }
 
-export function getTradeTitle(side: TradeSide): string {
-	return side === 'buy'
-		? 'Buy keys'
-		: side === 'sell'
-			? 'Sell keys'
-			: side === 'stake'
-				? 'Stake keys'
-				: 'Transfer keys';
+export function getTradeTitle(side: TradeSide, t?: TradeTranslator): string {
+	return translatorFor(t)(`swap.title.${side}`);
 }
 
 export function getTradeDescription(
 	side: TradeSide,
-	displayCreatorName: string
+	displayCreatorName: string,
+	t?: TradeTranslator
 ): string {
-	return side === 'buy'
-		? `Purchase creator keys for ${displayCreatorName}.`
-		: side === 'sell'
-			? `Sell creator keys for ${displayCreatorName}.`
-			: side === 'stake'
-				? `Stake creator keys for ${displayCreatorName}.`
-				: `Transfer creator keys for ${displayCreatorName}.`;
+	return translatorFor(t)(`swap.description.${side}`, {
+		creator: displayCreatorName,
+	});
 }
 
 export interface ConfirmLabelInput {
@@ -80,6 +83,7 @@ export interface ConfirmLabelInput {
 	frozen: boolean;
 	isPaused: boolean;
 	isFloorActive: boolean;
+	t?: TradeTranslator;
 }
 
 export function getConfirmLabel({
@@ -91,33 +95,31 @@ export function getConfirmLabel({
 	frozen,
 	isPaused,
 	isFloorActive,
+	t,
 }: ConfirmLabelInput): string {
+	const translate = translatorFor(t);
+
 	if (side === 'buy') {
-		return isCircuitBreakerBreached
-			? 'Circuit Breaker Tripped'
-			: atCap
-				? hasExplicitHoldingCap
-					? 'Holding Cap Reached'
-					: 'Cap reached'
-				: capExceeded
-					? 'Holding Cap Exceeded'
-					: frozen
-						? 'Key frozen'
-						: isPaused
-							? 'Contract paused'
-							: 'Confirm buy';
+		if (isCircuitBreakerBreached)
+			return translate('swap.confirm.circuitBreaker');
+		if (atCap) {
+			return translate(
+				hasExplicitHoldingCap
+					? 'swap.confirm.capLimitReached'
+					: 'swap.confirm.capReached'
+			);
+		}
+		if (capExceeded) return translate('swap.confirm.capExceeded');
+		if (frozen) return translate('swap.confirm.frozen');
+		if (isPaused) return translate('swap.confirm.paused');
+		return translate('swap.confirm.buy');
 	}
-	return frozen
-		? 'Key frozen'
-		: isPaused
-			? 'Contract paused'
-			: side === 'sell' && isFloorActive
-				? 'Price Floor Active'
-				: side === 'sell'
-					? 'Confirm sell'
-					: side === 'stake'
-						? 'Confirm stake'
-						: 'Confirm transfer';
+
+	if (frozen) return translate('swap.confirm.frozen');
+	if (isPaused) return translate('swap.confirm.paused');
+	if (side === 'sell' && isFloorActive)
+		return translate('swap.confirm.priceFloor');
+	return translate(`swap.confirm.${side}`);
 }
 
 /** Parses the amount input; empty input is NaN. */
@@ -139,6 +141,7 @@ export interface TradeAmountValidationInput {
 	isPaused: boolean;
 	keyFreeze: KeyFreezeStatus | null;
 	isFloorActive: boolean;
+	t?: TradeTranslator;
 }
 
 /** Returns the first validation error for the amount, or null when valid. */
@@ -154,43 +157,52 @@ export function validateTradeAmount({
 	isPaused,
 	keyFreeze,
 	isFloorActive,
+	t,
 }: TradeAmountValidationInput): string | null {
+	const translate = translatorFor(t);
 	const normalized = amountText.trim();
-	if (!normalized) return 'Please enter an amount.';
-	if (
-		side === 'buy' &&
-		(!Number.isFinite(parsedAmount) || parsedAmount < 1)
-	) {
-		return 'Minimum quantity is 1';
+	if (!normalized) return translate('swap.validation.enterAmount');
+	if (side === 'buy' && (!Number.isFinite(parsedAmount) || parsedAmount < 1)) {
+		return translate('swap.validation.minQuantity');
 	}
-	if (!Number.isFinite(parsedAmount)) return 'Amount must be a valid number.';
-	if (parsedAmount <= 0) return 'Amount must be greater than zero.';
+	if (!Number.isFinite(parsedAmount))
+		return translate('swap.validation.invalidNumber');
+	if (parsedAmount <= 0) return translate('swap.validation.positive');
 	if (keyFreeze)
-		return `${keyFreeze.reason} Trading resumes when the freeze lifts.`;
-	if (side === 'sell' && isFloorActive) return PRICE_FLOOR_BLOCKED_MESSAGE;
-	if (isPaused)
-		return 'Trading is currently suspended because the contract is paused.';
-	if (side === 'buy' && atCap)
-		return 'You have reached the maximum holding cap for this creator.';
-	if (side === 'buy' && maxBuyable !== null && parsedAmount > maxBuyable)
-		return `You can only buy up to ${formatNumber(maxBuyable)} more key${maxBuyable !== 1 ? 's' : ''} (holding cap).`;
+		return translate('swap.validation.frozen', { reason: keyFreeze.reason });
+	if (side === 'sell' && isFloorActive)
+		return translate('swap.validation.priceFloorActive');
+	if (isPaused) return translate('swap.validation.paused');
+	if (side === 'buy' && atCap) return translate('swap.validation.capReached');
+	if (side === 'buy' && maxBuyable !== null && parsedAmount > maxBuyable) {
+		return translate('swap.validation.maxBuyable', {
+			max: formatNumber(maxBuyable),
+			count: maxBuyable,
+		});
+	}
 	if (
 		side === 'buy' &&
 		maxBuyQuantity != null &&
 		parsedAmount > maxBuyQuantity
-	)
-		return `Maximum ${formatNumber(maxBuyQuantity)} keys per transaction for this key`;
+	) {
+		return translate('swap.validation.maxPerTransaction', {
+			max: formatNumber(maxBuyQuantity),
+		});
+	}
 	if (
 		side === 'buy' &&
 		availableSupply != null &&
 		parsedAmount > availableSupply
 	)
-		return 'Exceeds available supply';
+		return translate('swap.validation.exceedsSupply');
 	if (
 		(side === 'sell' || side === 'stake' || side === 'transfer') &&
 		parsedAmount > availableHoldings
-	)
-		return `You can't ${side} more than your holdings (${formatNumber(availableHoldings)} keys).`;
+	) {
+		return translate(`swap.validation.${side}More`, {
+			holdings: formatNumber(availableHoldings),
+		});
+	}
 	return null;
 }
 
@@ -239,7 +251,8 @@ export interface BuyBlurAdjustment {
 /** Clamps a buy quantity on blur and explains any adjustment. */
 export function resolveBuyBlurAdjustment(
 	amountText: string,
-	maxBuyable: number | null
+	maxBuyable: number | null,
+	t?: TradeTranslator
 ): BuyBlurAdjustment {
 	const normalized = amountText.trim();
 	if (!normalized || !Number.isFinite(Number(normalized))) {
@@ -255,13 +268,16 @@ export function resolveBuyBlurAdjustment(
 		maxClamp
 	);
 	if (!res.adjusted) return { value: null, note: null };
-	const note =
+	const noteKey =
 		res.reason === 'below_min'
-			? `Quantity adjusted to the minimum of ${res.value}.`
+			? 'swap.adjust.min'
 			: res.reason === 'above_max'
-				? `Quantity adjusted to the maximum of ${res.value}.`
-				: `Quantity rounded to ${res.value}.`;
-	return { value: res.value.toString(), note };
+				? 'swap.adjust.max'
+				: 'swap.adjust.rounded';
+	return {
+		value: res.value.toString(),
+		note: translatorFor(t)(noteKey, { value: res.value }),
+	};
 }
 
 /** Whether the price floor blocks selling (#1152). */
@@ -286,6 +302,7 @@ export interface UnavailableReasonInput {
 	globalPaused: boolean;
 	side: TradeSide;
 	isFloorActive: boolean;
+	t?: TradeTranslator;
 }
 
 /** Tooltip shown on the disabled confirm button. */
@@ -295,15 +312,13 @@ export function getUnavailableReason({
 	globalPaused,
 	side,
 	isFloorActive,
+	t,
 }: UnavailableReasonInput): string {
-	return (
-		simulatedBlockedReason ??
-		(keyFreeze
-			? keyFreeze.reason
-			: globalPaused
-				? 'Platform Paused'
-				: side === 'sell' && isFloorActive
-					? PRICE_FLOOR_BLOCKED_MESSAGE
-					: 'Trading is currently paused')
-	);
+	const translate = translatorFor(t);
+	if (simulatedBlockedReason) return simulatedBlockedReason;
+	if (keyFreeze) return keyFreeze.reason;
+	if (globalPaused) return translate('swap.unavailable.platformPaused');
+	if (side === 'sell' && isFloorActive)
+		return translate('swap.unavailable.priceFloor');
+	return translate('swap.unavailable.paused');
 }

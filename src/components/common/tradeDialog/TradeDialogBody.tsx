@@ -1,4 +1,5 @@
-import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
+import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
 import SpreadIndicator from '@/components/common/SpreadIndicator';
 import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
@@ -18,6 +19,8 @@ export default function TradeDialogBody({
 }: {
 	controller: TradeDialogController;
 }) {
+	const { t } = useTranslation();
+	const { formatKeyPrice } = useLocaleFormat();
 	const {
 		side,
 		keyPriceStroops,
@@ -47,9 +50,9 @@ export default function TradeDialogBody({
 
 			{side === 'buy' && keyPriceStroops != null && (
 				<p className="text-sm text-white/60">
-					Unit price:{' '}
+					{t('swap.unitPrice')}{' '}
 					<span className="font-semibold text-amber-300/90 tabular-nums">
-						{formatDisplayKeyPrice(keyPriceStroops)}
+						{formatKeyPrice(keyPriceStroops)}
 					</span>
 				</p>
 			)}

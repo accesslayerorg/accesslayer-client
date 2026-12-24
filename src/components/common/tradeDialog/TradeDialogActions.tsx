@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
@@ -11,6 +12,7 @@ export default function TradeDialogActions({
 	controller: TradeDialogController;
 	isMobile?: boolean;
 }) {
+	const { t } = useTranslation();
 	const { side, isSubmitting = false, onOpenChange } = c.props;
 	const { guards, preview } = c;
 
@@ -24,7 +26,7 @@ export default function TradeDialogActions({
 				data-focus-order="2"
 				data-testid="trade-dialog-cancel"
 			>
-				Cancel
+				{t('swap.cancel')}
 			</Button>
 			<UnavailableAction
 				disabled={
@@ -50,8 +52,8 @@ export default function TradeDialogActions({
 					aria-busy={isSubmitting || undefined}
 					title={
 						c.guards.isPaused
-							? 'Trading suspended: contract is paused'
-							: c.unavailableReason ?? undefined
+							? t('swap.paused.confirmTooltip')
+							: (c.unavailableReason ?? undefined)
 					}
 					data-focus-order="3"
 					data-testid="trade-dialog-confirm"
@@ -59,7 +61,7 @@ export default function TradeDialogActions({
 				>
 					<StableButtonContent
 						isLoading={isSubmitting}
-						loadingLabel="Submitting…"
+						loadingLabel={t('swap.submitting')}
 					>
 						{c.confirmLabel}
 					</StableButtonContent>

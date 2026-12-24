@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import PrefetchLink from '@/components/common/PrefetchLink';
 import type { Course } from '@/services/course.service';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
@@ -10,10 +11,8 @@ import AddToBatchButton from '@/components/common/AddToBatchButton';
 import VerifiedBadge from '@/components/common/VerifiedBadge';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { formatCreatorHandle } from '@/utils/handleDisplay.utils';
-import {
-	formatCreatorKeyPriceDisplay,
-	resolveCreatorKeyPriceStroops,
-} from '@/utils/keyPriceDisplay.utils';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -31,19 +30,22 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 	badgeLabel,
 	className,
 }) => {
+	const { t } = useTranslation();
+	const { formatKeyPrice } = useLocaleFormat();
+
 	const displayName =
 		normalizeCreatorDisplayName(creator.title || creator.name) ||
-		'Unnamed creator';
+		t('discovery.card.unnamedCreator');
 	const handle = formatCreatorHandle(
 		creator.socialHandle || creator.instructorId
 	);
-	const priceFormatted = formatCreatorKeyPriceDisplay(creator);
 	const priceStroops = resolveCreatorKeyPriceStroops(creator);
+	const priceFormatted = formatKeyPrice(priceStroops);
 	const avatarSrc = creator.thumbnail || creator.avatarUri;
 
 	return (
 		<article
-			aria-label={`Key for ${displayName}`}
+			aria-label={t('discovery.card.keyFor', { name: displayName })}
 			className={cn(
 				'group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/40 hover:bg-slate-900/90 hover:shadow-xl hover:shadow-amber-500/5',
 				className
@@ -52,9 +54,11 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 			<PrefetchLink
 				to={`/creator/${creator.id}`}
 				className="absolute inset-0 z-10 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-				aria-label={`View ${displayName}'s key details`}
+				aria-label={t('discovery.card.viewDetails', { name: displayName })}
 			>
-				<span className="sr-only">View {displayName}&apos;s key</span>
+				<span className="sr-only">
+					{t('discovery.card.viewKey', { name: displayName })}
+				</span>
 			</PrefetchLink>
 
 			{/* Top Bar: Avatar & Badges */}
@@ -109,14 +113,16 @@ export const DiscoveryKeyCard: React.FC<DiscoveryKeyCardProps> = ({
 							{handle}
 						</p>
 					)}
-					{creator.isVerified && <VerifiedBadge verified className="mt-1.5" />}
+					{creator.isVerified && (
+						<VerifiedBadge verified className="mt-1.5" />
+					)}
 				</div>
 			</div>
 
 			{/* Bottom Bar: Price + Add to Bundle */}
 			<div className="mt-6 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
 				<span className="text-[0.7rem] font-semibold uppercase tracking-wider text-white/45">
-					Price
+					{t('discovery.card.price')}
 				</span>
 				<div className="flex min-w-0 items-center gap-2">
 					<div className="flex min-w-0 flex-col items-start">

@@ -199,11 +199,7 @@ export interface KeyOraclePrice {
 }
 
 export type PerformanceBondState =
-	| 'active'
-	| 'slashed'
-	| 'released'
-	| 'staked'
-	| 'forfeited';
+	'active' | 'slashed' | 'released' | 'staked' | 'forfeited';
 
 export interface PerformanceBondSlashEvent {
 	/** Slashed amount in XLM. */
@@ -249,11 +245,7 @@ export interface PerformanceBond {
 
 /** Stake-weighted community flagging (#1386). */
 export type KeyFlagReasonCode =
-	| 'spam'
-	| 'fraud'
-	| 'impersonation'
-	| 'abuse'
-	| 'other';
+	'spam' | 'fraud' | 'impersonation' | 'abuse' | 'other';
 
 export type KeyFlagResolutionStatus = 'returned' | 'forfeited';
 

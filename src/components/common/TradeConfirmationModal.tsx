@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
 	Dialog,
@@ -10,8 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { StableButtonContent } from '@/components/ui/stable-button-content';
-import { formatNumber } from '@/utils/numberFormat.utils';
-import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import PriceImpactWarning from '@/components/common/PriceImpactWarning';
 import DynamicFeeBreakdown from '@/components/common/DynamicFeeBreakdown';
 import FeeSplitBreakdown from '@/components/common/FeeSplitBreakdown';
@@ -127,6 +127,8 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	nonceState = null,
 	onStaleNonceError,
 }) => {
+	const { t } = useTranslation();
+	const { formatNumber, formatKeyPrice } = useLocaleFormat();
 	const internalNonce = useTradeNonce({
 		walletAddress,
 		enabled: open && !nonceState && Boolean(walletAddress),
@@ -190,8 +192,12 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	};
 
 	const isBuy = side === 'buy';
-	const title = isBuy ? 'Confirm Buy Order' : 'Confirm Sell Order';
-	const confirmButtonLabel = isBuy ? 'Confirm Buy' : 'Confirm Sell';
+	const title = t(
+		isBuy ? 'swap.confirmation.title.buy' : 'swap.confirmation.title.sell'
+	);
+	const confirmButtonLabel = t(
+		isBuy ? 'swap.confirmation.confirm.buy' : 'swap.confirmation.confirm.sell'
+	);
 
 	const resolvedMaxPriceStroops =
 		currentSlippage !== slippageTolerancePercent && totalStroops != null
@@ -247,9 +253,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					? await internalNonce.handleNonceError(error)
 					: false;
 			if (handledStale) {
-				showToast.error(
-					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
-				);
+				showToast.error(t('swap.nonceExpired'));
 				return;
 			}
 			showToast.error(getSignatureErrorMessage(error));
@@ -294,8 +298,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						</DialogTitle>
 					</div>
 					<DialogDescription className="text-xs text-white/60">
-						Please review your order details and slippage price bounds
-						before submission.
+						{t('swap.confirmation.description')}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -303,63 +306,73 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					{/* Trade Overview */}
 					<div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Creator</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.creator')}
+							</span>
 							<span className="font-semibold text-white">
 								{creatorName}
 							</span>
 						</div>
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Input Amount</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.inputAmount')}
+							</span>
 							<span
 								className="font-mono font-semibold text-white"
 								data-testid="confirmation-modal-amount"
 							>
 								<span data-testid="confirmation-modal-input-amount">
 									{formatNumber(amount)}{' '}
-									{amount === 1 ? 'key' : 'keys'}
+									{t('swap.confirmation.key', { count: amount })}
 								</span>
 							</span>
 						</div>
 						{(unitPriceStroops != null || totalStroops != null) && (
 							<div className="flex items-center justify-between text-sm">
-								<span className="text-white/60">Expected Price</span>
+								<span className="text-white/60">
+									{t('swap.confirmation.expectedPrice')}
+								</span>
 								<span
 									className="font-mono text-white/90"
 									data-testid="confirmation-modal-expected-price"
 								>
 									<span data-testid="expected-price">
-										{formatDisplayKeyPrice(
-											unitPriceStroops ?? totalStroops
-										)}
+										{formatKeyPrice(unitPriceStroops ?? totalStroops)}
 									</span>
 								</span>
 							</div>
 						)}
 						{unitPriceStroops != null && (
 							<div className="flex items-center justify-between text-sm">
-								<span className="text-white/60">Unit Price</span>
+								<span className="text-white/60">
+									{t('swap.confirmation.unitPrice')}
+								</span>
 								<span className="font-mono text-white/90">
-									{formatDisplayKeyPrice(unitPriceStroops)}
+									{formatKeyPrice(unitPriceStroops)}
 								</span>
 							</div>
 						)}
 						{totalStroops != null && (
 							<div className="flex items-center justify-between border-t border-white/5 pt-2 text-sm">
 								<span className="text-white/70 font-medium">
-									{isBuy ? 'Estimated Total' : 'Estimated Output'}
+									{isBuy
+										? t('swap.confirmation.estimatedTotal')
+										: t('swap.confirmation.estimatedOutput')}
 								</span>
 								<span
 									className="font-mono text-base font-bold text-amber-300"
 									data-testid="confirmation-modal-total"
 								>
 									<span data-testid="confirmation-modal-estimated-output">
-										{formatDisplayKeyPrice(totalStroops)}
+										{formatKeyPrice(totalStroops)}
 									</span>
 								</span>
 							</div>
 						)}
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Price Impact</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.priceImpact')}
+							</span>
 							<span
 								className="font-mono text-white/90"
 								data-testid="confirmation-modal-price-impact"
@@ -375,18 +388,20 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							</span>
 						</div>
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/60">Fee</span>
+							<span className="text-white/60">
+								{t('swap.confirmation.fee')}
+							</span>
 							<span
 								className="font-mono text-white/90"
 								data-testid="confirmation-modal-fee"
 							>
-								{formatDisplayKeyPrice(resolvedFeeStroops)}
+								{formatKeyPrice(resolvedFeeStroops)}
 							</span>
 						</div>
 						{resolvedNetReceivedStroops != null && (
 							<div className="flex items-center justify-between border-t border-white/5 pt-2 text-sm">
 								<span className="text-white/70 font-medium">
-									Minimum Received
+									{t('swap.confirmation.minimumReceived')}
 								</span>
 								<span
 									className="font-mono font-semibold text-emerald-300"
@@ -395,8 +410,8 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 									<span data-testid="confirmation-modal-min-received">
 										<span data-testid="minimum-received">
 											{isBuy
-												? `${formatNumber(amount)} ${amount === 1 ? 'key' : 'keys'} (${formatDisplayKeyPrice(resolvedNetReceivedStroops)})`
-												: formatDisplayKeyPrice(
+												? `${formatNumber(amount)} ${t('swap.confirmation.key', { count: amount })} (${formatKeyPrice(resolvedNetReceivedStroops)})`
+												: formatKeyPrice(
 														resolvedMinPriceStroops ??
 															resolvedNetReceivedStroops
 													)}
@@ -440,11 +455,13 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					<div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.05] p-4 space-y-3">
 						<div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
 							<ShieldCheck className="h-4 w-4 text-amber-400" />
-							<span>Slippage Protection Controls</span>
+							<span>{t('swap.confirmation.slippageControls')}</span>
 						</div>
 
 						<div className="flex items-center justify-between text-sm">
-							<span className="text-white/70">Tolerance Setting</span>
+							<span className="text-white/70">
+								{t('swap.confirmation.tolerance')}
+							</span>
 							<span
 								className="font-mono font-bold text-amber-300"
 								data-testid="confirmation-modal-slippage"
@@ -463,14 +480,14 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							<div className="flex items-center justify-between text-sm border-t border-amber-500/10 pt-2">
 								<div className="flex items-center gap-1 text-white/80">
 									<span className="font-medium">
-										Maximum Price (max_price)
+										{t('swap.confirmation.maxPrice')}
 									</span>
 								</div>
 								<span
 									className="font-mono font-bold text-amber-300 text-sm"
 									data-testid="confirmation-modal-max-price"
 								>
-									{formatDisplayKeyPrice(resolvedMaxPriceStroops)}
+									{formatKeyPrice(resolvedMaxPriceStroops)}
 								</span>
 							</div>
 						)}
@@ -479,14 +496,14 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							<div className="flex items-center justify-between text-sm border-t border-amber-500/10 pt-2">
 								<div className="flex items-center gap-1 text-white/80">
 									<span className="font-medium">
-										Minimum Price (min_price)
+										{t('swap.confirmation.minPrice')}
 									</span>
 								</div>
 								<span
 									className="font-mono font-bold text-amber-300 text-sm"
 									data-testid="confirmation-modal-min-price"
 								>
-									{formatDisplayKeyPrice(resolvedMinPriceStroops)}
+									{formatKeyPrice(resolvedMinPriceStroops)}
 								</span>
 							</div>
 						)}
@@ -495,12 +512,12 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							<Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400/70" />
 							<p>
 								{isBuy
-									? `Your transaction will revert if the total cost exceeds ${formatDisplayKeyPrice(
-											resolvedMaxPriceStroops
-										)}.`
-									: `Your transaction will revert if the total proceeds fall below ${formatDisplayKeyPrice(
-											resolvedMinPriceStroops
-										)}.`}
+									? t('swap.confirmation.revertBuy', {
+											price: formatKeyPrice(resolvedMaxPriceStroops),
+										})
+									: t('swap.confirmation.revertSell', {
+											price: formatKeyPrice(resolvedMinPriceStroops),
+										})}
 							</p>
 						</div>
 					</div>
@@ -514,8 +531,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						>
 							<AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
 							<span data-testid="slippage-warning">
-								High slippage tolerance. Your transaction may be
-								frontrun or execute at an unfavorable price.
+								{t('swap.confirmation.slippageHighWarning')}
 							</span>
 						</div>
 					)}
@@ -527,8 +543,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						>
 							<AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-blue-400" />
 							<span data-testid="slippage-warning">
-								Low slippage tolerance. Your transaction may fail if the
-								market price moves slightly.
+								{t('swap.confirmation.slippageLowWarning')}
 							</span>
 						</div>
 					)}
@@ -538,7 +553,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						data-testid="trade-explainer-link"
 						className="inline-block font-jakarta text-xs font-bold text-amber-300 hover:underline"
 					>
-						How does the price curve work?
+						{t('swap.confirmation.priceCurveLink')}
 					</Link>
 
 					{/* Price Impact Warning if exceeds 5% */}
@@ -591,7 +606,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						data-testid="confirmation-modal-cancel"
 						className="text-white/70 hover:text-white"
 					>
-						Back
+						{t('swap.confirmation.back')}
 					</Button>
 					<Button
 						type="button"
@@ -618,7 +633,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 					>
 						<StableButtonContent
 							isLoading={isSubmitting}
-							loadingLabel="Submitting…"
+							loadingLabel={t('swap.submitting')}
 						>
 							<span className="flex items-center gap-1.5">
 								{confirmButtonLabel}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BUY_QUANTITY_BOUNDS } from '@/constants/fees';
 import type { TradeSide } from '../tradeDialog.types';
 import {
@@ -28,6 +29,7 @@ export function useTradeAmount({
 	availableHoldings,
 	maxBuyQuantity,
 }: UseTradeAmountOptions) {
+	const { t } = useTranslation();
 	const [amountText, setAmountText] = useState('1');
 	const [touched, setTouched] = useState(false);
 	const [adjustmentNote, setAdjustmentNote] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function useTradeAmount({
 	const handleBlur = useCallback(() => {
 		setTouched(true);
 		if (side === 'buy') {
-			const adjustment = resolveBuyBlurAdjustment(amountText, maxBuyable);
+			const adjustment = resolveBuyBlurAdjustment(amountText, maxBuyable, t);
 			if (adjustment.value !== null) setAmountText(adjustment.value);
 			setAdjustmentNote(adjustment.note);
 			return;
@@ -103,7 +105,7 @@ export function useTradeAmount({
 		} else if (parsed !== Number(normalized)) {
 			setAmountText(String(parsed));
 		}
-	}, [amountText, maxBuyable, side]);
+	}, [amountText, maxBuyable, side, t]);
 
 	const handleMaxClick = useCallback(() => {
 		setTouched(true);

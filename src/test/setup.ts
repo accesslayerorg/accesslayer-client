@@ -1,3 +1,4 @@
+import '../lib/i18n';
 import '@testing-library/jest-dom/vitest';
 import { beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
