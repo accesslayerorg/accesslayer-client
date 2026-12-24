@@ -1319,7 +1319,10 @@ function CreatorDetailPageContent() {
 									/>
 
 									{creator.earlyAccessEnabled && (
-										<span className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200">
+										<span
+											data-testid="early-access-badge"
+											className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200"
+										>
 											Early access
 										</span>
 									)}

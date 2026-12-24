@@ -36,6 +36,8 @@ vi.mock('wagmi', async importOriginal => {
 			reconnectAsync: vi.fn(),
 			connectors: [],
 		})),
+		useConfig: vi.fn(() => ({})),
+		useClient: vi.fn(() => undefined),
 	};
 });
 

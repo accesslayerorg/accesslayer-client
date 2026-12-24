@@ -14,6 +14,7 @@ import DashboardHeader from '@/components/creatorDashboard/DashboardHeader';
 import DashboardOnboarding from '@/components/creatorDashboard/DashboardOnboarding';
 import OverviewSection from '@/components/creatorDashboard/OverviewSection';
 import SettingsSection from '@/components/creatorDashboard/SettingsSection';
+import KeyRolesPanel from '@/components/creator/KeyRolesPanel';
 
 // Heavier tabs load on demand (#1611).
 const RevenueSection = lazy(
@@ -109,6 +110,21 @@ export default function CreatorDashboardPage() {
 
 				{activeTab === 'overview' && <OverviewSection {...sectionProps} />}
 				{activeTab === 'settings' && <SettingsSection {...sectionProps} />}
+				{activeTab === 'roles' && (
+					<div
+						className="space-y-8"
+						id="profile-panel-roles"
+						role="tabpanel"
+						aria-labelledby="profile-tab-roles"
+						data-testid="dashboard-roles-panel"
+					>
+						<KeyRolesPanel
+							keyId={id}
+							creatorWallet={creator.instructorId}
+							keyTitle={creator.title}
+						/>
+					</div>
+				)}
 
 				<Suspense fallback={<SectionFallback />}>
 					{activeTab === 'revenue' && <RevenueSection {...sectionProps} />}

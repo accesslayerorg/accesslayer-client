@@ -3,6 +3,7 @@ export const CREATOR_DASHBOARD_TABS = [
 	{ label: 'Overview', value: 'overview' },
 	{ label: 'Revenue', value: 'revenue' },
 	{ label: 'Settings', value: 'settings' },
+	{ label: 'Roles', value: 'roles' },
 	{ label: 'Governance', value: 'governance' },
 	{ label: 'Merge Keys', value: 'merge' },
 	{ label: 'Snapshots', value: 'snapshots' },
