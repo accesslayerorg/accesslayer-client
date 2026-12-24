@@ -3,7 +3,6 @@ import type { KeySplitEvent } from '@/types/keySplit';
 import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 import type { KeyDeprecation, PerformanceBond, WhitelistEntry } from './course.config.types';
 import type { AuctionBidEntry } from './course.market.types';
-import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
 
 export interface Course {
 	id: string;

@@ -27,7 +27,7 @@ const tabs: Tab[] = [
 		icon: <BarChart2 className="size-5" aria-hidden="true" />,
 	},
 	{
-		label: 'Watchlist',
+		labelKey: 'nav.watchlist',
 		href: '/watchlist',
 		matchPaths: ['/following'],
 		icon: <Bookmark className="size-5" aria-hidden="true" />,

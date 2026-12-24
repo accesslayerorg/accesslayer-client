@@ -22,35 +22,6 @@ import type {
 import type { KeyBuybackInfo } from './course.market.types';
 
 export const courseConfigMethods = {
-	// Circuit breaker status for a key (#1645) - GET /keys/:keyId/circuit-breaker/status
-	async getKeyCircuitBreakerStatus(
-		this: CourseServiceHost,
-		keyId: string
-	): Promise<KeyCircuitBreakerStatus> {
-		try {
-			const response = await this.api.get<
-				APIResponse<KeyCircuitBreakerStatus>
-			>(`/keys/${keyId}/circuit-breaker/status`);
-
-			return response.data.data ?? { status: 'active' };
-		} catch (error) {
-			throw this.handleError(error);
-		}
-	},
-
-	// Submit a wallet-signed reset for a tripped circuit breaker (#1645) - POST /keys/:keyId/circuit-breaker/reset
-	async resetKeyCircuitBreaker(
-		this: CourseServiceHost,
-		keyId: string,
-		input: ResetKeyCircuitBreakerInput
-	): Promise<void> {
-		try {
-			await this.api.post(`/keys/${keyId}/circuit-breaker/reset`, input);
-		} catch (error) {
-			throw this.handleError(error);
-		}
-	},
-
 	// Set co-creator address and split - POST /courses/:id/co-creator
 	async setCoCreator(
 		this: CourseServiceHost,
