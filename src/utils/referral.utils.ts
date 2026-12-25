@@ -327,3 +327,57 @@ export function buildTelegramShareUrl(
 ): string {
 	return `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
 }
+
+export interface ReferralTierRule {
+	name: string;
+	minReferrals: number;
+}
+
+export const DEFAULT_REFERRAL_TIERS: ReferralTierRule[] = [
+	{ name: 'Bronze', minReferrals: 0 },
+	{ name: 'Silver', minReferrals: 5 },
+	{ name: 'Gold', minReferrals: 15 },
+	{ name: 'Platinum', minReferrals: 30 },
+];
+
+export function calculateReferralTier(
+	referralCount: number,
+	rules: ReferralTierRule[] = DEFAULT_REFERRAL_TIERS
+) {
+	const sorted = [...rules].sort((a, b) => a.minReferrals - b.minReferrals);
+	let current = sorted[0] ?? DEFAULT_REFERRAL_TIERS[0];
+	let next: ReferralTierRule | undefined;
+
+	for (const rule of sorted) {
+		if (referralCount >= rule.minReferrals) {
+			current = rule;
+		} else {
+			next = rule;
+			break;
+		}
+	}
+
+	return { current, next };
+}
+
+export function getReferralTierProgress(
+	referralCount: number,
+	rules: ReferralTierRule[] = DEFAULT_REFERRAL_TIERS
+) {
+	const { current, next } = calculateReferralTier(referralCount, rules);
+	if (!next) return { percent: 100, currentMilestone: current.minReferrals, nextMilestone: null };
+
+	const range = next.minReferrals - current.minReferrals;
+	const progress = range === 0 ? 100 : ((referralCount - current.minReferrals) / range) * 100;
+	return {
+		percent: Math.min(100, Math.max(0, progress)),
+		currentMilestone: current.minReferrals,
+		nextMilestone: next.minReferrals,
+	};
+}
+
+export function computeTotalReferralEarnings(
+	trades: Array<{ rewardEarned?: number | null }>
+) {
+	return trades.reduce((total, trade) => total + (trade.rewardEarned ?? 0), 0);
+}

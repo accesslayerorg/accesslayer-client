@@ -110,3 +110,26 @@ export function useClaimReferralRewardsMutation(wallet: string) {
 		},
 	});
 }
+
+export function useReferrals(address?: string) {
+	return useQuery({
+		queryKey: queryKeys.wallet.referrals(address ?? ''),
+		queryFn: () => referralService.getWalletReferrals(address ?? ''),
+		enabled: Boolean(address),
+	});
+}
+
+export function useClaimReferralRewards(address?: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationKey: ['referrals', address, 'claim'],
+		mutationFn: (transaction?: unknown) =>
+			referralService.claimReferralRewards(address ?? '', transaction),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.wallet.referrals(address ?? ''),
+			});
+		},
+	});
+}

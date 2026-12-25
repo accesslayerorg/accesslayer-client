@@ -369,6 +369,7 @@ export default function ProfilePage() {
 								<ReferralLinkPanel
 									initialKeyId={keys[0].id}
 									keys={keys}
+									walletAddress={profileWallet}
 								/>
 							</div>
 						)}

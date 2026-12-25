@@ -9,6 +9,9 @@ import {
 	aggregateReferralEarnings,
 	REFERRAL_TIERS,
 	buildCreatorProfileReferralLink,
+	calculateReferralTier,
+	computeTotalReferralEarnings,
+	getReferralTierProgress,
 } from '../referral.utils';
 import type { ReferredWallet } from '@/services/referral.service';
 
@@ -232,6 +235,25 @@ describe('aggregateReferralEarnings claimability (#1119)', () => {
 			aggregateReferralEarnings({ wallet: 'GABC', pendingXlm: 0 })
 				.hasClaimable
 		).toBe(false);
-		expect(aggregateReferralEarnings(null).hasClaimable).toBe(false);
+		expect(			aggregateReferralEarnings(null).hasClaimable
+		).toBe(false);
+	});
+});
+
+describe('referral utilities', () => {
+	it('calculates tier and progress toward the next milestone', () => {
+		expect(calculateReferralTier(7).current.name).toBe('Silver');
+		expect(calculateReferralTier(7).next?.name).toBe('Gold');
+		expect(getReferralTierProgress(7).percent).toBeCloseTo(20);
+	});
+
+	it('sums all referral rewards', () => {
+		expect(
+			computeTotalReferralEarnings([
+				{ rewardEarned: 1.25 },
+				{ rewardEarned: 2.75 },
+				{ rewardEarned: null },
+			])
+		).toBe(4);
 	});
 });
