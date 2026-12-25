@@ -405,7 +405,14 @@ export default function WalletPortfolioPage() {
 										const creator = creators.find(
 											c => c.id === row.creatorId
 										);
-										const isDeprecated = Boolean(creator?.deprecated);
+										const depWindowEndsAt =
+											(creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string } })?.deprecation
+												?.migrationWindowEndsAt ||
+											(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
+											creator?.retirementNoticeExpiresAt;
+										const isDeprecated =
+											Boolean(creator?.deprecated) &&
+											(!depWindowEndsAt || Date.now() < new Date(depWindowEndsAt).getTime());
 										const isLoadingRow = row.pnl.status === 'loading';
 										const isUnavailable =
 											row.pnl.status === 'unavailable';
