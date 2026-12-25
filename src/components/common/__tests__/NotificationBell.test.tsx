@@ -405,7 +405,9 @@ describe('NotificationBell', () => {
 	it('renders up to ten notification items in the dropdown', async () => {
 		const user = userEvent.setup();
 		const recent = Array.from({ length: 12 }, (_, index) =>
-			makeNotification(`n${index + 1}`)
+			makeNotification(`n${index + 1}`, {
+				createdAt: new Date(Date.now() - (index + 1) * 60_000).toISOString(),
+			})
 		);
 		mockUseNotifications.mockReturnValue({
 			notifications: recent,
