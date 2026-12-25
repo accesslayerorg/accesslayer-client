@@ -118,13 +118,6 @@
 		"vite-plugin-pwa": "^2.0.0",
 		"vitest": "^4.1.2"
 	},
-	"pnpm": {
-		"overrides": {
-			"axios": "^1.21.0",
-			"es-toolkit": "^1.53.1",
-			"parse5": "8.1.1"
-		}
-	},
 	"engines": {
 		"node": "24.13.0"
 	}

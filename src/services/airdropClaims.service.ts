@@ -18,12 +18,30 @@ export interface AirdropAllocation {
 	keyId: string;
 	/** Human-readable key / creator name (e.g. "Alpha Key"). */
 	keyName: string;
+	/** Campaign display name, when it differs from the key name. */
+	name?: string;
+	/** Snapshot id sent to `claim_airdrop` for verification. */
+	snapshotId?: string;
+	/** Merkle proof for the wallet's snapshot balance. */
+	proof?: string[];
 	/** ISO timestamp of the holder snapshot that determined eligibility. */
 	snapshotDate: string;
+	/** Wallet's key balance at the snapshot. */
+	snapshotBalance?: number | string | null;
+	/** Minimum snapshot balance required to be eligible. Defaults to 1. */
+	minBalance?: number | string | null;
+	/** Backend-computed eligibility flag, when provided. */
+	eligible?: boolean;
+	/** ISO timestamp after which the airdrop can no longer be claimed. */
+	expiresAt?: string | null;
+	/** Backend-computed expiry flag, when provided. */
+	expired?: boolean;
 	/** Total amount distributed to all holders, in XLM. */
 	totalDistributed: number;
 	/** The connected wallet's allocated share of the airdrop, in XLM. */
 	userAllocation: number;
+	/** Explicit claimable amount, when it differs from userAllocation. */
+	claimableAmount?: number | null;
 	/** Whether the connected wallet has already claimed this airdrop. */
 	claimed: boolean;
 	/** Amount actually received on claim, in XLM. Null until claimed. */
