@@ -22,6 +22,21 @@ export function isKeyDeprecated(key: DeprecationFields | null | undefined): bool
 	return key?.deprecated === true;
 }
 
+/** True when a deprecation migration/exit window is still active. */
+export function isDeprecationWindowActive(
+	deprecatedAt: string | null | undefined,
+	windowEndsAt: string | null | undefined,
+	now: number = Date.now()
+): boolean {
+	if (!deprecatedAt) return false;
+	const startedAt = Date.parse(deprecatedAt);
+	if (Number.isNaN(startedAt) || now < startedAt) return false;
+	if (!windowEndsAt) return true;
+	const endsAt = Date.parse(windowEndsAt);
+	if (Number.isNaN(endsAt)) return true;
+	return now < endsAt;
+}
+
 export interface RedeemEstimate {
 	/** Quantity of keys being redeemed. */
 	quantity: number;
