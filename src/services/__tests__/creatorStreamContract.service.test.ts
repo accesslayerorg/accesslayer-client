@@ -175,5 +175,5 @@ describe('CreatorStreamContractService', () => {
 			)
 		).rejects.toThrow('Withdrawal amount must be greater than zero');
 		expect(apiPost).not.toHaveBeenCalled();
-
+	});
 });
