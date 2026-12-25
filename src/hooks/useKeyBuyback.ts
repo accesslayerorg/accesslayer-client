@@ -85,12 +85,17 @@ export function useSubmitKeyBuybackMutation(address?: string) {
 				settledAt: new Date().toISOString(),
 			};
 		},
-		onSuccess: (_receipt, variables) => {
+		onSuccess: (receipt, variables) => {
 			if (address) {
-				// Clear the holder's position from the wallet holdings cache
+				// Update holdings cache: remove fully exited position, otherwise decrement.
 				queryClient.setQueryData<HeldKeyPosition[]>(
 					queryKeys.wallet.holdings(address),
-					(old = []) => old.filter(h => h.creatorId !== variables.creatorId)
+					(old = []) =>
+						old.flatMap(h => {
+							if (h.creatorId !== variables.creatorId) return [h];
+							const remaining = (h.quantity ?? 0) - receipt.quantity;
+							return remaining > 0 ? [{ ...h, quantity: remaining }] : [];
+						})
 				);
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.holdings(address),
