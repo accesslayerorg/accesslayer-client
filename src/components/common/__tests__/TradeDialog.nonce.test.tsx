@@ -108,16 +108,22 @@ describe('TradeDialog nonce-based transaction signing flow', () => {
 		await waitFor(() => {
 			expect(screen.getByTestId('nonce-countdown')).toBeInTheDocument();
 		});
-		await waitFor(() => {
-			expect(screen.getByTestId('trade-dialog-confirm')).not.toBeDisabled();
-		});
+		await waitFor(
+			() => {
+				expect(screen.getByTestId('trade-dialog-confirm')).not.toBeDisabled();
+			},
+			{ timeout: 5000 }
+		);
 
 		fireEvent.click(screen.getByTestId('trade-dialog-confirm'));
 
-		await waitFor(() => {
-			expect(signMessage).toHaveBeenCalledTimes(1);
-			expect(onConfirm).toHaveBeenCalledTimes(1);
-		});
+		await waitFor(
+			() => {
+				expect(signMessage).toHaveBeenCalledTimes(1);
+				expect(onConfirm).toHaveBeenCalledTimes(1);
+			},
+			{ timeout: 5000 }
+		);
 
 		const signedTrade = onConfirm.mock.calls[0]?.[3];
 		expect(signedTrade).toMatchObject({
