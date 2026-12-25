@@ -6,7 +6,6 @@ import { BaseApiService } from './api.service';
 import { courseCatalogMethods } from './course/course.catalog.methods';
 import { courseConfigMethods } from './course/course.config.methods';
 import { courseMarketMethods } from './course/course.market.methods';
-import { BaseApiService } from './api.service';
 import type { CreatorSocialLinks } from '@/types/creatorProfile';
 import type { KeySplitEvent } from '@/types/keySplit';
 import type { KeySubscriptionTier } from '@/types/keyTierSubscription';
