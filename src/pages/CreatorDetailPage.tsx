@@ -46,6 +46,7 @@ import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryCha
 import { KeyPriceChart } from '@/components/common/KeyPriceChart';
 import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
+import HolderReputationSection from '@/components/common/HolderReputationSection';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
 import StakingRewardsSection from '@/components/common/StakingRewardsSection';
 import StakingVaultPanel from '@/components/common/StakingVaultPanel';
@@ -1807,9 +1808,20 @@ function CreatorDetailPageContent() {
 						Reputation
 					</h2>
 
-					<SectionErrorBoundary sectionName="reputation breakdown">
-						<ReputationBreakdownPanel keyId={creator.id} />
-					</SectionErrorBoundary>
+					<div className="space-y-6">
+						<SectionErrorBoundary sectionName="holder reputation">
+							<HolderReputationSection
+								keyId={creator.id}
+								creatorName={creator.title}
+								walletAddress={userAddress}
+								keyBalance={holdingsCount}
+							/>
+						</SectionErrorBoundary>
+
+						<SectionErrorBoundary sectionName="reputation breakdown">
+							<ReputationBreakdownPanel keyId={creator.id} />
+						</SectionErrorBoundary>
+					</div>
 				</div>
 
 				<div
