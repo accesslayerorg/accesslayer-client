@@ -1,4 +1,4 @@
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { ComponentProps } from 'react';
 import KeyDeprecationBanner from '@/components/common/KeyDeprecationBanner';
@@ -82,8 +82,8 @@ describe('KeyDeprecationBanner (#923)', () => {
 			buildKeyBuybackInfo({
 				keyId: 'creator-dep-1',
 				buybackPriceStroops: 3_000_000,
-				expiryDate: '2026-11-15T12:00:00Z',
-				terms: 'Guaranteed settlement at 0.3 XLM',
+				expiryDate: new Date(Date.now() + 3_600_000).toISOString(),
+				terms: 'Simulated floor-price exit at 0.3 XLM',
 			})
 		);
 
@@ -135,7 +135,9 @@ describe('KeyDeprecationBanner (#923)', () => {
 	});
 
 	it('shows countdown then hides banner after the window expires', async () => {
-		vi.useFakeTimers();
+		vi.useFakeTimers({
+			toFake: ['Date', 'setInterval', 'clearInterval'],
+		});
 		const expiresAt = new Date(Date.now() + 65_000).toISOString();
 		mockGetKeyBuyback.mockResolvedValue(
 			buildKeyBuybackInfo({
@@ -146,11 +148,15 @@ describe('KeyDeprecationBanner (#923)', () => {
 
 		renderBanner({ holdingsCount: 3 });
 
-		expect(await screen.findByTestId('buyback-expiry')).toHaveTextContent(
-			/Closes in/
-		);
+		await waitFor(() => {
+			expect(screen.getByTestId('buyback-expiry')).toHaveTextContent(
+				/Closes in/
+			);
+		});
 
-		vi.advanceTimersByTime(70_000);
+		act(() => {
+			vi.advanceTimersByTime(70_000);
+		});
 		expect(
 			screen.queryByTestId('key-deprecation-banner')
 		).not.toBeInTheDocument();
@@ -167,11 +173,14 @@ describe('KeyDeprecationBanner (#923)', () => {
 				buybackPriceStroops: 2_500_000,
 				totalPayoutStroops: 12_500_000,
 				settledAt: new Date().toISOString(),
+				simulated: true,
 			},
 		});
 
 		expect(
-			screen.getByText(/Settlement confirmed! Redeemed 5 keys for 1.25 XLM/i)
+			screen.getByText(
+				/Simulated exit recorded! Exited 5 keys for 1.25 XLM in demo mode/i
+			)
 		).toBeInTheDocument();
 	});
 });

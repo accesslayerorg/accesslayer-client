@@ -27,6 +27,7 @@ export interface KeyBuybackReceipt {
 	buybackPriceStroops: number;
 	totalPayoutStroops: number;
 	settledAt: string;
+	simulated: true;
 }
 
 export async function submitContractCall(
@@ -43,7 +44,8 @@ export async function submitContractCall(
 }
 
 /**
- * Fetches contract buyback details (guaranteed price, expiry date, terms) for a creator key.
+ * Fetches key buyback details (floor price, expiry date, terms) for a creator key.
+ * Read-only: uses the existing GET buyback API.
  */
 export function useKeyBuyback(keyId: string | undefined, enabled: boolean = true) {
 	return useQuery<KeyBuybackInfo>({
@@ -59,8 +61,11 @@ export function useKeyBuyback(keyId: string | undefined, enabled: boolean = true
 }
 
 /**
- * Submits the contract buyback function, settles the position in XLM,
- * and clears the holder's position in the wallet holdings cache.
+ * Simulates a deprecated-key exit in demo mode only.
+ *
+ * Real buyback/exit contract submission is not wired in this client, so this
+ * mutation is blocked outside demo mode by the simulated-action guard and must
+ * never be presented as on-chain settlement.
  */
 export function useSubmitKeyBuybackMutation(address?: string) {
 	const queryClient = useQueryClient();
@@ -83,11 +88,12 @@ export function useSubmitKeyBuybackMutation(address?: string) {
 				buybackPriceStroops: variables.buybackPriceStroops,
 				totalPayoutStroops: variables.quantity * variables.buybackPriceStroops,
 				settledAt: new Date().toISOString(),
+				simulated: true as const,
 			};
 		},
 		onSuccess: (receipt, variables) => {
 			if (address) {
-				// Update holdings cache: remove fully exited position, otherwise decrement.
+				// Update holdings cache for the simulated demo exit only.
 				queryClient.setQueryData<HeldKeyPosition[]>(
 					queryKeys.wallet.holdings(address),
 					(old = []) =>
@@ -110,7 +116,7 @@ export function useSubmitKeyBuybackMutation(address?: string) {
 				queryKey: queryKeys.creators.holders(variables.creatorId),
 			});
 
-			showToast.success('Buyback settlement confirmed');
+			showToast.success('Simulated exit completed (demo mode)');
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));

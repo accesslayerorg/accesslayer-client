@@ -21,6 +21,8 @@ import {
 import { CheckCircle2, Copy, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface KeyBuybackModalProps {
 	open: boolean;
@@ -36,7 +38,7 @@ export interface KeyBuybackModalProps {
 }
 
 export const DEFAULT_BUYBACK_TERMS =
-	'Guaranteed contract buyback at fixed settlement price. All positions are permanently redeemed and settled in XLM. Action is final and irreversible on the Soroban network.';
+	'Real contract buyback execution is not currently supported in this client. In demo mode, this action runs as a local simulation only and does not submit a wallet transaction or on-chain settlement.';
 
 export default function KeyBuybackModal({
 	open,
@@ -62,6 +64,7 @@ export default function KeyBuybackModal({
 	const expiryDate = explicitExpiryDate ?? contractBuyback?.expiryDate;
 
 	const buybackMutation = useSubmitKeyBuybackMutation(userAddress);
+	const simulatedBuyback = getSimulatedActionState('key-buybacks');
 	const isSubmitting = buybackMutation.isPending;
 
 	const maxQuantity = Math.max(0, Math.floor(holdingsCount));
@@ -90,6 +93,9 @@ export default function KeyBuybackModal({
 	const handleConfirmBuyback = async () => {
 		if (quantity <= 0 || isSubmitting) return;
 
+		if (simulatedBuyback.isBlocked) {
+			return;
+		}
 		try {
 			const result = await buybackMutation.mutateAsync({
 				creatorId,
@@ -99,7 +105,7 @@ export default function KeyBuybackModal({
 			setReceipt(result);
 			onSettled?.(result);
 		} catch {
-			// Error handled by mutation onError toast
+			// Toast is handled by mutation error callback
 		}
 	};
 
@@ -109,7 +115,7 @@ export default function KeyBuybackModal({
 			setCopiedTx(true);
 			setTimeout(() => setCopiedTx(false), 2000);
 		} catch {
-			showToast.error('Could not copy the transaction hash. Please copy it manually.');
+			showToast.error('Could not copy the simulated reference. Please copy it manually.');
 		}
 	};
 
@@ -120,7 +126,7 @@ export default function KeyBuybackModal({
 
 	const formattedExpiry = expiryDate
 		? formatAbsoluteDateTime(expiryDate) ?? expiryDate
-		: 'Guaranteed active program';
+		: 'Open exit window';
 
 	return (
 		<Dialog
@@ -148,7 +154,7 @@ export default function KeyBuybackModal({
 				}}
 			>
 				{receipt ? (
-					/* Settled Post-Buyback State */
+					/* Post-exit simulated result state */
 					<div className="space-y-5 py-2">
 						<div className="flex flex-col items-center text-center">
 							<div className="flex size-14 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-3 shadow-lg shadow-emerald-500/10">
@@ -158,45 +164,44 @@ export default function KeyBuybackModal({
 								className="text-xl font-bold font-grotesque text-white tracking-tight"
 								data-testid="buyback-settlement-confirmed"
 							>
-								Buyback Settlement Confirmed
+								Simulated Exit Complete
 							</DialogTitle>
 							<DialogDescription className="text-sm text-white/70 mt-1">
-								Your position in{' '}
+								Demo-mode simulation recorded for your{' '}
 								<span className="font-semibold text-white">
 									{creatorTitle}
 								</span>{' '}
-								has been successfully settled at the guaranteed buyback price.
+								key exit. No wallet transaction or on-chain settlement occurred.
 							</DialogDescription>
 						</div>
 
-						{/* Settlement Receipt Card */}
 						<div
 							className="rounded-xl border border-emerald-500/20 bg-emerald-950/10 p-4 space-y-3 text-sm"
 							data-testid="buyback-settlement-receipt"
 						>
 							<div className="flex items-center justify-between pb-2 border-b border-white/10">
-								<span className="text-white/60">Settlement Status</span>
+								<span className="text-white/60">Status</span>
 								<span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
-									<Check className="size-3" /> Settled
+									<Check className="size-3" /> Simulated
 								</span>
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Keys Redeemed</span>
+								<span className="text-white/60">Keys exited (simulated)</span>
 								<span className="font-semibold text-white tabular-nums">
 									{formatNumber(receipt.quantity)}
 								</span>
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Settlement Price</span>
+								<span className="text-white/60">Floor price per key</span>
 								<span className="font-semibold text-white tabular-nums">
 									{formatDisplayKeyPrice(receipt.buybackPriceStroops)}
 								</span>
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Total XLM Payout</span>
+								<span className="text-white/60">Simulated proceeds</span>
 								<span className="font-bold text-emerald-400 tabular-nums text-base">
 									{formatNumber(
 										receipt.totalPayoutStroops / STROOPS_PER_XLM,
@@ -210,7 +215,7 @@ export default function KeyBuybackModal({
 							</div>
 
 							<div className="flex items-center justify-between pt-1">
-								<span className="text-white/60">Settled At</span>
+								<span className="text-white/60">Recorded at</span>
 								<span className="text-xs text-white/80 tabular-nums">
 									{formatAbsoluteDateTime(receipt.settledAt) ??
 										receipt.settledAt}
@@ -219,14 +224,14 @@ export default function KeyBuybackModal({
 
 							<div className="pt-2 border-t border-white/10">
 								<div className="flex items-center justify-between text-xs text-white/60 mb-1">
-									<span>Transaction Hash</span>
+									<span>Simulated reference</span>
 									<button
 										type="button"
 										onClick={() => {
 											void handleCopyTx(receipt.txHash);
 										}}
 										className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium transition-colors"
-										title="Copy transaction hash"
+										title="Copy simulated reference"
 									>
 										{copiedTx ? (
 											<>
@@ -247,7 +252,9 @@ export default function KeyBuybackModal({
 							</div>
 
 							<p className="text-xs text-white/50 text-center pt-1 italic">
-								Position cleared. 0 keys remaining in your wallet.
+								{receipt.quantity >= holdingsCount
+									? 'Simulated exit applied locally. 0 keys remaining in this demo portfolio view.'
+									: `Simulated exit applied locally. ${formatNumber(Math.max(0, holdingsCount - receipt.quantity))} keys remaining in this demo portfolio view.`}
 							</p>
 						</div>
 
@@ -270,15 +277,24 @@ export default function KeyBuybackModal({
 								Confirm Key Buyback
 							</DialogTitle>
 							<DialogDescription className="text-sm text-white/70">
-								Exit your position in{' '}
+								Review a simulated demo exit for your position in{' '}
 								<span className="font-semibold text-white">
 									{creatorTitle}
-								</span>{' '}
-								at the guaranteed contract buyback price.
+								</span>
+								. Real contract buyback execution is not currently supported.
 							</DialogDescription>
 						</DialogHeader>
 
 						<DemoDataBanner feature="key-buybacks" />
+						{simulatedBuyback.isBlocked && simulatedBuyback.blockedReason && (
+							<p
+								className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+								data-testid="buyback-blocked-reason"
+								role="status"
+							>
+								{simulatedBuyback.blockedReason}
+							</p>
+						)}
 
 						{/* Breakdown Card */}
 						<div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
@@ -302,7 +318,11 @@ export default function KeyBuybackModal({
 										onChange={e =>
 											setSelectedQuantity(Number(e.target.value))
 										}
-										disabled={isSubmitting || maxQuantity <= 0}
+										disabled={
+											isSubmitting ||
+											maxQuantity <= 0 ||
+											simulatedBuyback.isBlocked
+										}
 										className="w-24 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-right text-sm text-white tabular-nums outline-none focus:border-amber-400/40"
 									/>
 									<span className="text-xs text-white/45">
@@ -312,7 +332,7 @@ export default function KeyBuybackModal({
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Guaranteed floor price</span>
+								<span className="text-white/60">Floor price</span>
 								<span className="font-semibold text-white tabular-nums">
 									{formatDisplayKeyPrice(buybackPriceStroops)}
 								</span>
@@ -328,9 +348,9 @@ export default function KeyBuybackModal({
 							<div className="h-px bg-white/10 my-1" />
 
 							<div className="flex items-center justify-between">
-								<span className="font-medium text-white/80">
-									Guaranteed proceeds
-								</span>
+									<span className="font-medium text-white/80">
+										Simulated proceeds at floor price
+									</span>
 								<span
 									className="text-base font-bold text-amber-300 tabular-nums"
 									data-testid="buyback-total-proceeds"
@@ -344,7 +364,10 @@ export default function KeyBuybackModal({
 							</div>
 						</div>
 
-						<p className="text-xs text-white/55 leading-relaxed">
+						<p
+							className="text-xs text-white/55 leading-relaxed"
+							data-testid="buyback-terms"
+						>
 							{DEFAULT_BUYBACK_TERMS}
 						</p>
 
@@ -364,16 +387,21 @@ export default function KeyBuybackModal({
 								onClick={() => {
 									void handleConfirmBuyback();
 								}}
-								disabled={isSubmitting || quantity <= 0}
+								disabled={
+									isSubmitting ||
+									quantity <= 0 ||
+									simulatedBuyback.isBlocked
+								}
+								title={simulatedBuyback.blockedReason ?? undefined}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
 								data-testid="confirm-buyback-button"
 							>
 								<StableButtonContent
 									isLoading={isSubmitting}
-									loadingLabel="Processing exit..."
+									loadingLabel="Simulating exit..."
 								>
-									Confirm exit
+									Confirm simulated exit
 								</StableButtonContent>
 							</Button>
 						</DialogFooter>

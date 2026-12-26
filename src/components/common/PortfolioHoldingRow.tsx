@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import LockupCountdown from '@/components/common/LockupCountdown';
 import ReinvestDividendDialog from '@/components/common/ReinvestDividendDialog';
@@ -28,6 +28,10 @@ import {
 	xlmToStroops,
 } from '@/utils/reinvestDividend.utils';
 import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
+import {
+	computeRemainingCooldownSeconds,
+	formatCooldownDuration,
+} from '@/utils/buyCooldown.utils';
 import {
 	useKeyLockup,
 	useRemainingUnlockSeconds,
@@ -151,6 +155,38 @@ export const PortfolioHoldingRow: React.FC<PortfolioHoldingRowProps> = ({
 		lockupRemainingSeconds
 	);
 
+	const deprecationEndsAt =
+		(creator as {
+			deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string };
+		})?.deprecation?.migrationWindowEndsAt ||
+		(creator as { deprecation?: { expiresAt?: string } })?.deprecation
+			?.expiresAt ||
+		(creator as { retirementNoticeExpiresAt?: string | null })
+			?.retirementNoticeExpiresAt ||
+		null;
+	const [deprecationRemainingSeconds, setDeprecationRemainingSeconds] =
+		useState(() => computeRemainingCooldownSeconds(deprecationEndsAt));
+
+	useEffect(() => {
+		if (!deprecated || !deprecationEndsAt) {
+			setDeprecationRemainingSeconds(0);
+			return;
+		}
+		const tick = () =>
+			setDeprecationRemainingSeconds(
+				computeRemainingCooldownSeconds(deprecationEndsAt)
+			);
+		tick();
+		const intervalId = window.setInterval(tick, 1000);
+		return () => window.clearInterval(intervalId);
+	}, [deprecated, deprecationEndsAt]);
+
+	const showDeprecationNotice =
+		deprecated && (!deprecationEndsAt || deprecationRemainingSeconds > 0);
+	const deprecationWindowLabel = deprecationEndsAt
+		? `${formatCooldownDuration(deprecationRemainingSeconds)} left`
+		: 'Exit window active';
+
 	// #935 — unrealised P&L for this position: what the keys would fetch if sold
 	// at the current bonding-curve sell price, less what was paid for them.
 	const positionPnL = calculatePositionPnL(position);
@@ -225,34 +261,17 @@ export const PortfolioHoldingRow: React.FC<PortfolioHoldingRowProps> = ({
 						<span className="truncate text-sm font-bold text-white">
 							{creator?.title ?? 'Unknown creator'}
 						</span>
-						{deprecated && (() => {
-							const dep = (creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string; deprecatedAt?: string } })?.deprecation;
-							const endsAt = dep?.migrationWindowEndsAt || dep?.expiresAt || (creator as { retirementNoticeExpiresAt?: string | null })?.retirementNoticeExpiresAt;
-							const expired = endsAt ? Date.now() >= new Date(endsAt).getTime() : false;
-							if (expired) return null;
-							const remaining = endsAt ? Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)) : null;
-							const windowLabel = remaining == null
-								? 'Exit window active'
-								: remaining <= 0
-									? 'Window closed'
-									: (() => {
-										const h = Math.floor(remaining / 3600);
-										const m = Math.floor((remaining % 3600) / 60);
-										const s = remaining % 60;
-										return h > 0 ? `${h}h ${String(m).padStart(2,'0')}m left` : `${m}m ${String(s).padStart(2,'0')}s left`;
-									})();
-							return (
-								<span className="inline-flex items-center gap-2">
-									<DeprecationNotice reason={creator?.deprecationReason} />
-									<span
-										className="text-[0.65rem] font-medium text-amber-300/80"
-										data-testid="holding-deprecation-window"
-									>
-										{windowLabel}
-									</span>
+						{showDeprecationNotice && (
+							<span className="inline-flex items-center gap-2">
+								<DeprecationNotice reason={creator?.deprecationReason} />
+								<span
+									className="text-[0.65rem] font-medium text-amber-300/80"
+									data-testid="holding-deprecation-window"
+								>
+									{deprecationWindowLabel}
 								</span>
-							);
-						})()}
+							</span>
+						)}
 						{position.pending && (
 							<span className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
 								<span className="size-2.5 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />

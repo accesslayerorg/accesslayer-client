@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccount } from 'wagmi';
 import { BarChart3, Wallet, Layers } from 'lucide-react';
@@ -44,6 +44,8 @@ import {
 } from '@/utils/portfolioTable.utils';
 import GainsReport from '@/components/common/GainsReport';
 import BalanceHistoryChart from '@/components/common/BalanceHistoryChart';
+import { formatCooldownDuration } from '@/utils/buyCooldown.utils';
+import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
 
 const SKELETON_ROW_COUNT = 4;
 
@@ -98,6 +100,33 @@ export default function WalletPortfolioPage() {
 		useState<PortfolioTableSortDirection>(
 			defaultDirectionForSortKey('current_value')
 		);
+
+	const deprecationWindowEndsSignature = useMemo(
+		() =>
+			creators
+				.map(
+					c =>
+						(c as {
+							deprecation?: {
+								migrationWindowEndsAt?: string;
+								expiresAt?: string;
+							};
+						})?.deprecation?.migrationWindowEndsAt ||
+						(c as { deprecation?: { expiresAt?: string } })?.deprecation
+							?.expiresAt ||
+						c?.retirementNoticeExpiresAt ||
+						''
+				)
+				.filter(Boolean)
+				.join('|'),
+		[creators]
+	);
+	const [nowMs, setNowMs] = useState(() => Date.now());
+	useEffect(() => {
+		if (!deprecationWindowEndsSignature) return;
+		const intervalId = window.setInterval(() => setNowMs(Date.now()), 1000);
+		return () => window.clearInterval(intervalId);
+	}, [deprecationWindowEndsSignature]);
 
 	const batchItemCount = useBatchTradeStore(selectBatchItemCount);
 	const openBatchDrawer = useBatchTradeStore(state => state.openDrawer);
@@ -410,9 +439,20 @@ export default function WalletPortfolioPage() {
 												?.migrationWindowEndsAt ||
 											(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
 											creator?.retirementNoticeExpiresAt;
+										const deprecationRemainingSeconds = depWindowEndsAt
+											? Math.max(
+													0,
+													Math.floor(
+														(new Date(depWindowEndsAt).getTime() -
+															nowMs) /
+															1000
+													)
+												)
+											: null;
 										const isDeprecated =
-											Boolean(creator?.deprecated) &&
-											(!depWindowEndsAt || Date.now() < new Date(depWindowEndsAt).getTime());
+											isKeyDeprecated(creator) &&
+											(deprecationRemainingSeconds === null ||
+												deprecationRemainingSeconds > 0);
 										const isLoadingRow = row.pnl.status === 'loading';
 										const isUnavailable =
 											row.pnl.status === 'unavailable';
@@ -469,26 +509,11 @@ export default function WalletPortfolioPage() {
 															className="mt-1 text-[0.68rem] text-amber-200/70"
 															data-testid="portfolio-deprecating-window"
 														>
-															{(() => {
-																const endsAt =
-																	(creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string } })?.deprecation
-																		?.migrationWindowEndsAt ||
-																	(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
-																	creator?.retirementNoticeExpiresAt;
-																if (endsAt) {
-																	const remaining = Math.max(
-																		0,
-																		Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)
-																	);
-																	if (remaining <= 0) return 'Exit window closed';
-																	const h = Math.floor(remaining / 3600);
-																	const m = Math.floor((remaining % 3600) / 60);
-																	return `Exit window: ${h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`} left`;
-																}
-																return creator?.deprecation?.deprecatedAt
+															{deprecationRemainingSeconds !== null
+																? `Exit window: ${formatCooldownDuration(deprecationRemainingSeconds)} left`
+																: creator?.deprecation?.deprecatedAt
 																	? `Exit window active since ${new Date(creator.deprecation.deprecatedAt).toLocaleDateString()}`
-																	: 'Exit window active';
-															})()}
+																	: 'Exit window active'}
 														</p>
 													)}
 												</td>
