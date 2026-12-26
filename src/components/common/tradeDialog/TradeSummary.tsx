@@ -5,6 +5,7 @@ import BuyFeeBreakdown from '@/components/common/BuyFeeBreakdown';
 import SellFeeBreakdown from '@/components/common/SellFeeBreakdown';
 import SlippageToleranceSelector from '@/components/common/SlippageToleranceSelector';
 import PriceImpactWarning from '@/components/common/PriceImpactWarning';
+import PriceImpactOverrideCheckbox from '@/components/common/PriceImpactOverrideCheckbox';
 import CircuitBreakerStatusIndicator from '@/components/common/CircuitBreakerStatusIndicator';
 import type { TradeDialogController } from './hooks/useTradeDialogController';
 
@@ -105,6 +106,18 @@ export default function TradeSummary({
 							impactPercent={quote.priceImpactPercent}
 							threshold={PRICE_IMPACT_THRESHOLD_PERCENT}
 							className="mt-2"
+						/>
+					)}
+					{!confirmationOpen && c.impactWarningActive && (
+						<PriceImpactOverrideCheckbox
+							checked={c.impactAcknowledged}
+							onChange={checked => {
+								console.log('CHECKBOX onChange', checked, 'key', c.impactAcknowledgementKey);
+								c.setAcknowledgedImpactKey(
+									checked ? c.impactAcknowledgementKey : null
+								);
+							}}
+
 						/>
 					)}
 				</div>

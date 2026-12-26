@@ -129,3 +129,51 @@ function formatDurationWords(totalSeconds: number): string {
 	}
 	return `${seconds}s`;
 }
+
+/**
+ * Formats a remaining cooldown as a clock (#1653): `MM:SS` under an hour,
+ * `H:MM:SS` from an hour up, so a 7-day policy never shows hundreds of
+ * minutes. Negative or invalid input reads `00:00`.
+ */
+export function formatCooldownClock(totalSeconds: number): string {
+	const safe =
+		Number.isFinite(totalSeconds) && totalSeconds > 0
+			? Math.floor(totalSeconds)
+			: 0;
+	const hours = Math.floor(safe / 3600);
+	const minutes = Math.floor((safe % 3600) / 60);
+	const seconds = safe % 60;
+	const mmss = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+	return hours > 0 ? `${hours}:${mmss}` : mmss;
+}
+
+/**
+ * Converts the relative `remaining_seconds` from
+ * GET /keys/:id/cooldown/:wallet (#1653) into the absolute
+ * `TradeCooldownStatus` the rest of the trade UI uses. The countdown is
+ * anchored to the moment the response arrived, so re-renders and cache hits
+ * keep counting down instead of restarting from the original value. A
+ * remaining time of 0 (or absent) yields a status with no cooldown, which
+ * is authoritative for this wallet.
+ */
+export function walletCooldownToStatus(
+	info: {
+		remaining_seconds?: number | null;
+		cooldown_seconds?: number | null;
+	},
+	creatorId: string,
+	receivedAtMs: number = Date.now()
+): TradeCooldownStatus {
+	const remaining = info.remaining_seconds;
+	const hasCooldown =
+		typeof remaining === 'number' &&
+		Number.isFinite(remaining) &&
+		remaining > 0;
+	return {
+		creatorId,
+		nextBuyAllowedAt: hasCooldown
+			? Math.floor(receivedAtMs / 1000) + Math.ceil(remaining)
+			: null,
+		cooldownDurationSeconds: normalizePositiveSeconds(info.cooldown_seconds),
+	};
+}

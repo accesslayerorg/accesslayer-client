@@ -50,11 +50,12 @@ describe('useNetworkFeeEstimate (#1610)', () => {
 
 	it('loads the estimate from the provider', async () => {
 		fetchTradeNetworkFeeEstimate.mockResolvedValue(0.0001);
+		const provider = {} as never;
 		const { result } = renderHook(() =>
 			useNetworkFeeEstimate({
 				open: true,
 				amountValid: true,
-				provider: {} as never,
+				provider,
 				parsedAmount: 2,
 				side: 'sell',
 			})

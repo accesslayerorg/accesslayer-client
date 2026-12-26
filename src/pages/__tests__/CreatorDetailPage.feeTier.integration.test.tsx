@@ -8,6 +8,20 @@ import { useCreatorDetail } from '@/hooks/useCreators';
 import { fetchKeyFeeTier } from '@/services/keyFeeTier.service';
 import type { KeyFeeTier } from '@/utils/keyFeeTier.utils';
 import showToast from '@/utils/toast.util';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
+
+const mockSigner = { type: 'extension' as const, getPublicKey: vi.fn(), sign: vi.fn() };
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: () => ({
+		address: 'GBUYERWALLET123',
+		isConnected: true,
+		loading: false,
+		activeSigner: mockSigner,
+	}),
+}));
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: { tradeKeys: vi.fn() },
+}));
 
 vi.mock('@/hooks/useCreators', async importOriginal => {
 	const actual = await importOriginal<typeof import('@/hooks/useCreators')>();
@@ -114,6 +128,7 @@ describe('CreatorDetailPage active fee tier on trade panel', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockFetchKeyFeeTier.mockReset();
+		vi.mocked(creatorKeysContractService.tradeKeys).mockResolvedValue({ success: true, txHash: 'hash', hash: 'hash' });
 		window.localStorage.clear();
 		vi.mocked(useAccount).mockReturnValue({
 			address: 'GBUYERWALLET123' as `0x${string}`,

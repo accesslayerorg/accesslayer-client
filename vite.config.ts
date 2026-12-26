@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react-swc';
@@ -65,6 +66,54 @@ function buildInfoFilePlugin(): Plugin {
 	};
 }
 
+const BUFFER_VIRTUAL_ID = 'virtual:buffer-polyfill';
+const RESOLVED_BUFFER_VIRTUAL_ID = '\0' + BUFFER_VIRTUAL_ID;
+
+function resolveBufferPolyfillEntry(): string | null {
+	try {
+		const localRequire = createRequire(import.meta.url);
+		const freighterRequire = createRequire(
+			localRequire.resolve('@stellar/freighter-api/package.json')
+		);
+		return freighterRequire.resolve('buffer/');
+	} catch {
+		return null;
+	}
+}
+
+function bufferPolyfillPlugin(): Plugin {
+	const bufferEntry = resolveBufferPolyfillEntry();
+	return {
+		name: 'buffer-polyfill',
+		enforce: 'pre',
+		resolveId(id) {
+			if (id === BUFFER_VIRTUAL_ID) return RESOLVED_BUFFER_VIRTUAL_ID;
+			return null;
+		},
+		load(id) {
+			if (id !== RESOLVED_BUFFER_VIRTUAL_ID) return null;
+			if (!bufferEntry) return '';
+			return [
+				`import * as bufferModule from ${JSON.stringify(bufferEntry)};`,
+				`const BufferImpl = bufferModule.Buffer ?? bufferModule.default?.Buffer;`,
+				`if (typeof globalThis.Buffer === 'undefined' && BufferImpl) { globalThis.Buffer = BufferImpl; }`,
+				`if (typeof globalThis.global === 'undefined') { globalThis.global = globalThis; }`,
+			].join('\n');
+		},
+		transform(code, id) {
+			if (!bufferEntry) return null;
+			const normalizedId = id.replace(/\\/g, '/').split('?')[0];
+			if (normalizedId.endsWith('/src/main.tsx')) {
+				return {
+					code: `import '${BUFFER_VIRTUAL_ID}';\n${code}`,
+					map: null,
+				};
+			}
+			return null;
+		},
+	};
+}
+
 // https://vite.dev/config/
 export default defineConfig({
 	define: {
@@ -72,6 +121,7 @@ export default defineConfig({
 		__APP_COMMIT__: JSON.stringify(buildCommit),
 	},
 	plugins: [
+		bufferPolyfillPlugin(),
 		buildInfoFilePlugin(),
 		react(),
 		tailwindcss(),

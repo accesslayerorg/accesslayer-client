@@ -73,4 +73,19 @@
 	<url>
 		<loc>https://accesslayer.xyz/developers/docs</loc>
 	</url>
+	<url>
+		<loc>https://accesslayer.xyz/about</loc>
+	</url>
+	<url>
+		<loc>https://accesslayer.xyz/collections</loc>
+	</url>
+	<url>
+		<loc>https://accesslayer.xyz/screener</loc>
+	</url>
+	<url>
+		<loc>https://accesslayer.xyz/tools/backtest</loc>
+	</url>
+	<url>
+		<loc>https://accesslayer.xyz/watchlist</loc>
+	</url>
 </urlset>

@@ -31,8 +31,8 @@ Use the returned SHA and add `# vX.Y.Z` after it.
 
 ## Current workflows
 
-| Workflow                 | Trigger               | Permissions                         |
-| ------------------------ | --------------------- | ----------------------------------- |
-| `ci.yml`                 | `push`, `pull_request` | `contents: read`                   |
-| `malware-scan.yml`       | `pull_request`        | `contents: read`, `pull-requests: write` |
-| `pr-target-check.yml`    | `pull_request_target` | none at workflow level; job has `pull-requests: write`, no checkout |
+| Workflow              | Trigger                | Permissions                                                         |
+| --------------------- | ---------------------- | ------------------------------------------------------------------- |
+| `ci.yml`              | `push`, `pull_request` | `contents: read`                                                    |
+| `malware-scan.yml`    | `pull_request`         | `contents: read`, `pull-requests: write`                            |
+| `pr-target-check.yml` | `pull_request_target`  | none at workflow level; job has `pull-requests: write`, no checkout |

@@ -11,12 +11,12 @@ import { LiveClaimable } from '@/components/creator/LiveClaimable';
 import { StreamWithdrawForm } from '@/components/creator/StreamWithdrawForm';
 import { StreamHistoryTable } from '@/components/creator/StreamHistoryTable';
 import { useCreatorStreams, useStream } from '@/hooks/useStream';
+import { useWallet } from '@/hooks/useWallet';
+import type { EarningsStream } from '@/types/stream';
 import { formatStreamRate } from '@/utils/stream.utils';
 import { cn } from '@/lib/utils';
-import DemoDataBanner from '@/components/common/DemoDataBanner';
-import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
-function StreamCard({ streamId }: { streamId: string }) {
+function StreamCard({ stream: initialStream }: { stream: EarningsStream }) {
 	const {
 		stream,
 		funded,
@@ -27,7 +27,7 @@ function StreamCard({ streamId }: { streamId: string }) {
 		withdrawals,
 		withdraw,
 		isWithdrawing,
-	} = useStream(streamId);
+	} = useStream(initialStream.id, initialStream);
 
 	const [showHistory, setShowHistory] = useState<boolean>(true);
 
@@ -66,7 +66,9 @@ function StreamCard({ streamId }: { streamId: string }) {
 
 				{/* Stream Rate Display */}
 				<div className="rounded-xl bg-white/[0.04] p-3 border border-white/5 text-right sm:min-w-[160px]">
-					<span className="text-[11px] text-white/50 block">Streaming Rate</span>
+					<span className="text-[11px] text-white/50 block">
+						Streaming Rate
+					</span>
 					<span
 						className="font-mono text-sm font-bold text-cyan-400 tabular-nums block"
 						data-testid="stream-rate-display"
@@ -88,8 +90,9 @@ function StreamCard({ streamId }: { streamId: string }) {
 						<strong className="font-semibold block text-amber-300">
 							Stream Paused — Accrual Stopped
 						</strong>
-						This continuous stream is paused by the contract. Earnings accrual
-						is frozen and no new tokens will accumulate until resumed.
+						This continuous stream is paused by the contract. Earnings
+						accrual is frozen and no new tokens will accumulate until
+						resumed.
 					</div>
 				</div>
 			)}
@@ -133,9 +136,6 @@ function StreamCard({ streamId }: { streamId: string }) {
 					await withdraw(amount);
 				}}
 				isPending={isWithdrawing}
-				unavailableReason={
-					getSimulatedActionState('earnings-streams').blockedReason
-				}
 			/>
 
 			{/* Withdrawals History Toggle & Table */}
@@ -146,7 +146,10 @@ function StreamCard({ streamId }: { streamId: string }) {
 						onClick={() => setShowHistory(prev => !prev)}
 						className="text-white/60 hover:text-white transition-colors underline"
 					>
-						{showHistory ? 'Hide Withdrawal History' : 'View Withdrawal History'} ({withdrawals.length})
+						{showHistory
+							? 'Hide Withdrawal History'
+							: 'View Withdrawal History'}{' '}
+						({withdrawals.length})
 					</button>
 				</div>
 				{showHistory && <StreamHistoryTable withdrawals={withdrawals} />}
@@ -156,7 +159,14 @@ function StreamCard({ streamId }: { streamId: string }) {
 }
 
 export default function EarningsStreamPage() {
-	const { streams, isLoading } = useCreatorStreams();
+	const { address, loading: isWalletLoading } = useWallet();
+	const {
+		streams,
+		isLoading: isStreamsLoading,
+		error,
+		refetch,
+	} = useCreatorStreams(address);
+	const isLoading = isWalletLoading || isStreamsLoading;
 
 	return (
 		<main
@@ -185,13 +195,12 @@ export default function EarningsStreamPage() {
 						Creator Earnings Streams
 					</h1>
 					<p className="text-sm text-white/60 max-w-2xl leading-relaxed">
-						Continuous earnings streams allow creators to receive streaming revenue
-						in real time. Watch your claimable balance accrue with every ledger,
-						preview protocol fees, and withdraw whenever you choose.
+						Continuous earnings streams allow creators to receive
+						streaming revenue in real time. Watch your claimable balance
+						accrue with every ledger, preview protocol fees, and withdraw
+						whenever you choose.
 					</p>
 				</header>
-
-				<DemoDataBanner feature="earnings-streams" />
 
 				{/* Loading skeleton */}
 				{isLoading && (
@@ -201,17 +210,50 @@ export default function EarningsStreamPage() {
 					</div>
 				)}
 
+				{!isLoading && !address && (
+					<section
+						className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center"
+						data-testid="wallet-required-state"
+					>
+						<p className="text-sm text-white/70">
+							Connect your Stellar wallet to view your earnings streams.
+						</p>
+					</section>
+				)}
+
+				{!isLoading && address && error && (
+					<section
+						className="rounded-2xl border border-red-500/30 bg-red-500/10 p-8 text-center space-y-3"
+						role="alert"
+						data-testid="streams-error-state"
+					>
+						<h2 className="text-lg font-bold font-jakarta text-white">
+							Unable to load earnings streams
+						</h2>
+						<p className="text-sm text-white/60">
+							{error.message || 'Please try again.'}
+						</p>
+						<button
+							type="button"
+							onClick={() => void refetch()}
+							className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/10"
+						>
+							Retry
+						</button>
+					</section>
+				)}
+
 				{/* Streams List */}
-				{!isLoading && streams.length > 0 && (
+				{!isLoading && address && !error && streams.length > 0 && (
 					<section className="space-y-6" aria-label="Creator Streams List">
 						{streams.map(stream => (
-							<StreamCard key={stream.id} streamId={stream.id} />
+							<StreamCard key={stream.id} stream={stream} />
 						))}
 					</section>
 				)}
 
 				{/* Creators without streams see an explanation (#acceptance criteria) */}
-				{!isLoading && streams.length === 0 && (
+				{!isLoading && address && !error && streams.length === 0 && (
 					<section
 						className="rounded-2xl border border-white/10 bg-white/[0.02] p-12 text-center space-y-3"
 						data-testid="no-streams-explanation"
@@ -223,9 +265,10 @@ export default function EarningsStreamPage() {
 							No Earnings Streams Found
 						</h2>
 						<p className="text-sm text-white/60 max-w-md mx-auto leading-relaxed">
-							You do not have any active earnings streams at this time. When your
-							creator keys generate continuous distributions or recurring streaming
-							rewards, they will appear here automatically.
+							You do not have any active earnings streams at this time.
+							When your creator keys generate continuous distributions or
+							recurring streaming rewards, they will appear here
+							automatically.
 						</p>
 						<div className="pt-2">
 							<Link
