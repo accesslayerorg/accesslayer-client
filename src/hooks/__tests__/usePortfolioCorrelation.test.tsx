@@ -62,12 +62,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.keys).toHaveLength(2);
@@ -91,12 +93,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.keys).toHaveLength(1);
@@ -119,12 +123,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Only creator1 should be included
@@ -148,12 +154,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.weights.get('creator1')).toBeCloseTo(0.5);
@@ -176,12 +184,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.weights.get('creator1')).toBeCloseTo(0.667, 2);
@@ -193,6 +203,19 @@ describe('usePortfolioCorrelation', () => {
 		const price1 = [100, 101, 102, 103, 104, 105];
 		const price2 = [50, 51, 52, 53, 54, 55]; // Perfectly correlated
 
+		const snapshots1 = price1.map((p, i) => ({
+			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+			price: p,
+			supply: 1000000,
+			holders: 100,
+		})) as KeySnapshot[];
+
+		const snapshots2 = price2.map((p, i) => ({
+			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
+			price: p,
+			supply: 1000000,
+			holders: 100,
+		})) as KeySnapshot[];
 		const snapshots1: KeySnapshot[] = price1.map((p, i) => ({
 			snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
 			priceStroops: p,
@@ -239,12 +262,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Should identify highly correlated pair
@@ -267,12 +292,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.diversification).toBeDefined();
@@ -290,12 +317,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.isError).toBe(true);
@@ -320,6 +349,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
@@ -328,6 +358,7 @@ describe('usePortfolioCorrelation', () => {
 
 		expect(result.current.isLoading).toBe(true);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.isLoading).toBe(false);
@@ -339,6 +370,7 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
@@ -369,12 +401,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(mockGetSnapshotHistory).toHaveBeenCalledTimes(3);
@@ -400,12 +434,14 @@ describe('usePortfolioCorrelation', () => {
 		const { result } = renderHook(
 			() =>
 				usePortfolioCorrelation(
+					{ type: 'last_30_days' } as never,
 					'30d',
 					positions
 				),
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.keys).toHaveLength(2);

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -67,6 +68,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages).toHaveLength(1);
@@ -84,6 +86,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages[0].items).toHaveLength(0);
@@ -105,6 +108,13 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
+
+		expect(result.current.data?.pages).toHaveLength(1);
+
+		result.current.fetchNextPage();
+
+		await waitFor(() => !result.current.isFetchingNextPage);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data?.pages).toHaveLength(1);
@@ -144,6 +154,7 @@ describe('useStakerProtocolRevenue', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error).toBeDefined();
@@ -176,13 +187,13 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 50,
-				},
+				} as never,
 				{
 					keyId: 'creator2',
 					name: 'Creator 2',
 					quantity: 5,
 					unclaimedDividend: 25,
-				},
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
@@ -208,7 +219,7 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: 0,
-				},
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
@@ -232,7 +243,7 @@ describe('useClaimableRevenue', () => {
 					name: 'Creator 1',
 					quantity: 10,
 					unclaimedDividend: undefined,
-				},
+				} as never,
 			],
 			isLoading: false,
 			isError: false,
@@ -291,6 +302,9 @@ describe('useClaimHistory', () => {
 	it('loads claim history from localStorage on mount', () => {
 		const history = [
 			{
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now() - 86400000,
 				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
@@ -318,6 +332,9 @@ describe('useClaimHistory', () => {
 	it('appends new claim records to history', () => {
 		const existing = [
 			{
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now() - 86400000,
 				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
@@ -332,6 +349,13 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				creatorId: 'creator2',
+				amount: 50,
+				timestamp: Date.now(),
+			},
+		];
+
+		result.current.appendHistory(newRecords);
 				id: 'claim2',
 				creatorId: 'creator2',
 				amount: 50,
@@ -354,6 +378,14 @@ describe('useClaimHistory', () => {
 		const now = Date.now();
 		const history = [
 			{
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: now - 1000,
+			},
+			{
+				creatorId: 'creator2',
+				amount: 50,
+				timestamp: now,
 				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
@@ -385,6 +417,13 @@ describe('useClaimHistory', () => {
 
 		const newRecords = [
 			{
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now(),
+			},
+		];
+
+		result.current.appendHistory(newRecords);
 				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
@@ -406,6 +445,9 @@ describe('useClaimHistory', () => {
 	it('ignores empty append', () => {
 		const history = [
 			{
+				creatorId: 'creator1',
+				amount: 100,
+				timestamp: Date.now(),
 				id: 'claim1',
 				creatorId: 'creator1',
 				amount: 100,
@@ -428,6 +470,7 @@ describe('useClaimHistory', () => {
 	it('reloads history when address changes', () => {
 		mockLocalStorage.getItem.mockReturnValue(
 			JSON.stringify([
+				{ creatorId: 'creator1', amount: 100, timestamp: Date.now() },
 				{
 					id: 'claim1',
 					creatorId: 'creator1',

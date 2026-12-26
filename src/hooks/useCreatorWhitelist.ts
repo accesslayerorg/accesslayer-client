@@ -168,12 +168,12 @@ export function useCreatorWhitelist(
 	const allowlistEnabled: boolean =
 		query.data?.allowlist_enabled ??
 		query.data?.isWhitelistEnabled ??
-		initialCourse?.allowlist_enabled ??
+		(initialCourse as unknown as { allowlist_enabled?: boolean } | null)?.allowlist_enabled ??
 		isWhitelistEnabled;
 	const allowlistSize: number = query.data?.allowlist_size ?? entries.length;
 	const transferLockSeconds: number =
 		query.data?.transfer_lock_seconds ??
-		initialCourse?.transfer_lock_seconds ??
+		(initialCourse as unknown as { transfer_lock_seconds?: number | null } | null)?.transfer_lock_seconds ??
 		0;
 
 	return {

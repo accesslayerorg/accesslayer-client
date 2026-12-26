@@ -60,10 +60,10 @@ describe('useIdleRefreshPrompt', () => {
 			useIdleRefreshPrompt({ thresholdMs: 1000 })
 		);
 
-		act(() => result.current.showPrompt());
+		void act(() => result.current.showPrompt());
 		expect(result.current.isPromptVisible).toBe(true);
 
-		act(() => result.current.dismissPrompt());
+		void act(() => result.current.dismissPrompt());
 		expect(result.current.isPromptVisible).toBe(false);
 
 		act(() => {
@@ -71,7 +71,7 @@ describe('useIdleRefreshPrompt', () => {
 		});
 		expect(result.current.isPromptVisible).toBe(true);
 
-		act(() => result.current.resetTimer());
+		void act(() => result.current.resetTimer());
 		expect(result.current.isPromptVisible).toBe(false);
 	});
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -94,6 +95,7 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Should match creator1 (1000) and creator3 (2000), exclude creator2 (500)
@@ -117,6 +119,7 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Should match creator3 (200) and creator2 (50)? No, only creator3
@@ -140,6 +143,7 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.results).toHaveLength(1); // Only creator2
@@ -169,6 +173,7 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Should match creator1 and creator3
@@ -184,12 +189,14 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		// Initial sort is desc
 		expect(result.current.sortDirection).toBe('desc');
 
 		// Toggle to asc
+		result.current.toggleSortDirection();
 		act(() => {
 			result.current.toggleSortDirection();
 		});
@@ -212,12 +219,16 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.results).toHaveLength(20);
 		expect(result.current.totalMatchCount).toBe(50);
 		expect(result.current.hasNextPage).toBe(true);
 
+		result.current.nextPage();
+
+		await waitFor(() => result.current.page === 1);
 		act(() => {
 			result.current.nextPage();
 		});
@@ -236,6 +247,13 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
+
+		result.current.nextPage();
+		await waitFor(() => result.current.page === 1);
+
+		result.current.prevPage();
+		await waitFor(() => result.current.page === 0);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		act(() => {
@@ -267,6 +285,9 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
+
+		result.current.saveScreen('High Volume');
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		act(() => {
@@ -296,6 +317,9 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
+
+		result.current.deleteScreen('screen1');
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		act(() => {
@@ -319,6 +343,7 @@ describe('useScreener', () => {
 
 		expect(result.current.isLoading).toBe(true);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.isLoading).toBe(false);
@@ -333,6 +358,7 @@ describe('useScreener', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.error).toBeDefined();
@@ -362,6 +388,7 @@ describe('validateRules', () => {
 				id: 'rule1',
 				metric: 'volume',
 				operator: 'gte',
+				value: 'not_a_number' as never,
 				value: 'not_a_number' as unknown as ScreenerRule['value'],
 			},
 		];
