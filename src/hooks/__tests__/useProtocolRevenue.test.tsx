@@ -188,19 +188,16 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: 50,
 				} as never,
-				},
 				{
 					keyId: 'creator2',
 					name: 'Creator 2',
 					quantity: 5,
 					unclaimedDividend: 25,
 				} as never,
-				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as never);
 		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
@@ -223,12 +220,10 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: 0,
 				} as never,
-				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as never);
 		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
@@ -249,12 +244,10 @@ describe('useClaimableRevenue', () => {
 					quantity: 10,
 					unclaimedDividend: undefined,
 				} as never,
-				},
 			],
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as never);
 		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
@@ -271,7 +264,6 @@ describe('useClaimableRevenue', () => {
 			isLoading: false,
 			isError: false,
 			error: null,
-		} as never);
 		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(
@@ -289,7 +281,6 @@ describe('useClaimableRevenue', () => {
 			isLoading: true,
 			isError: false,
 			error: null,
-		} as never);
 		} as unknown as ReturnType<typeof useWalletHoldings>);
 
 		const { result } = renderHook(

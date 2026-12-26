@@ -36,11 +36,6 @@ describe('usePortfolioCorrelation', () => {
 		const now = Date.now();
 		for (let i = 0; i < 30; i++) {
 			snapshots.push({
-				timestamp: new Date(now - (30 - i) * 86400000).toISOString(),
-				price: basePrice + Math.sin(i * 0.2) * basePrice * 0.1,
-				supply: 1000000,
-				holders: 100 + i * 2,
-			} as KeySnapshot);
 				snapshotDate: new Date(now - (30 - i) * 86400000).toISOString(),
 				priceStroops: basePrice + Math.sin(i * 0.2) * basePrice * 0.1,
 				volumeStroops: 0,
@@ -240,17 +235,6 @@ describe('usePortfolioCorrelation', () => {
 		// Pad with more data to reach min 14 days
 		for (let i = 6; i < 30; i++) {
 			snapshots1.push({
-				timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-				price: 100 + i * 2,
-				supply: 1000000,
-				holders: 100,
-			} as KeySnapshot);
-			snapshots2.push({
-				timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-				price: 50 + i,
-				supply: 1000000,
-				holders: 100,
-			} as KeySnapshot);
 				snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
 				priceStroops: 100 + i * 2,
 				volumeStroops: 0,

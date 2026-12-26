@@ -1,14 +1,11 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, type MockInstance } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } from '@/hooks/useOpenApiDocument';
+import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY } from '@/hooks/useOpenApiDocument';
 
 describe('useOpenApiDocument', () => {
 	let queryClient: QueryClient;
-	let fetchSpy: ReturnType<typeof vi.spyOn>;
 	let fetchSpy: MockInstance<typeof fetch>;
 
 	beforeEach(() => {
@@ -58,7 +55,6 @@ describe('useOpenApiDocument', () => {
 
 		expect(result.current.isLoading).toBe(true);
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
@@ -74,7 +70,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const query = queryClient
@@ -85,7 +80,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles HTTP error responses', async () => {
-		fetchSpy.mockResolvedValueOnce({
 		fetchSpy.mockResolvedValue({
 			ok: false,
 			status: 404,
@@ -119,7 +113,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles malformed JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
 		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => {
@@ -137,7 +130,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles non-object JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
 		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => 'not an object',
@@ -153,7 +145,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles null JSON response', async () => {
-		fetchSpy.mockResolvedValueOnce({
 		fetchSpy.mockResolvedValue({
 			ok: true,
 			json: async () => null,
@@ -231,7 +222,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
@@ -247,7 +237,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(fetchSpy).toHaveBeenCalledWith(
@@ -274,7 +263,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual(mockOpenApiDoc);
@@ -336,7 +324,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const query = queryClient
@@ -346,7 +333,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles 500 server error', async () => {
-		fetchSpy.mockResolvedValueOnce({
 		fetchSpy.mockResolvedValue({
 			ok: false,
 			status: 500,
@@ -368,7 +354,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document).toEqual({});
