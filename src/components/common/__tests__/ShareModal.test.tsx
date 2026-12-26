@@ -1,7 +1,12 @@
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import ShareModal from '../ShareModal';
+
+const renderWithRouter = (ui: ReactElement) =>
+	render(<MemoryRouter>{ui}</MemoryRouter>);
 import * as clipboardUtils from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
 
@@ -23,7 +28,7 @@ describe('ShareModal Component (#1050)', () => {
 	});
 
 	it('renders share modal with pre-filled tweet, amount, and referral link', () => {
-		render(
+		renderWithRouter(
 			<ShareModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -50,7 +55,7 @@ describe('ShareModal Component (#1050)', () => {
 	});
 
 	it('formats singular key count when amount is 1', () => {
-		render(
+		renderWithRouter(
 			<ShareModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -70,7 +75,7 @@ describe('ShareModal Component (#1050)', () => {
 	it('opens Twitter intent URL with encoded tweet text when clicking Share on X', async () => {
 		const user = userEvent.setup();
 
-		render(
+		renderWithRouter(
 			<ShareModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -96,7 +101,7 @@ describe('ShareModal Component (#1050)', () => {
 		const user = userEvent.setup();
 		const copySpy = vi.spyOn(clipboardUtils, 'copyTextToClipboard').mockResolvedValue();
 
-		render(
+		renderWithRouter(
 			<ShareModal
 				open={true}
 				onOpenChange={vi.fn()}
@@ -125,7 +130,7 @@ describe('ShareModal Component (#1050)', () => {
 		const onOpenChange = vi.fn();
 		const onDismiss = vi.fn();
 
-		render(
+		renderWithRouter(
 			<ShareModal
 				open={true}
 				onOpenChange={onOpenChange}

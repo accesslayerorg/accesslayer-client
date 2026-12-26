@@ -61,7 +61,7 @@ const AnnouncementFeed: React.FC<AnnouncementFeedProps> = ({
 		<div className="space-y-3" data-testid="announcement-feed">
 			{announcements.map(a => (<AnnouncementItem key={a.id} announcement={a} />)) }
 			{/* Load More button */}
-			{hasNextPage && (<div className="pt-2 text-center"><Button onClick={() => runAsyncTask(() => fetchNextPage(), 'Failed to load more announcements')} disabled={isFetchingNextPage}>{isFetchingNextPage ? 'Loading...' : 'Load More'}</Button></div>)}
+			{hasNextPage && (<div className="pt-2 text-center"><Button onClick={() => runAsyncTask(() => fetchNextPage(), 'Failed to load more announcements')} disabled={isFetchingNextPage} data-testid="announcements-load-more">{isFetchingNextPage ? 'Loading...' : 'Load More'}</Button></div>)}
 		</div>
 	);
 };

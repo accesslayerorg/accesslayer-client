@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import ShareQrModal from '@/components/common/ShareQrModal';
 import { buildCreatorProfileReferralLink } from '@/utils/referral.utils';
+import TransferRestrictedBadge from '@/components/common/TransferRestrictedBadge';
+import type { TransferRestrictionMetadata } from '@/types/transferRestriction';
 
 interface CreatorProfileHeaderProps {
 	name: string;
@@ -37,12 +39,15 @@ interface CreatorProfileHeaderProps {
 	isVerified?: boolean;
 	bio?: string | null;
 	priceStroops?: number | null;
+	/** Transfer restriction metadata used for the header badge (#1674). */
+	transferRestrictions?: Partial<TransferRestrictionMetadata> | null;
 	className?: string;
 	connectedWalletAddress?: string | null;
 	showBackButton?: boolean;
 	onBack?: () => void;
 	isOnChainLoading?: boolean;
 	onReport?: () => void;
+	whitelistBadge?: React.ReactNode;
 }
 
 const CREATOR_PROFILE_SUBTITLE_WRAP_CLASS_NAME =
@@ -59,12 +64,14 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 	isVerified,
 	bio,
 	priceStroops,
+	transferRestrictions,
 	className,
 	connectedWalletAddress,
 	showBackButton = false,
 	onBack,
 	isOnChainLoading = false,
 	onReport,
+	whitelistBadge,
 }) => {
 	const [copied, setCopied] = useState(false);
 	const [isScrolled, setIsScrolled] = useState(false);
@@ -207,6 +214,10 @@ const CreatorProfileHeader: React.FC<CreatorProfileHeaderProps> = ({
 								<span className="shrink-0 rounded-lg bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold font-mono tracking-wide text-amber-300 border border-amber-500/30">
 									{symbol}
 								</span>
+							)}
+							<TransferRestrictedBadge metadata={transferRestrictions} />
+							{whitelistBadge && (
+								<div className="shrink-0">{whitelistBadge}</div>
 							)}
 						</div>
 						{!isScrolled ? (

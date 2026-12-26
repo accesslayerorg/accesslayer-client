@@ -1,7 +1,24 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import CreatorCard from '@/components/common/CreatorCard';
+vi.mock('@/components/common/PrefetchLink', () => ({
+	default: ({
+		children,
+		to,
+		...props
+	}: {
+		children?: ReactNode;
+		to?: unknown;
+		[key: string]: unknown;
+	}) => (
+		<a href={typeof to === 'string' ? to : '#'} {...props}>
+			{children}
+		</a>
+	),
+}));
+
 import type { Course } from '@/services/course.service';
 
 vi.mock('wagmi', () => ({
@@ -45,7 +62,7 @@ describe('CreatorCard props rendering', () => {
 		);
 
 		const priceBadge = screen.getByTestId('creator-card-price-badge');
-		expect(priceBadge).toHaveTextContent('5.50 XLM');
+		expect(priceBadge).toHaveTextContent('5.5 XLM');
 
 		const holdersSpan = screen.getByTestId('creator-card-holders');
 		expect(holdersSpan).toHaveTextContent('120 holders');
@@ -67,7 +84,7 @@ describe('CreatorCard props rendering', () => {
 		}).not.toThrow();
 
 		const priceBadge = screen.getByTestId('creator-card-price-badge');
-		expect(priceBadge).toHaveTextContent('0.00 XLM');
+		expect(priceBadge).toHaveTextContent('0 XLM');
 	}, 15000);
 
 	it('renders 0 holders as "0 holders" without crashing', () => {

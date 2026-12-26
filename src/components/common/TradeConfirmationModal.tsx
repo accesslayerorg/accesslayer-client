@@ -14,9 +14,12 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import PriceImpactWarning from '@/components/common/PriceImpactWarning';
 import DynamicFeeBreakdown from '@/components/common/DynamicFeeBreakdown';
+import FeeSplitBreakdown from '@/components/common/FeeSplitBreakdown';
 import SlippageToleranceSelector from '@/components/common/SlippageToleranceSelector';
 import FeeImpactPreview from '@/components/fees/FeeImpactPreview';
 import { usePendingFeeChange } from '@/hooks/useFeeChange';
+import { useKeyFeeSplit } from '@/hooks/useKeyFeeSplit';
+import type { FeeSplitConfig } from '@/utils/feeSplit.utils';
 import {
 	formatPriceImpact,
 	isHighPriceImpact,
@@ -74,6 +77,10 @@ export interface TradeConfirmationModalProps {
 	feeError?: string | null;
 	/** Retry callback for the dynamic fee fetch. */
 	onFeeRetry?: () => void;
+	/** Key whose fee split is fetched from `GET /keys/:id/fee-split` on open (#1671). */
+	keyId?: string | null;
+	/** Prefetched fee split config; when provided, the modal skips the request. */
+	feeSplit?: FeeSplitConfig | null;
 	onConfirm: () => Promise<void> | void;
 	onCancel?: () => void;
 	isSubmitting?: boolean;
@@ -111,6 +118,8 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	feeIsLoading = false,
 	feeError = null,
 	onFeeRetry,
+	keyId = null,
+	feeSplit = null,
 	onConfirm,
 	onCancel,
 	isSubmitting = false,
@@ -148,6 +157,9 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	const [slippageError, setSlippageError] = useState<string | null>(null);
 	const [largeTradeAcknowledged, setLargeTradeAcknowledged] = useState(false);
 	const pendingFeeChange = usePendingFeeChange();
+	const fetchedFeeSplit = useKeyFeeSplit(keyId, open && feeSplit == null);
+	const feeSplitConfig = feeSplit ?? fetchedFeeSplit.config;
+	const showFeeSplit = feeSplit != null || Boolean(keyId);
 
 	const triggeredLargeTradeRules = evaluateLargeTradeRules({
 		amount,
@@ -403,6 +415,17 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							isLoading={feeIsLoading}
 							error={feeError}
 							onRetry={onFeeRetry ?? (() => {})}
+						/>
+					)}
+
+					{/* Fee split between treasury, creator and LP pool (#1671) */}
+					{showFeeSplit && (
+						<FeeSplitBreakdown
+							config={feeSplitConfig}
+							totalFeeStroops={resolvedFeeStroops}
+							isLoading={feeSplit == null && fetchedFeeSplit.isLoading}
+							error={feeSplit == null ? fetchedFeeSplit.error : null}
+							onRetry={fetchedFeeSplit.retry}
 						/>
 					)}
 
