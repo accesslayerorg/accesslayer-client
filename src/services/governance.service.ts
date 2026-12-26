@@ -1,6 +1,6 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
-import { normalizeProposal } from '@/utils/governance.utils';
+import { didVoteWin, normalizeProposal } from '@/utils/governance.utils';
 import {
 	normalizeGovernanceAdminState,
 	normalizeGovernanceEventsPage,
@@ -12,6 +12,7 @@ import type {
 	GovernanceEventType,
 	Proposal,
 	ProposalVotesPage,
+	VotedProposal,
 } from '@/types/governance';
 
 /** How long fetched proposal data stays fresh (15 seconds — proposals change faster than profiles). */
@@ -117,10 +118,12 @@ class GovernanceService extends BaseApiService {
 			const envelope = asRecord(responseData);
 			const rawProposal = Array.isArray(responseData)
 				? responseData[0]
-				: envelope.proposal ??
+				: (envelope.proposal ??
 					envelope.data ??
-					(Array.isArray(envelope.items) ? envelope.items[0] : undefined) ??
-					responseData;
+					(Array.isArray(envelope.items)
+						? envelope.items[0]
+						: undefined) ??
+					responseData);
 			const proposal = normalizeProposal(rawProposal);
 			this.invalidateProposalListCache(creatorId);
 			return proposal;
@@ -152,6 +155,61 @@ class GovernanceService extends BaseApiService {
 			const data = response.data.data;
 			cacheManager.set(cacheKey, data, PROPOSAL_CACHE_TTL);
 			return data;
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/**
+	 * Build the connected wallet's vote history from the canonical proposal and
+	 * vote endpoints. This keeps vote weight and outcome calculations tied to
+	 * the same records used by the proposal detail page.
+	 */
+	async getVotedProposals(voter: string): Promise<VotedProposal[]> {
+		if (!voter) return [];
+
+		try {
+			const proposals = await this.getProposals();
+			const voted = await Promise.all(
+				proposals.map(async proposal => {
+					const votes: ProposalVotesPage['votes'] = [];
+					let cursor: string | null = null;
+
+					// Votes are cursor-paginated. Read every page so older votes do
+					// not disappear from a wallet's history.
+					do {
+						const page = await this.getProposalVotes(proposal.id, cursor);
+						votes.push(...page.votes);
+						cursor = page.nextCursor;
+					} while (cursor);
+
+					const vote = votes.find(
+						item => item.voter.toLowerCase() === voter.toLowerCase()
+					);
+					if (!vote) return null;
+
+					const outcome =
+						proposal.status === 'active' || !proposal.outcome
+							? 'pending'
+							: proposal.outcome === 'passed'
+								? 'passed'
+								: 'failed';
+					return {
+						proposal,
+						vote,
+						outcome,
+						won:
+							outcome === 'pending' ? null : didVoteWin(proposal, vote),
+					};
+				})
+			);
+
+			return voted
+				.filter((item): item is VotedProposal => item !== null)
+				.sort(
+					(a, b) =>
+						Date.parse(b.vote.timestamp) - Date.parse(a.vote.timestamp)
+				);
 		} catch (error) {
 			throw this.handleError(error);
 		}
