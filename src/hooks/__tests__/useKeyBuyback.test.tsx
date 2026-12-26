@@ -135,6 +135,7 @@ describe('useKeyBuyback and useSubmitKeyBuybackMutation', () => {
 			expect(receipt.totalPayoutStroops).toBe(15_000_000);
 			expect(receipt.txHash).toMatch(/^0x[a-f0-9]{64}$/);
 			expect(receipt.settledAt).toBeDefined();
+			expect(receipt.simulated).toBe(true);
 
 			// Verify that the position was cleared from cache
 			const updatedHoldings = queryClient.getQueryData<HeldKeyPosition[]>(
@@ -155,6 +156,40 @@ describe('useKeyBuyback and useSubmitKeyBuybackMutation', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.creators.holders(creatorId),
 			});
+		});
+
+		it('reduces holdings quantity on a partial simulated exit', async () => {
+			const userAddress = 'GBUYBACKWALLET12345';
+			const creatorId = 'creator-923';
+
+			queryClient.setQueryData<HeldKeyPosition[]>(
+				queryKeys.wallet.holdings(userAddress),
+				[{ creatorId, quantity: 10, priceStroops: 1_500_000, price: 0.15 }]
+			);
+
+			const { result } = renderHook(
+				() => useSubmitKeyBuybackMutation(userAddress),
+				{ wrapper }
+			);
+
+			let receipt: KeyBuybackReceipt | undefined;
+			await act(async () => {
+				receipt = await result.current.mutateAsync({
+					creatorId,
+					quantity: 4,
+					buybackPriceStroops: 1_500_000,
+				});
+			});
+
+			expect(receipt?.simulated).toBe(true);
+			expect(receipt?.totalPayoutStroops).toBe(6_000_000);
+			expect(
+				queryClient.getQueryData<HeldKeyPosition[]>(
+					queryKeys.wallet.holdings(userAddress)
+				)
+			).toEqual([
+				{ creatorId, quantity: 6, priceStroops: 1_500_000, price: 0.15 },
+			]);
 		});
 	});
 });

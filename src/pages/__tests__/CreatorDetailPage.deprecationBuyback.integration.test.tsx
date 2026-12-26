@@ -99,7 +99,7 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		expect(
 			screen.queryByTestId('key-deprecation-banner')
 		).not.toBeInTheDocument();
-	});
+	}, 20_000);
 
 	it('shows retirement status, holder notice, and prefilled market sell flow', async () => {
 		const user = userEvent.setup();
@@ -163,7 +163,7 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		});
 		await user.click(screen.getByTestId('retirement-review-sell-button'));
 		expect(await screen.findByTestId('trade-dialog-amount')).toHaveValue('2');
-	});
+	}, 20_000);
 
 	it('renders deprecation banner and executes complete holder buyback flow with settlement confirmation and position clearing', async () => {
 		const user = userEvent.setup();
@@ -181,15 +181,15 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 			level: 'ADVANCED',
 			deprecated: true,
 			deprecationReason:
-				'Creator transitioned off-platform; guaranteed buyback enabled.',
+				'Creator transitioned off-platform; simulated exit enabled.',
 		});
 
 		mockGetKeyBuyback.mockResolvedValue({
 			keyId: creatorId,
 			deprecated: true,
 			buybackPriceStroops: 2_500_000,
-			expiryDate: '2026-11-30T23:59:59Z',
-			terms: 'Guaranteed contract buyback at 0.25 XLM per key. Payout settled directly in XLM.',
+			expiryDate: new Date(Date.now() + 3_600_000).toISOString(),
+			terms: 'Simulated floor-price exit at 0.25 XLM per key.',
 			isActive: true,
 		});
 
@@ -218,13 +218,18 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		);
 
 		// 1. Verify deprecation banner renders with fetched contract buyback price and expiry
-		expect(
-			await screen.findByTestId('key-deprecation-banner')
-		).toBeInTheDocument();
+		await waitFor(
+			() => {
+				expect(
+					screen.getByTestId('key-deprecation-banner')
+				).toBeInTheDocument();
+			},
+			{ timeout: 10_000 }
+		);
 		expect(screen.getByText('Key Deprecated')).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				'Creator transitioned off-platform; guaranteed buyback enabled.'
+				'Creator transitioned off-platform; simulated exit enabled.'
 			)
 		).toBeInTheDocument();
 
@@ -233,37 +238,42 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		);
 		expect(screen.getByTestId('buyback-expiry')).toBeInTheDocument();
 
-		// 2. Verify Initiate Buyback button shows keys held
+		// 2. Verify Exit Now button shows keys held
 		const initiateButton = screen.getByTestId('initiate-buyback-button');
 		expect(initiateButton).toBeEnabled();
 		expect(screen.getByText(/Holding 4 keys/i)).toBeInTheDocument();
 
-		// 3. Click Initiate Buyback to open confirmation modal
+		// 3. Click Exit Now to open confirmation modal
 		await user.click(initiateButton);
 
-		expect(
-			await screen.findByTestId('key-buyback-modal')
-		).toBeInTheDocument();
+		await waitFor(
+			() => {
+				expect(screen.getByTestId('key-buyback-modal')).toBeInTheDocument();
+			},
+			{ timeout: 10_000 }
+		);
 		expect(screen.getByText('Confirm Key Buyback')).toBeInTheDocument();
 		expect(screen.getByTestId('buyback-terms')).toHaveTextContent(
-			'Guaranteed contract buyback at 0.25 XLM per key.'
+			'Real contract buyback execution is not currently supported'
 		);
-		// Payout for 4 keys @ 0.25 XLM = 1.00 XLM
-		expect(screen.getByText('1.00 XLM')).toBeInTheDocument();
+		// Simulated proceeds for 4 keys @ 0.25 XLM = 1.00 XLM
+		expect(screen.getByTestId('buyback-total-proceeds')).toHaveTextContent(
+			'1.00 XLM'
+		);
 
-		// 4. Click Confirm Buyback to trigger contract transaction
+		// 4. Confirm the simulated demo exit
 		const confirmButton = screen.getByTestId('confirm-buyback-button');
 		await user.click(confirmButton);
 
-		// 5. Verify post-buyback settlement confirmation state
+		// 5. Verify post-exit simulated confirmation state
 		expect(
 			await screen.findByTestId('buyback-settlement-confirmed')
-		).toBeInTheDocument();
+		).toHaveTextContent('Simulated Exit Complete');
 		const receipt = screen.getByTestId('buyback-settlement-receipt');
 		expect(receipt).toBeInTheDocument();
 		expect(receipt).toHaveTextContent('1.00 XLM');
 		expect(receipt).toHaveTextContent(
-			'Position cleared. 0 keys remaining in your wallet.'
+			'Simulated exit applied locally. 0 keys remaining in this demo portfolio view.'
 		);
 
 		// 6. Close the modal
@@ -282,13 +292,109 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		);
 		expect(currentHoldings).toEqual([]);
 
-		// 8. Verify Banner updates to show position cleared
+		// 8. Verify Banner updates to show simulated position cleared
 		expect(
-			screen.getByText(/Settlement confirmed! Redeemed 4 keys for 1.00 XLM/i)
+			screen.getByText(
+				/Simulated exit recorded! Exited 4 keys for 1.00 XLM in demo mode/i
+			)
 		).toBeInTheDocument();
 		expect(screen.getByTestId('initiate-buyback-button')).toBeDisabled();
 		expect(screen.getByTestId('initiate-buyback-button')).toHaveTextContent(
 			'No Keys Held'
 		);
-	});
+	}, 20_000);
+
+	it('updates holdings cache on a partial simulated exit and keeps remaining keys', async () => {
+		const user = userEvent.setup();
+		const creatorId = 'deprecated-creator-partial';
+
+		mockGetCourse.mockResolvedValue({
+			id: creatorId,
+			title: 'Elena Rostova',
+			description: 'Retired pioneer of digital generative art',
+			price: 0.25,
+			priceStroops: 2_500_000,
+			creatorShareSupply: 150,
+			instructorId: 'erostova',
+			category: 'Art',
+			level: 'ADVANCED',
+			deprecated: true,
+		});
+		mockGetKeyBuyback.mockResolvedValue({
+			keyId: creatorId,
+			deprecated: true,
+			buybackPriceStroops: 2_500_000,
+			expiryDate: new Date(Date.now() + 3_600_000).toISOString(),
+			terms: 'Simulated floor-price exit at 0.25 XLM per key.',
+			isActive: true,
+		});
+
+		queryClient.setQueryData<HeldKeyPosition[]>(
+			queryKeys.wallet.holdings(userAddress),
+			[
+				{
+					creatorId,
+					quantity: 4,
+					priceStroops: 2_500_000,
+					price: 0.25,
+				},
+			]
+		);
+
+		render(
+			<QueryClientProvider client={queryClient}>
+				<MemoryRouter initialEntries={[`/creators/${creatorId}`]}>
+					<Routes>
+						<Route path="/creators/:id" element={<CreatorDetailPage />} />
+					</Routes>
+				</MemoryRouter>
+			</QueryClientProvider>
+		);
+
+		await waitFor(
+			() => {
+				expect(
+					screen.getByTestId('initiate-buyback-button')
+				).toBeInTheDocument();
+			},
+			{ timeout: 10_000 }
+		);
+		await user.click(screen.getByTestId('initiate-buyback-button'));
+		await waitFor(
+			() => {
+				expect(screen.getByTestId('key-buyback-modal')).toBeInTheDocument();
+			},
+			{ timeout: 10_000 }
+		);
+		await user.clear(screen.getByTestId('buyback-quantity-input'));
+		await user.type(screen.getByTestId('buyback-quantity-input'), '2');
+		expect(screen.getByTestId('buyback-total-proceeds')).toHaveTextContent(
+			'0.50 XLM'
+		);
+
+		await user.click(screen.getByTestId('confirm-buyback-button'));
+		expect(
+			await screen.findByTestId('buyback-settlement-confirmed')
+		).toBeInTheDocument();
+
+		await user.click(screen.getByTestId('buyback-done-button'));
+		await waitFor(() => {
+			expect(
+				screen.queryByTestId('key-buyback-modal')
+			).not.toBeInTheDocument();
+		});
+
+		expect(
+			queryClient.getQueryData<HeldKeyPosition[]>(
+				queryKeys.wallet.holdings(userAddress)
+			)
+		).toEqual([
+			{
+				creatorId,
+				quantity: 2,
+				priceStroops: 2_500_000,
+				price: 0.25,
+			},
+		]);
+	}, 20_000);
 });

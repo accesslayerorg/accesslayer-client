@@ -1,10 +1,11 @@
 import {
+	act,
 	render as rtlRender,
 	screen,
 	fireEvent,
 	type RenderResult,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PortfolioHoldingRow from '../PortfolioHoldingRow';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
@@ -48,6 +49,10 @@ const deprecatedCreator = {
 };
 
 describe('PortfolioHoldingRow — deprecation notice & redeem (#871)', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('shows no deprecation notice for an active (non-deprecated) key', () => {
 		render(
 			<PortfolioHoldingRow position={basePosition} creator={activeCreator} />
@@ -120,7 +125,7 @@ describe('PortfolioHoldingRow — deprecation notice & redeem (#871)', () => {
 		expect(screen.getByText('0.50 XLM')).toBeInTheDocument();
 	});
 
-	it('calls onRedeem with the creator key id on confirm', () => {
+	it('calls onRedeem with the creator key id on confirm', async () => {
 		const onRedeem = vi.fn().mockResolvedValue(undefined);
 
 		render(
@@ -132,7 +137,9 @@ describe('PortfolioHoldingRow — deprecation notice & redeem (#871)', () => {
 		);
 
 		fireEvent.click(screen.getByTestId('holding-redeem-button'));
-		fireEvent.click(screen.getByTestId('redeem-dialog-confirm'));
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('redeem-dialog-confirm'));
+		});
 
 		expect(onRedeem).toHaveBeenCalledWith('creator-1');
 	});
@@ -148,5 +155,39 @@ describe('PortfolioHoldingRow — deprecation notice & redeem (#871)', () => {
 		);
 
 		expect(screen.queryByTestId('lockup-countdown')).not.toBeInTheDocument();
+	});
+
+	it('hides the deprecation notice automatically when the exit window closes', () => {
+		vi.useFakeTimers({
+			toFake: ['Date', 'setInterval', 'clearInterval'],
+		});
+		const endsAt = new Date(Date.now() + 65_000).toISOString();
+		const expiringCreator = {
+			...deprecatedCreator,
+			deprecation: { migrationWindowEndsAt: endsAt },
+		};
+
+		render(
+			<PortfolioHoldingRow
+				position={basePosition}
+				creator={expiringCreator}
+			/>
+		);
+
+		expect(screen.getByTestId('deprecation-notice')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('holding-deprecation-window')
+		).toHaveTextContent(/left/);
+
+		act(() => {
+			vi.advanceTimersByTime(70_000);
+		});
+
+		expect(
+			screen.queryByTestId('deprecation-notice')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('holding-deprecation-window')
+		).not.toBeInTheDocument();
 	});
 });

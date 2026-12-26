@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { Course } from '@/services/course.service';
 import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
 import {
@@ -7,6 +8,10 @@ import {
 import { formatNumber } from '@/utils/numberFormat.utils';
 import { formatAbsoluteDateTime } from '@/utils/time.utils';
 import { useKeyBuyback, type KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
+import {
+	computeRemainingCooldownSeconds,
+	formatCooldownDuration,
+} from '@/utils/buyCooldown.utils';
 import { Button } from '@/components/ui/button';
 import {
 	AlertTriangle,
@@ -44,6 +49,23 @@ export default function KeyDeprecationBanner({
 		deprecated
 	);
 
+	const expiryDate = buybackInfo?.expiryDate;
+	const [remainingSeconds, setRemainingSeconds] = useState(() =>
+		computeRemainingCooldownSeconds(expiryDate)
+	);
+
+	useEffect(() => {
+		if (!expiryDate) {
+			setRemainingSeconds(0);
+			return;
+		}
+		setRemainingSeconds(computeRemainingCooldownSeconds(expiryDate));
+		const intervalId = setInterval(() => {
+			setRemainingSeconds(computeRemainingCooldownSeconds(expiryDate));
+		}, 1000);
+		return () => clearInterval(intervalId);
+	}, [expiryDate]);
+
 	if (!deprecated) {
 		return null;
 	}
@@ -52,10 +74,18 @@ export default function KeyDeprecationBanner({
 		buybackInfo?.buybackPriceStroops ??
 		resolveCreatorKeyPriceStroops(creator) ??
 		0;
-	const expiryDate = buybackInfo?.expiryDate;
 	const formattedExpiry = expiryDate
 		? formatAbsoluteDateTime(expiryDate) ?? expiryDate
-		: 'Guaranteed open window';
+		: 'Open window';
+
+	const hasDeadline = Boolean(expiryDate);
+	const expired = hasDeadline && remainingSeconds <= 0;
+	if (expired) {
+		return null;
+	}
+	const countdownLabel = !hasDeadline
+		? formattedExpiry
+		: `Closes in ${formatCooldownDuration(remainingSeconds)}`;
 
 	const hasHoldings = holdingsCount > 0;
 	const estimatedValueXlm =
@@ -78,20 +108,20 @@ export default function KeyDeprecationBanner({
 							<span>Key Deprecated</span>
 						</span>
 						<span className="text-xs font-medium text-amber-200/70">
-							Guaranteed Contract Buyback Active
+							Simulated Exit Window (Demo Mode)
 						</span>
 					</div>
 
 					<p className="text-sm text-white/80 leading-relaxed font-jakarta">
 						{creator.deprecationReason ??
-							'This creator key has been deprecated. Trading on the open market has ceased. Existing holders can exit their positions at the guaranteed contract buyback price.'}
+							'This creator key has been deprecated. Trading on the open market has ceased. In demo mode, holders can simulate an exit at the listed floor price; no on-chain buyback is executed.'}
 					</p>
 
 					{recentSettlement && (
 						<div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg w-fit">
 							<CheckCircle2 className="size-3.5" />
 							<span>
-								Settlement confirmed! Redeemed{' '}
+								Simulated exit recorded! Exited{' '}
 								{formatNumber(recentSettlement.quantity)} keys for{' '}
 								{formatNumber(
 									recentSettlement.totalPayoutStroops / STROOPS_PER_XLM,
@@ -100,7 +130,7 @@ export default function KeyDeprecationBanner({
 										maximumFractionDigits: 4,
 									}
 								)}{' '}
-								XLM.
+								XLM in demo mode.
 							</span>
 						</div>
 					)}
@@ -115,7 +145,7 @@ export default function KeyDeprecationBanner({
 						</div>
 						<div>
 							<div className="text-[0.7rem] uppercase tracking-wider text-white/50 font-medium">
-								Buyback Price
+								Floor Price
 							</div>
 							<div
 								className="text-base font-bold text-amber-300 tabular-nums"
@@ -131,24 +161,30 @@ export default function KeyDeprecationBanner({
 					</div>
 
 					{/* Expiry Date Card */}
-					<div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 min-w-[140px]">
+					<div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 min-w-[160px]">
 						<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/70">
 							<Clock className="size-5" />
 						</div>
 						<div>
 							<div className="text-[0.7rem] uppercase tracking-wider text-white/50 font-medium">
-								Expiry Date
+								Exit window
 							</div>
 							<div
 								className="text-sm font-semibold text-white/90 tabular-nums"
 								data-testid="buyback-expiry"
+								title={hasDeadline ? formattedExpiry : undefined}
 							>
 								{isBuybackLoading && !buybackInfo ? (
 									<Skeleton className="h-5 w-24 bg-white/10" />
 								) : (
-									formattedExpiry
+									countdownLabel
 								)}
 							</div>
+							{hasDeadline && !isBuybackLoading && (
+								<div className="text-[0.65rem] text-white/45 tabular-nums">
+									{formattedExpiry}
+								</div>
+							)}
 						</div>
 					</div>
 				</div>
@@ -160,11 +196,12 @@ export default function KeyDeprecationBanner({
 							<Button
 								type="button"
 								onClick={onInitiateBuyback}
-								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/10 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2"
+								disabled={expired}
+								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/10 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
 								data-testid="initiate-buyback-button"
 							>
-								<span>Initiate Buyback</span>
-								<ArrowRight className="size-4" />
+								<span>{expired ? 'Exit window closed' : 'Exit Now'}</span>
+								{!expired && <ArrowRight className="size-4" />}
 							</Button>
 							<span className="text-xs text-amber-300/80 font-medium">
 								Holding {formatNumber(holdingsCount)}{' '}
@@ -185,7 +222,11 @@ export default function KeyDeprecationBanner({
 								className="border-white/10 text-white/40 bg-white/[0.02] cursor-not-allowed font-medium"
 								data-testid="initiate-buyback-button"
 							>
-								{userAddress ? 'No Keys Held' : 'Connect to Buyback'}
+								{expired
+									? 'Exit window closed'
+									: userAddress
+										? 'No Keys Held'
+										: 'Connect Wallet'}
 							</Button>
 							<span className="text-xs text-white/40">
 								{userAddress

@@ -59,11 +59,17 @@ export function resolveExitNotice(
 	}
 
 	if (isKeyDeprecated(key)) {
+		const dep = (key as ExitNoticeFields & {
+			deprecation?: { deprecatedAt?: string; migrationWindowEndsAt?: string; expiresAt?: string };
+		}).deprecation;
 		return {
 			actionType: 'deprecation',
 			buybackPriceStroops: null,
-			noticeExpiresAt: null,
-			noticeStartedAt: null,
+			noticeExpiresAt:
+				dep?.migrationWindowEndsAt ??
+				dep?.expiresAt ??
+				null,
+			noticeStartedAt: dep?.deprecatedAt ?? null,
 		};
 	}
 

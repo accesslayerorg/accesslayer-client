@@ -1,4 +1,4 @@
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { ComponentProps } from 'react';
 import KeyDeprecationBanner from '@/components/common/KeyDeprecationBanner';
@@ -82,8 +82,8 @@ describe('KeyDeprecationBanner (#923)', () => {
 			buildKeyBuybackInfo({
 				keyId: 'creator-dep-1',
 				buybackPriceStroops: 3_000_000,
-				expiryDate: '2026-11-15T12:00:00Z',
-				terms: 'Guaranteed settlement at 0.3 XLM',
+				expiryDate: new Date(Date.now() + 3_600_000).toISOString(),
+				terms: 'Simulated floor-price exit at 0.3 XLM',
 			})
 		);
 
@@ -108,7 +108,7 @@ describe('KeyDeprecationBanner (#923)', () => {
 		).toBeInTheDocument();
 	});
 
-	it('enables Initiate Buyback button when user holds keys and calls onInitiateBuyback on click', () => {
+	it('enables Exit Now button when user holds keys and calls onInitiateBuyback on click', () => {
 		const onInitiate = vi.fn();
 		renderBanner({
 			holdingsCount: 8,
@@ -117,13 +117,14 @@ describe('KeyDeprecationBanner (#923)', () => {
 
 		const btn = screen.getByTestId('initiate-buyback-button');
 		expect(btn).toBeEnabled();
+		expect(btn).toHaveTextContent('Exit Now');
 		expect(screen.getByText(/Holding 8 keys/i)).toBeInTheDocument();
 
 		fireEvent.click(btn);
 		expect(onInitiate).toHaveBeenCalledTimes(1);
 	});
 
-	it('disables Initiate Buyback button when user holds 0 keys', () => {
+	it('disables Exit Now button when user holds 0 keys', () => {
 		renderBanner({
 			holdingsCount: 0,
 		});
@@ -131,6 +132,35 @@ describe('KeyDeprecationBanner (#923)', () => {
 		const btn = screen.getByTestId('initiate-buyback-button');
 		expect(btn).toBeDisabled();
 		expect(btn).toHaveTextContent('No Keys Held');
+	});
+
+	it('shows countdown then hides banner after the window expires', async () => {
+		vi.useFakeTimers({
+			toFake: ['Date', 'setInterval', 'clearInterval'],
+		});
+		const expiresAt = new Date(Date.now() + 65_000).toISOString();
+		mockGetKeyBuyback.mockResolvedValue(
+			buildKeyBuybackInfo({
+				keyId: 'creator-dep-1',
+				expiryDate: expiresAt,
+			})
+		);
+
+		renderBanner({ holdingsCount: 3 });
+
+		await waitFor(() => {
+			expect(screen.getByTestId('buyback-expiry')).toHaveTextContent(
+				/Closes in/
+			);
+		});
+
+		act(() => {
+			vi.advanceTimersByTime(70_000);
+		});
+		expect(
+			screen.queryByTestId('key-deprecation-banner')
+		).not.toBeInTheDocument();
+		vi.useRealTimers();
 	});
 
 	it('displays settlement receipt banner when recentSettlement is provided', () => {
@@ -143,11 +173,14 @@ describe('KeyDeprecationBanner (#923)', () => {
 				buybackPriceStroops: 2_500_000,
 				totalPayoutStroops: 12_500_000,
 				settledAt: new Date().toISOString(),
+				simulated: true,
 			},
 		});
 
 		expect(
-			screen.getByText(/Settlement confirmed! Redeemed 5 keys for 1.25 XLM/i)
+			screen.getByText(
+				/Simulated exit recorded! Exited 5 keys for 1.25 XLM in demo mode/i
+			)
 		).toBeInTheDocument();
 	});
 });
