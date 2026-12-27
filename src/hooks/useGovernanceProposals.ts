@@ -67,6 +67,17 @@ export function useGovernanceProposalVotes(proposalId: string) {
 	});
 }
 
+/** Voted proposals for the connected wallet, including outcome tracking. */
+export function useGovernanceVotedHistory(voter?: string) {
+	return useQuery({
+		queryKey: queryKeys.governance.votedHistory(voter),
+		queryFn: () => governanceService.getVotedProposals(voter!),
+		enabled: Boolean(voter),
+		staleTime: 10_000,
+		refetchInterval: 15_000,
+	});
+}
+
 export function useProposalSnapshotWeight(
 	proposal: Proposal | undefined,
 	voter: string | undefined

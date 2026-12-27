@@ -282,6 +282,8 @@ export const queryKeys = {
 			['governance', 'proposal', proposalId, 'vote'] as const,
 		proposalVotes: (id: string) =>
 			['governance', 'proposal', id, 'votes'] as const,
+		votedHistory: (voter?: string) =>
+			['governance', 'voted-history', voter ?? null] as const,
 		events: (type?: string) =>
 			['governance', 'events', type ?? 'all'] as const,
 		admin: () => ['governance', 'admin'] as const,
@@ -316,8 +318,7 @@ export const queryKeys = {
 	keyMerge: {
 		all: () => ['keyMerge'] as const,
 		config: () => ['keyMerge', 'config'] as const,
-		ownedKeys: (wallet: string) =>
-			['keyMerge', 'ownedKeys', wallet] as const,
+		ownedKeys: (wallet: string) => ['keyMerge', 'ownedKeys', wallet] as const,
 		byKey: (keyId: string) => ['keyMerge', 'byKey', keyId] as const,
 	},
 	staker: {
