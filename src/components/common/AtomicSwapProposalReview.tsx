@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router';
 import { useAccount } from 'wagmi';
 import { useAtomicSwapProposal, useAcceptAtomicSwapProposal, useCancelAtomicSwapProposal } from '@/hooks/useAtomicSwap';
+import { useAtomicSwapNotifications } from '@/hooks/useAtomicSwapNotifications';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
 import { formatRelativeTime } from '@/utils/time.utils';
@@ -18,6 +19,9 @@ import { getSimulatedActionState } from '@/utils/demoMode.utils';
 export const AtomicSwapProposalReview: React.FC = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
   const { address: connectedAddress } = useAccount();
+  // The counterparty confirms from this page, so their view has to hear about
+  // accepts, cancels and executions as they happen (#1650).
+  useAtomicSwapNotifications(connectedAddress ?? '');
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
 
