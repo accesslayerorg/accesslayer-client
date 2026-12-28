@@ -17,6 +17,12 @@ import showToast from '@/utils/toast.util';
 import { useCreateAtomicSwapProposal } from '@/hooks/useAtomicSwap';
 import type { Course } from '@/services/course.service';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { Tooltip } from '@/components/ui/tooltip';
+import { ParityDeviationPreview } from '@/components/swap/ParityDeviationPreview';
+import {
+	computeSwapParity,
+	formatParityDeviationPercent,
+} from '@/utils/swapParity.utils';
 
 interface AtomicSwapProposalFormProps {
   open: boolean;
@@ -58,6 +64,23 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
   const parsedOfferedAmount = useMemo(() => Number(offeredAmount), [offeredAmount]);
   const parsedDesiredAmount = useMemo(() => Number(desiredAmount), [desiredAmount]);
 
+  // Live value parity for the draft (#1650): both legs priced at the keys'
+  // current prices, enforced against the configured tolerance in bps.
+  const parity = useMemo(
+    () =>
+      computeSwapParity({
+        offeredAmount: parsedOfferedAmount,
+        desiredAmount: parsedDesiredAmount,
+        offeredKey,
+        desiredKey,
+      }),
+    [parsedOfferedAmount, parsedDesiredAmount, offeredKey, desiredKey]
+  );
+  const parityBlocked = parity.isComputable && parity.exceedsTolerance;
+  const parityBlockedReason = parityBlocked
+    ? `This swap is ${formatParityDeviationPercent(parity.deviationBps)} away from equal value. The maximum allowed deviation is ${formatParityDeviationPercent(parity.maxDeviationBps)}.`
+    : undefined;
+
   const validationErrors = useMemo((): Record<string, string> => {
     const errors: Record<string, string> = {};
 
@@ -96,6 +119,7 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
     parsedOfferedAmount > 0 && parsedDesiredAmount > 0 &&
     parsedOfferedAmount <= offeredHolding &&
     offeredKeyId !== desiredKeyId &&
+    !parityBlocked &&
     (!counterpartyAddress.trim() || counterpartyAddress.trim().toLowerCase() !== walletAddress.toLowerCase()) &&
     expiryHours >= 1 && expiryHours <= MAX_EXPIRY_HOURS;
 
@@ -427,6 +451,13 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
                 </p>
               </div>
             )}
+
+            {/* Value parity at current key prices (#1650) */}
+            <ParityDeviationPreview
+              parity={parity}
+              offeredKeyName={offeredKey?.title}
+              desiredKeyName={desiredKey?.title}
+            />
           </div>
 
           <DialogFooter className="sm:justify-between">
@@ -438,21 +469,38 @@ export const AtomicSwapProposalForm: React.FC<AtomicSwapProposalFormProps> = ({
             >
               Cancel
             </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                void handleSubmit();
-              }}
-              disabled={!isFormValid || isSubmitting || createProposalMutation.isPending}
-              aria-busy={createProposalMutation.isPending || undefined}
-            >
-              <StableButtonContent
-                isLoading={createProposalMutation.isPending}
-                loadingLabel="Creating…"
+            {parityBlocked ? (
+              <Tooltip content={parityBlockedReason}>
+                <Button
+                  type="button"
+                  data-testid="swap-submit"
+                  onClick={() => {
+                    void handleSubmit();
+                  }}
+                  disabled
+                  aria-describedby="swap-parity-blocked-reason"
+                >
+                  Create Proposal
+                </Button>
+              </Tooltip>
+            ) : (
+              <Button
+                type="button"
+                data-testid="swap-submit"
+                onClick={() => {
+                  void handleSubmit();
+                }}
+                disabled={!isFormValid || isSubmitting || createProposalMutation.isPending}
+                aria-busy={createProposalMutation.isPending || undefined}
               >
-                Create Proposal
-              </StableButtonContent>
-            </Button>
+                <StableButtonContent
+                  isLoading={createProposalMutation.isPending}
+                  loadingLabel="Creating…"
+                >
+                  Create Proposal
+                </StableButtonContent>
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
