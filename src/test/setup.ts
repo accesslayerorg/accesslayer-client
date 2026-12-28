@@ -1,3 +1,4 @@
+import '../lib/i18n';
 import '@testing-library/jest-dom/vitest';
 import { beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
@@ -36,6 +37,8 @@ vi.mock('wagmi', async importOriginal => {
 			reconnectAsync: vi.fn(),
 			connectors: [],
 		})),
+		useConfig: vi.fn(() => ({})),
+		useClient: vi.fn(() => undefined),
 	};
 });
 

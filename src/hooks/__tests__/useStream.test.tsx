@@ -154,7 +154,8 @@ describe('useStream', () => {
 		expect(creatorStreamContractService.withdraw).toHaveBeenCalledWith(
 			'stream-1',
 			5,
-			'GCREATOR'
+			'GCREATOR',
+			expect.objectContaining({ id: 'stream-1' })
 		);
 		expect(showToastTransactionSuccess).toHaveBeenCalledWith(
 			'Successfully withdrew 5.00 XLM from stream!',

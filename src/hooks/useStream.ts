@@ -60,7 +60,8 @@ export function useStream(
 				await creatorStreamContractService.withdraw(
 					streamId,
 					amount,
-					stream?.creatorAddress ?? initialStream?.creatorAddress
+					stream?.creatorAddress ?? initialStream?.creatorAddress,
+					stream ?? undefined
 				)
 			),
 		onSuccess: res => {

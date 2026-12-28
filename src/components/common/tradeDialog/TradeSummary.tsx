@@ -1,4 +1,5 @@
-import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
+import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { PRICE_IMPACT_THRESHOLD_PERCENT } from '@/utils/priceImpact.utils';
 import NetworkFeeHint from '@/components/common/NetworkFeeHint';
 import BuyFeeBreakdown from '@/components/common/BuyFeeBreakdown';
@@ -18,6 +19,8 @@ export default function TradeSummary({
 }: {
 	controller: TradeDialogController;
 }) {
+	const { t } = useTranslation();
+	const { formatKeyPrice } = useLocaleFormat();
 	const { side, isSubmitting = false } = c.props;
 	const { quote, preview, amountValid } = c;
 	const confirmationOpen = c.submission.confirmationOpen;
@@ -35,7 +38,7 @@ export default function TradeSummary({
 
 			<NetworkFeeHint
 				variant="text"
-				label="Approx. network fee"
+				label={t('swap.networkFeeLabel')}
 				fee={c.networkFeeCopy}
 				className="text-white/45"
 			/>
@@ -51,9 +54,9 @@ export default function TradeSummary({
 			)}
 			{side === 'buy' && quote.estimatedTotalStroops != null && (
 				<div className="text-xs text-white/45 mt-2">
-					Estimated total (approximate):{' '}
+					{t('swap.estimatedTotal')}{' '}
 					<span className="font-semibold text-amber-300/90 tabular-nums">
-						{formatDisplayKeyPrice(quote.estimatedTotalStroops)}
+						{formatKeyPrice(quote.estimatedTotalStroops)}
 					</span>
 				</div>
 			)}
@@ -81,9 +84,9 @@ export default function TradeSummary({
 							{side === 'buy'
 								? quote.slippageBounds.maxPriceStroops != null && (
 										<>
-											Max price:{' '}
+											{t('swap.maxPrice')}{' '}
 											<span className="font-semibold text-white/70 tabular-nums">
-												{formatDisplayKeyPrice(
+												{formatKeyPrice(
 													quote.slippageBounds.maxPriceStroops
 												)}
 											</span>
@@ -91,9 +94,9 @@ export default function TradeSummary({
 									)
 								: quote.slippageBounds.minPriceStroops != null && (
 										<>
-											Min price:{' '}
+											{t('swap.minPrice')}{' '}
 											<span className="font-semibold text-white/70 tabular-nums">
-												{formatDisplayKeyPrice(
+												{formatKeyPrice(
 													quote.slippageBounds.minPriceStroops
 												)}
 											</span>
@@ -112,12 +115,16 @@ export default function TradeSummary({
 						<PriceImpactOverrideCheckbox
 							checked={c.impactAcknowledged}
 							onChange={checked => {
-								console.log('CHECKBOX onChange', checked, 'key', c.impactAcknowledgementKey);
+								console.log(
+									'CHECKBOX onChange',
+									checked,
+									'key',
+									c.impactAcknowledgementKey
+								);
 								c.setAcknowledgedImpactKey(
 									checked ? c.impactAcknowledgementKey : null
 								);
 							}}
-
 						/>
 					)}
 				</div>
