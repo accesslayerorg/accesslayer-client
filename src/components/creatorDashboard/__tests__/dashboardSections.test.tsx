@@ -15,6 +15,9 @@ vi.mock('@/components/common/CreatorRevenuePanel', () => ({
 vi.mock('@/components/common/DistributeRevenuePanel', () => ({
 	default: () => <div data-testid="distribute-revenue-panel-stub" />,
 }));
+vi.mock('@/components/creator/DeclareDividendPanel', () => ({
+	default: () => <div data-testid="declare-dividend-panel-stub" />,
+}));
 vi.mock('@/components/creator/KeyMergePanel', () => ({
 	default: () => <div data-testid="key-merge-panel-stub" />,
 }));
@@ -118,6 +121,19 @@ describe('creator dashboard sections (#1611)', () => {
 		rerender(<RevenueSection {...base} isKeyCreator />);
 		expect(
 			screen.getByTestId('distribute-revenue-panel-stub')
+		).toBeInTheDocument();
+	});
+
+	it('RevenueSection only offers dividend declaration to the key creator (#1657)', () => {
+		const { rerender } = render(
+			<RevenueSection {...base} isKeyCreator={false} />
+		);
+		expect(
+			screen.queryByTestId('declare-dividend-panel-stub')
+		).not.toBeInTheDocument();
+		rerender(<RevenueSection {...base} isKeyCreator />);
+		expect(
+			screen.getByTestId('declare-dividend-panel-stub')
 		).toBeInTheDocument();
 	});
 

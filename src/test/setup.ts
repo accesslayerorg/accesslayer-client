@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -50,6 +50,16 @@ if (typeof window !== 'undefined') {
 		// ignore if already non-configurable
 	}
 	installMatchMedia();
+
+	beforeEach(() => {
+		// Some suites call vi.resetAllMocks(), which removes the matchMedia mock
+		// implementation. Re-install it before every test.
+		installMatchMedia();
+	});
+
+	if (typeof Element.prototype.scrollIntoView !== 'function') {
+		Element.prototype.scrollIntoView = () => {};
+	}
 
 	if (!globalThis.ResizeObserver) {
 		class MockResizeObserver {

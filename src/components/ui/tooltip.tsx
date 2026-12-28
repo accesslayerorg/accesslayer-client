@@ -16,11 +16,12 @@ export function Tooltip({ content, children }: TooltipProps) {
   return (
     <div
       className="relative inline-flex group"
-      aria-describedby={visible ? tooltipId : undefined}
+      	      aria-describedby={visible ? tooltipId : undefined}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
       onBlur={hide}
+      onClick={toggle}
       onTouchStart={toggle}
     >
       {children}

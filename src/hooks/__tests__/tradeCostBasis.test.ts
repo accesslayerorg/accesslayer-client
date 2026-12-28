@@ -10,8 +10,21 @@ import {
 } from '../useWallet';
 import { queryKeys } from '@/lib/queryKeys';
 import { useKeyCostBasis } from '@/hooks/useKeyCostBasis';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
 
+const mockSigner = { type: 'extension' as const, getPublicKey: vi.fn(), sign: vi.fn() };
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: () => ({
+		address: 'GCostBasisWallet',
+		isConnected: true,
+		loading: false,
+		activeSigner: mockSigner,
+	}),
+}));
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: { tradeKeys: vi.fn() },
+}));
 vi.mock('@/utils/toast.util', () => ({
 	default: {
 		message: vi.fn(),
@@ -23,6 +36,11 @@ vi.mock('@/utils/toast.util', () => ({
 }));
 
 const ADDRESS = 'GCostBasisWallet';
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	vi.mocked(creatorKeysContractService.tradeKeys).mockResolvedValue({ success: true, txHash: 'hash' });
+});
 const CREATOR = 'creator-a';
 
 function createWrapper() {

@@ -71,7 +71,7 @@ describe('Popover', () => {
 	it('closes popover on outside click', async () => {
 		const user = userEvent.setup();
 
-		const { container } = render(
+		render(
 			<div>
 				<div data-testid="outside">Outside area</div>
 				<Popover>
@@ -228,7 +228,7 @@ describe('Popover', () => {
 					<Button>Open</Button>
 				</PopoverTrigger>
 				<PopoverContent>
-					<input placeholder="Focus test" autoFocus />
+					<input placeholder="Focus test" />
 				</PopoverContent>
 			</Popover>
 		);

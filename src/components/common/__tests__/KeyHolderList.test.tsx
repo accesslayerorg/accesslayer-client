@@ -1,6 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import KeyHolderList from '@/components/common/KeyHolderList';
+
+vi.mock('@tanstack/react-virtual', () => ({
+	useVirtualizer: (opts: { count: number }) => ({
+		getVirtualItems: () =>
+			Array.from({ length: opts.count }, (_, i) => ({
+				index: i,
+				key: i,
+				start: i * 56,
+				size: 56,
+			})),
+		getTotalSize: () => opts.count * 56,
+		measureElement: () => {},
+	}),
+}));
 import type { KeyHolder } from '@/utils/keyHolderRanking.utils';
 
 function holder(id: string, displayName: string, keyCount: number): KeyHolder {

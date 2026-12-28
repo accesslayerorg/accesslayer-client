@@ -41,6 +41,7 @@ export async function submitCreatorContractCall(fn: string, args: unknown) {
 	// Simulated calls that move funds only run in demo mode (#1559).
 	assertSimulatedCallAllowed(fn);
 	void args;
+	await new Promise(resolve => setTimeout(resolve, 100));
 	return requireTransactionHash({
 		success: true as const,
 		hash: createSimulatedTransactionHash(),

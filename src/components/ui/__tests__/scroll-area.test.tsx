@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -32,7 +32,7 @@ describe('ScrollArea', () => {
 
 	it('renders scrollbar for vertical scrolling', () => {
 		render(
-			<ScrollArea style={{ height: '200px', width: '300px' }}>
+			<ScrollArea type="always" style={{ height: '200px', width: '300px' }}>
 				<div style={{ height: '500px' }}>Long content</div>
 			</ScrollArea>
 		);
@@ -45,7 +45,7 @@ describe('ScrollArea', () => {
 
 	it('renders horizontal scrollbar when specified', () => {
 		render(
-			<ScrollArea>
+			<ScrollArea type="always">
 				<ScrollBar orientation="horizontal" />
 				<div style={{ width: '1000px' }}>Wide content</div>
 			</ScrollArea>
@@ -57,16 +57,51 @@ describe('ScrollArea', () => {
 		expect(hScrollbar).toBeInTheDocument();
 	});
 
-	it('renders scrollbar thumb with proper styling', () => {
-		render(
-			<ScrollArea style={{ height: '200px' }}>
-				<div style={{ height: '500px' }}>Content</div>
-			</ScrollArea>
-		);
+	it('renders scrollbar thumb with proper styling', async () => {
+		const offsetHeightSpy = vi
+			.spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+			.mockReturnValue(100);
+		const scrollHeightSpy = vi
+			.spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+			.mockReturnValue(500);
+		const OriginalResizeObserver = globalThis.ResizeObserver;
 
-		const thumb = document.querySelector('[data-slot="scroll-area-thumb"]');
-		expect(thumb).toBeInTheDocument();
-		expect(thumb).toHaveClass('rounded-full');
+		class ImmediateResizeObserver {
+			private callback: ResizeObserverCallback;
+			constructor(callback: ResizeObserverCallback) {
+				this.callback = callback;
+			}
+			observe(target: Element) {
+				this.callback(
+					[{ target } as ResizeObserverEntry],
+					this as unknown as ResizeObserver
+				);
+			}
+			unobserve() {}
+			disconnect() {}
+		}
+
+		vi.stubGlobal('ResizeObserver', ImmediateResizeObserver);
+
+		try {
+			render(
+				<ScrollArea type="always" style={{ height: '200px' }}>
+					<div style={{ height: '500px' }}>Content</div>
+				</ScrollArea>
+			);
+
+			await waitFor(() => {
+				const thumb = document.querySelector(
+					'[data-slot="scroll-area-thumb"]'
+				);
+				expect(thumb).toBeInTheDocument();
+				expect(thumb).toHaveClass('rounded-full');
+			});
+		} finally {
+			offsetHeightSpy.mockRestore();
+			scrollHeightSpy.mockRestore();
+			vi.stubGlobal('ResizeObserver', OriginalResizeObserver);
+		}
 	});
 
 	it('allows scrollable content without overflow hidden', () => {

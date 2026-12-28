@@ -28,6 +28,7 @@ export default function TradeConfirmationStep({
 			feeIsLoading={feeRates.isLoading}
 			feeError={feeRates.error}
 			onFeeRetry={feeRates.retry}
+			keyId={c.props.creatorId ?? null}
 			slippageTolerancePercent={c.slippageTolerancePercent}
 			onSlippageChange={c.setSlippageTolerancePercent}
 			maxPriceStroops={quote.slippageBounds?.maxPriceStroops ?? null}

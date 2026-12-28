@@ -1,6 +1,7 @@
 import CreatorMetadataForm from '@/components/common/CreatorMetadataForm';
 import AuctionSetupPanel from '@/components/auction/AuctionSetupPanel';
 import WhitelistManagementPanel from '@/components/admin/WhitelistManagementPanel';
+import TransferRestrictionPanel from '@/components/admin/TransferRestrictionPanel';
 import FundRewardPoolForm from '@/components/creator/FundRewardPoolForm';
 import {
 	useCancelAuctionMutation,
@@ -107,6 +108,29 @@ export default function SettingsProfileSections({
 					onCancel={() => cancelAuction.mutate()}
 				/>
 			</DashboardCard>
+
+			{isKeyCreator && (
+				<section
+					className={DASHBOARD_CARD_CLASS}
+					id="transfer-restrictions-section"
+					data-testid="transfer-restrictions-section"
+				>
+					<TransferRestrictionPanel
+						creatorId={id}
+						allowlist={whitelist.entries}
+						allowlistEnabled={whitelist.allowlistEnabled}
+						transferLockSeconds={whitelist.transferLockSeconds}
+						onAddAddresses={whitelist.addAddresses}
+						onRemoveAddress={whitelist.removeAddress}
+						onSaveTransferLock={whitelist.updateTransferLockSeconds}
+						isSubmitting={
+							whitelist.isAdding ||
+							whitelist.isRemoving ||
+							whitelist.isUpdatingTransferLock
+						}
+					/>
+				</section>
+			)}
 
 			{isKeyCreator && (
 				<section

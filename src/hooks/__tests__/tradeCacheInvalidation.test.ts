@@ -4,10 +4,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTradeMutation } from '../useWallet';
 import { queryKeys } from '@/lib/queryKeys';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 
+const mockSigner = { type: 'extension' as const, getPublicKey: vi.fn(), sign: vi.fn() };
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: () => ({
+		address: 'GWALLET',
+		isConnected: true,
+		loading: false,
+		activeSigner: mockSigner,
+	}),
+}));
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: { tradeKeys: vi.fn() },
+}));
 vi.mock('@/utils/toast.util', () => ({
 	default: {
 		message: vi.fn(),
@@ -17,6 +30,11 @@ vi.mock('@/utils/toast.util', () => ({
 		transactionSuccess: vi.fn(),
 	},
 }));
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	vi.mocked(creatorKeysContractService.tradeKeys).mockResolvedValue({ success: true, txHash: 'hash' });
+});
 
 function createWrapper(queryClient = new QueryClient({
 	defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

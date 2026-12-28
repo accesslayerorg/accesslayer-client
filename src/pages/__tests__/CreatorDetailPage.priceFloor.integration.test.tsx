@@ -31,6 +31,7 @@ vi.mock('@/hooks/useWallet', () => ({
 
 vi.mock('wagmi', () => ({
 	useAccount: () => ({ address: '0x1234567890abcdef' }),
+	useConnect: () => ({ connect: vi.fn(), connectors: [] }),
 }));
 
 vi.mock('@/hooks/useCreatorProfileStaleIndicator', () => ({

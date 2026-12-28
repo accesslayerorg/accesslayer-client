@@ -144,6 +144,12 @@ import type { KeyBuybackReceipt } from '@/hooks/useKeyBuyback';
 import { usePerformanceBond } from '@/hooks/usePerformanceBond';
 import PerformanceBondPanel from '@/components/common/PerformanceBondPanel';
 import WhitelistStatusBadge from '@/components/admin/WhitelistStatusBadge';
+import WhitelistGatedCard from '@/components/common/WhitelistGatedCard';
+import WhitelistAccessModal from '@/components/common/WhitelistAccessModal';
+import {
+	isWhitelistApplicationPending,
+	markWhitelistApplicationPending,
+} from '@/utils/whitelist.utils';
 import FlagKeyModal from '@/components/common/FlagKeyModal';
 import FlagProgress from '@/components/common/FlagProgress';
 import FrozenForReviewBanner from '@/components/common/FrozenForReviewBanner';
@@ -157,12 +163,14 @@ import {
 	useTradeCooldownStatus,
 	invalidateTradeCooldownStatus,
 	resolveActiveTradeCooldown,
+	useTradeCooldownRemaining,
 } from '@/hooks/useTradeCooldownStatus';
 import {
-	isActiveCooldown,
+	formatTradeCooldownTooltip,
 	type ActiveTradeCooldown,
 } from '@/utils/tradeCooldown.utils';
 import TradeCooldownButton from '@/components/common/TradeCooldownButton';
+import TradeCooldownBanner from '@/components/common/TradeCooldownBanner';
 import {
 	useKeyLockup,
 	useRemainingUnlockSeconds,
@@ -241,6 +249,10 @@ function CreatorDetailPageContent() {
 	const [secondaryRange, setSecondaryRange] =
 		useState<SecondaryPriceRange>('7d');
 	const [qrModalOpen, setQrModalOpen] = useState(false);
+	const [whitelistApplyModalOpen, setWhitelistApplyModalOpen] =
+		useState(false);
+	const [whitelistApplicationPending, setWhitelistApplicationPending] =
+		useState(false);
 
 	const {
 		data: creator,
@@ -452,9 +464,10 @@ function CreatorDetailPageContent() {
 
 	const isWhitelistGateActive = Boolean(
 		creator?.isWhitelistEnabled ??
-		creator?.whitelistEnabled ??
-		creator?.earlyAccessEnabled ??
-		false
+			creator?.whitelistEnabled ??
+			creator?.whitelist_enabled ??
+			creator?.earlyAccessEnabled ??
+			false
 	);
 
 	const whitelistEntries = creator?.whitelist ?? [];
@@ -486,10 +499,21 @@ function CreatorDetailPageContent() {
 		creator?.earlyAccessEnabled === true &&
 		(!hasValidPublicLaunchDate || isPublicLaunchPending);
 
+	const isWhitelistGated = isWhitelistGateActive && !isUserWhitelisted;
+
 	const isLockedOut =
-		isWhitelistGateActive &&
-		!isUserWhitelisted &&
+		isWhitelistGated &&
 		(isEarlyAccessRestricted || !creator?.publicLaunchDate);
+
+	useEffect(() => {
+		if (!id || !userAddress) {
+			setWhitelistApplicationPending(false);
+			return;
+		}
+		setWhitelistApplicationPending(
+			isWhitelistApplicationPending(id, userAddress)
+		);
+	}, [id, userAddress]);
 
 	const buyDisabledReason = !userAddress
 		? 'Connect your wallet to buy this key.'
@@ -548,12 +572,23 @@ function CreatorDetailPageContent() {
 		userAddress
 	);
 
-	const tradeCooldown: ActiveTradeCooldown | null = resolveActiveTradeCooldown(
-		tradeCooldownStatus,
-		nextBuyAllowedAt
+	// Memoised so the per-second re-render below does not hand
+	// TradeCooldownButton a new object (and restart its timer) every tick.
+	const tradeCooldown: ActiveTradeCooldown | null = useMemo(
+		() => resolveActiveTradeCooldown(tradeCooldownStatus, nextBuyAllowedAt),
+		[tradeCooldownStatus, nextBuyAllowedAt]
 	);
 
-	const isTradeCooldownActive = isActiveCooldown(tradeCooldown);
+	// Ticks every second so the banner, Buy and Sell all re-enable the moment
+	// the cooldown elapses, without a reload (#1653).
+	const tradeCooldownRemainingSeconds =
+		useTradeCooldownRemaining(tradeCooldown);
+	const isTradeCooldownActive =
+		tradeCooldown !== null && tradeCooldownRemainingSeconds > 0;
+	const tradeCooldownReason = formatTradeCooldownTooltip(
+		tradeCooldownRemainingSeconds,
+		tradeCooldown?.cooldownDurationSeconds
+	);
 
 	const handleConfirmTrade = async (
 		amount: number,
@@ -658,6 +693,12 @@ function CreatorDetailPageContent() {
 			}
 			setTradeSubmitting(false);
 		}
+	};
+
+	const transferRestrictions = {
+		allowlist_enabled: creator?.allowlist_enabled ?? false,
+		allowlist_size: creator?.allowlist_size ?? creator?.whitelist?.length ?? 0,
+		transfer_lock_seconds: creator?.transfer_lock_seconds ?? 0,
 	};
 
 	const creatorHandle =
@@ -995,6 +1036,11 @@ function CreatorDetailPageContent() {
 
 						<CreatorProfileHeader
 							name={displayName}
+							whitelistBadge={
+								isWhitelistGateActive ? (
+									<WhitelistStatusBadge />
+								) : undefined
+							}
 							symbol={displaySymbol}
 							handle={creator.socialHandle || creator.instructorId}
 							creatorId={creator.id}
@@ -1002,6 +1048,7 @@ function CreatorDetailPageContent() {
 							avatarUrl={displayAvatar}
 							bio={displayDescription}
 							priceStroops={resolveCreatorKeyPriceStroops(creator)}
+							transferRestrictions={transferRestrictions}
 							showBackButton={hasMounted}
 							isOnChainLoading={isOnChainLoading}
 							onBack={() => {
@@ -1206,7 +1253,13 @@ function CreatorDetailPageContent() {
 					</div>
 				)}
 
-				{circuitBreaker.isTriggered && circuitBreaker.status ? (
+				{isWhitelistGated ? (
+					<WhitelistGatedCard
+						walletAddress={userAddress}
+						isPending={whitelistApplicationPending}
+						onApply={() => setWhitelistApplyModalOpen(true)}
+					/>
+				) : circuitBreaker.isTriggered && circuitBreaker.status ? (
 					<KeyCircuitBreakerBanner
 						status={circuitBreaker.status}
 						isAdmin={circuitBreaker.isAdmin}
@@ -1234,8 +1287,6 @@ function CreatorDetailPageContent() {
 										<p className="text-xs font-semibold uppercase tracking-wider text-white/55">
 											Key Purchase
 										</p>
-
-										{isLockedOut && <WhitelistStatusBadge />}
 									</div>
 
 									<p className="mt-0.5 text-sm text-white/80">
@@ -1304,6 +1355,16 @@ function CreatorDetailPageContent() {
 											</p>
 										)}
 								</div>
+
+								{isTradeCooldownActive && (
+									<TradeCooldownBanner
+										remainingSeconds={tradeCooldownRemainingSeconds}
+										cooldownDurationSeconds={
+											tradeCooldown?.cooldownDurationSeconds
+										}
+										className="mb-3"
+									/>
+								)}
 
 								<div className="flex flex-wrap items-center gap-2">
 									<AddToBatchButton
@@ -1473,6 +1534,23 @@ function CreatorDetailPageContent() {
 													Sell Key
 												</Button>
 											</UnavailableAction>
+										) : isTradeCooldownActive ? (
+											<Tooltip content={tradeCooldownReason}>
+												<span
+													className="inline-flex w-full sm:w-auto"
+													tabIndex={0}
+												>
+													<Button
+														type="button"
+														disabled
+														data-testid="key-detail-sell-button"
+														variant="outline"
+														className="min-h-11 w-full rounded-xl font-bold sm:h-10 sm:min-h-0 sm:w-auto"
+													>
+														Sell Key
+													</Button>
+												</span>
+											</Tooltip>
 										) : (
 											<Button
 												type="button"
@@ -1525,7 +1603,7 @@ function CreatorDetailPageContent() {
 								}
 							/>
 						</TabsContent>
-					</Tabs>
+											</Tabs>
 				</div>
 				)}
 
@@ -2084,6 +2162,7 @@ function CreatorDetailPageContent() {
 						keyPriceStroops={resolveCreatorKeyPriceStroops(creator)}
 						currentSupply={creator.creatorShareSupply}
 						maxBuyQuantity={creator.maxBuyQuantity}
+						holdingCap={creator.holdingCap}
 						launchPenaltyBps={creator.launchPenaltyBps}
 						keyConfig={keyConfig}
 						isKeyConfigLoading={isKeyConfigLoading}
@@ -2130,6 +2209,21 @@ function CreatorDetailPageContent() {
 						onOpenChange={setReportKeyModalOpen}
 						keyId={creator.id}
 						keyName={creator.title || creator.name || 'this key'}
+					/>
+				)}
+				{creator && (
+					<WhitelistAccessModal
+						open={whitelistApplyModalOpen}
+						onOpenChange={setWhitelistApplyModalOpen}
+						keyId={creator.id}
+						creatorName={creator.title || creator.name || 'this creator'}
+						walletAddress={userAddress}
+						onSuccess={() => {
+							if (id && userAddress) {
+								markWhitelistApplicationPending(id, userAddress);
+							}
+							setWhitelistApplicationPending(true);
+						}}
 					/>
 				)}
 				{creator && (

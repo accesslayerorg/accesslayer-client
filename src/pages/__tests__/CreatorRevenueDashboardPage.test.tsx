@@ -24,6 +24,7 @@ vi.mock('@/components/common/ConnectWalletButton', () => ({
 }));
 
 vi.mock('@/hooks/useCreators', () => ({
+	CREATOR_DETAIL_REFRESH_INTERVAL_MS: 30_000,
 	useCreatorDetail: mocks.useCreatorDetail,
 }));
 

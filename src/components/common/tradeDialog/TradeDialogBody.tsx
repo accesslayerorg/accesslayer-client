@@ -4,6 +4,7 @@ import SpreadIndicator from '@/components/common/SpreadIndicator';
 import KeyFeeTierIndicator from '@/components/common/KeyFeeTierIndicator';
 import LaunchPenaltyWarning from '@/components/common/LaunchPenaltyWarning';
 import HoldingCapWarning from '@/components/common/HoldingCapWarning';
+import HoldingCapIndicator from '@/components/common/HoldingCapIndicator';
 import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
 import PermitAllowanceStep from '@/components/common/PermitAllowanceStep';
 import TradeDialogAlerts from './TradeDialogAlerts';
@@ -71,8 +72,18 @@ export default function TradeDialogBody({
 				/>
 			)}
 
+			{/* Holding cap indicator (#1015) — buy side only */}
+			{side === 'buy' && c.hasExplicitHoldingCap && (
+				<HoldingCapIndicator
+					currentHoldings={c.props.availableHoldings}
+					holdingCap={c.props.holdingCap}
+					purchaseAmount={c.amount.parsedAmount}
+					creatorName={c.props.creatorName}
+				/>
+			)}
+
 			{/* Holding cap warning (#961) — buy side only */}
-			{side === 'buy' && guards.capData && (
+			{side === 'buy' && !c.hasExplicitHoldingCap && guards.capData && (
 				<HoldingCapWarning data={guards.capData} />
 			)}
 

@@ -183,7 +183,6 @@ describe('Command', () => {
 	});
 
 	it('renders command dialog with accessible header', async () => {
-		const user = userEvent.setup();
 		const { unmount } = render(
 			<CommandDialog open={true} title="Search">
 				<CommandInput placeholder="Search..." />

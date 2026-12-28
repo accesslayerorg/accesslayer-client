@@ -242,6 +242,49 @@ export class CreatorKeysContractService implements PermitService {
 		}
 	}
 
+	/** Reads a creator's stream state from the deployed contract. */
+	async getEarningsStreams(creatorAddress: string): Promise<unknown[]> {
+		if (!env.VITE_STELLAR_RPC_URL || !env.VITE_CREATOR_KEYS_CONTRACT_ID) {
+			throw new Error(
+				'VITE_STELLAR_RPC_URL and VITE_CREATOR_KEYS_CONTRACT_ID are required.'
+			);
+		}
+
+		let creator: Address;
+		try {
+			creator = Address.fromString(creatorAddress);
+		} catch {
+			throw new Error('Invalid creator address.');
+		}
+
+		const client = this.factory(
+			env.VITE_CREATOR_KEYS_CONTRACT_ID,
+			env.VITE_STELLAR_RPC_URL,
+			getNetworkPassphrase()
+		) as {
+			get_streams?: (args: { creator_id: Address }) => Promise<{
+				result?: unknown;
+			}>;
+		};
+
+		if (typeof client.get_streams !== 'function') {
+			throw new Error('The creator contract does not expose get_streams.');
+		}
+
+		const response = await client.get_streams({ creator_id: creator });
+		const result = response?.result;
+		if (Array.isArray(result)) return result;
+		if (
+			typeof result === 'object' &&
+			result !== null &&
+			'streams' in result &&
+			Array.isArray((result as { streams: unknown }).streams)
+		) {
+			return (result as { streams: unknown[] }).streams;
+		}
+		return [];
+	}
+
 	async batch_transfer(args: {
 		creatorId: string;
 		recipients: Array<{ address: string; quantity: number }>;
@@ -507,11 +550,38 @@ export class CreatorKeysContractService implements PermitService {
 		return { success: true, address: args.address };
 	}
 
+	/** Sets the minimum transfer lock duration in seconds (#1674). */
+	async set_transfer_lock(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		const normalized =
+			Number.isFinite(args.transferLockSeconds) && args.transferLockSeconds > 0
+				? Math.floor(args.transferLockSeconds)
+				: 0;
+		return { success: true, transfer_lock_seconds: normalized };
+	}
+
+	async setTransferLock(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		return this.set_transfer_lock(args);
+	}
+
 	async removeFromWhitelist(args: {
 		creatorId: string;
 		address: string;
 	}): Promise<{ success: boolean; address: string }> {
 		return this.remove_from_whitelist(args);
+	}
+
+	/** Sets the transfer lock duration in seconds (#1674). */
+	async setTransferLockSeconds(args: {
+		creatorId: string;
+		transferLockSeconds: number;
+	}): Promise<{ success: boolean; transfer_lock_seconds: number }> {
+		return this.set_transfer_lock(args);
 	}
 
 	async send_tip(args: {

@@ -100,6 +100,14 @@ jobs:
          - name: Install Playwright browser
            run: pnpm test:e2e:install
 
+         # Unused files, exports and dependencies (#1561). Report mode until
+         # KNIP_ENFORCE_FROM, then new unused files or dependencies fail CI.
+         # See docs/unused-code-checker.md.
+         - name: Unused code (knip)
+           env:
+              KNIP_ENFORCE_FROM: '2027-01-15'
+           run: pnpm knip:ci
+
          - name: Build
            run: pnpm build
            env:

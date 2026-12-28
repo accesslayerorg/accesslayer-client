@@ -20,6 +20,8 @@ import { resolveFloorActive } from '../tradeDialog.utils';
 export interface UseTradeGuardsOptions {
 	side: TradeSide;
 	creatorId: string | undefined;
+	availableHoldings: number;
+	holdingCap?: number | null;
 	tradingPaused: boolean;
 	keyFreeze: KeyFreezeStatus | null;
 	priceFloorActive: boolean | undefined;
@@ -35,6 +37,8 @@ export interface UseTradeGuardsOptions {
 export function useTradeGuards({
 	side,
 	creatorId,
+	availableHoldings,
+	holdingCap,
 	tradingPaused,
 	keyFreeze,
 	priceFloorActive,
@@ -69,8 +73,18 @@ export function useTradeGuards({
 		}))
 	);
 	const capData = creatorId ? caps[creatorId] : undefined;
-	const atCap = capData ? isAtHoldingCap(capData) : false;
-	const maxBuyable = capData ? remainingCapacity(capData) : null;
+	const hasExplicitHoldingCap =
+		holdingCap != null && Number.isFinite(holdingCap) && holdingCap > 0;
+	const atCap = hasExplicitHoldingCap
+		? side === 'buy' && availableHoldings >= holdingCap
+		: capData
+			? isAtHoldingCap(capData)
+			: false;
+	const maxBuyable = hasExplicitHoldingCap
+		? Math.max(0, holdingCap - availableHoldings)
+		: capData
+			? remainingCapacity(capData)
+			: null;
 
 	const { paused: globalPaused } = useGlobalPause();
 	// Trading is blocked by a platform-wide pause OR a pause on this key (#777).

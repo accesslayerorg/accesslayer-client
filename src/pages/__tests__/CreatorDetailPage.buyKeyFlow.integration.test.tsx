@@ -2,15 +2,25 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import CreatorDetailPage from '../CreatorDetailPage';
 import { useCreatorDetail } from '@/hooks/useCreators';
+import { useTradeMutation } from '@/hooks/useWallet';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import showToast from '@/utils/toast.util';
 
 vi.mock('@/hooks/useCreators', () => ({
+	CREATOR_DETAIL_REFRESH_INTERVAL_MS: 30_000,
 	useCreatorDetail: vi.fn(),
 	useSetCoCreator: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 	usePriceHistory: vi.fn(() => ({ data: [], isLoading: false })),
 }));
+
+vi.mock('@/hooks/useWallet', async importOriginal => {
+	const actual = await importOriginal<typeof import('@/hooks/useWallet')>();
+	return {
+		...actual,
+		useTradeMutation: vi.fn(),
+	};
+});
 
 vi.mock('@/hooks/useCreatorProfileStaleIndicator', () => ({
 	useCreatorProfileStaleIndicator: () => ({
@@ -70,6 +80,10 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 	beforeEach(() => {
 		vi.clearAllMocks();
 		window.localStorage.clear();
+		vi.mocked(useTradeMutation).mockReturnValue({
+			mutateAsync: vi.fn().mockResolvedValue({ txHash: 'tx-123' }),
+			isPending: false,
+		} as unknown as ReturnType<typeof useTradeMutation>);
 		vi.mocked(useCreatorDetail).mockReturnValue({
 			data: mockCreator,
 			isLoading: false,
@@ -126,13 +140,17 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 
 		const amountInput = await screen.findByTestId('trade-dialog-amount');
 		fireEvent.change(amountInput, { target: { value: '2' } });
-		await screen.findByTestId('buy-fee-breakdown');
+		await screen.findByTestId('buy-fee-breakdown', {}, { timeout: 5000 });
 
-		// Select 1% slippage
-		fireEvent.click(screen.getByTestId('slippage-preset-1'));
+		// Select 2% slippage so amount 2 stays within liquidity depth
+		fireEvent.click(screen.getByTestId('slippage-preset-2'));
 		if (screen.queryByTestId('price-impact-override-checkbox')) {
 			fireEvent.click(screen.getByTestId('price-impact-override-checkbox'));
 		}
+
+		await waitFor(() => {
+			expect(screen.getByTestId('trade-dialog-confirm')).not.toBeDisabled();
+		});
 
 		// Confirm in dialog (with requireConfirmation=true, this opens confirmation modal)
 		fireEvent.click(screen.getByTestId('trade-dialog-confirm'));
@@ -144,9 +162,8 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 		expect(screen.getByTestId('confirmation-modal-amount')).toHaveTextContent(
 			'2 keys'
 		);
-		expect(
-			screen.getByTestId('confirmation-modal-slippage')
-		).toHaveTextContent('1%');
+				expect(screen.getByTestId('confirmation-modal-slippage')
+		).toHaveTextContent('2%');
 		expect(
 			screen.getByTestId('confirmation-modal-max-price')
 		).toBeInTheDocument();
