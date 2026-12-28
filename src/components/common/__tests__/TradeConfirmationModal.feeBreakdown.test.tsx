@@ -6,6 +6,7 @@
 
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import TradeConfirmationModal from '../TradeConfirmationModal';
 import type { DynamicFeeBreakdown } from '@/utils/dynamicFeeRate.utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
@@ -32,20 +33,22 @@ function renderModal(
 	props: Partial<React.ComponentProps<typeof TradeConfirmationModal>> = {}
 ) {
 	return render(
-		<TradeConfirmationModal
-			open={true}
-			onOpenChange={vi.fn()}
-			side="buy"
-			creatorName="Alex Rivers"
-			amount={5}
-			unitPriceStroops={1_000_000}
-			totalStroops={5_000_000}
-			slippageTolerancePercent={1}
-			maxPriceStroops={5_050_000}
-			priceImpactPercent={2.5}
-			onConfirm={vi.fn()}
-			{...props}
-		/>
+		<MemoryRouter>
+			<TradeConfirmationModal
+				open={true}
+				onOpenChange={vi.fn()}
+				side="buy"
+				creatorName="Alex Rivers"
+				amount={5}
+				unitPriceStroops={1_000_000}
+				totalStroops={5_000_000}
+				slippageTolerancePercent={1}
+				maxPriceStroops={5_050_000}
+				priceImpactPercent={2.5}
+				onConfirm={vi.fn()}
+				{...props}
+			/>
+		</MemoryRouter>
 	);
 }
 

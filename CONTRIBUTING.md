@@ -2,6 +2,10 @@
 
 Thanks for contributing to the frontend for Access Layer, a Stellar-native creator keys marketplace.
 
+## Local assistant files
+
+Do not commit local assistant tooling folders such as `.freebuff`, `.kiro`, or `.kilo`. Those directories hold editor or agent state and specs that are unrelated to building the app. If a spec is still useful, copy it into `docs/specs/` and keep the original tooling folder untracked.
+
 ## Before you start
 
 - Read the [README](./README.md) for product context.
@@ -90,6 +94,10 @@ When you add a public static route, add it to `public/sitemap.xml`; when you
 add a private or admin route, add it to `public/robots.txt`.
 
 The repository also uses Husky plus `lint-staged` to run lightweight checks on staged files before commit.
+
+`pnpm lint` includes the recommended `jsx-a11y` rules. Existing findings are ratcheted
+with a warning cap; fix findings and lower the cap rather than increasing it. Any
+`eslint-disable` comment must explain why the exception is necessary.
 
 ## Issue and PR rules
 

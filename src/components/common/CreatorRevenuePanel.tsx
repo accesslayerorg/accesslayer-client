@@ -62,7 +62,10 @@ export const CreatorRevenuePanel: React.FC<CreatorRevenuePanelProps> = ({
 
 	const claimableProceeds = summary?.claimableProceeds ?? 0;
 	const simulatedWithdraw = getSimulatedActionState('creator-revenue');
+	// A second claim while one is unconfirmed could request the same proceeds.
+	const hasPendingWithdrawal = withdrawals.some(w => w.status === 'pending');
 	const canWithdraw =
+		!hasPendingWithdrawal &&
 		hasClaimableProceeds(claimableProceeds) &&
 		!withdrawMutation.isPending &&
 		!simulatedWithdraw.isBlocked;

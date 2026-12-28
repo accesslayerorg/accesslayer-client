@@ -1,5 +1,9 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
+import {
+	requireTransactionHash,
+	type OnChainMutationResult,
+} from '@/utils/onChainMutation.utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -55,6 +59,21 @@ export interface UnstakeVaultVariables {
 	stakeId: string;
 }
 
+interface TransactionSubmissionPayload {
+	hash?: string | null;
+	txHash?: string | null;
+	transactionHash?: string | null;
+}
+
+function toSubmissionResult(
+	payload: TransactionSubmissionPayload | null | undefined
+): { success: true } & OnChainMutationResult {
+	return requireTransactionHash({
+		success: true as const,
+		hash: payload?.hash ?? payload?.txHash ?? payload?.transactionHash,
+	});
+}
+
 // ─── Cache constants ───────────────────────────────────────────────────────────
 
 const VAULT_STAKES_CACHE_PREFIX = 'vault_stakes_';
@@ -91,9 +110,13 @@ class StakingVaultService extends BaseApiService {
 	 * Submits a stake transaction to the backend signing pipeline.
 	 * POST /keys/:keyId/vault-stakes
 	 */
-	async stakeKeys(variables: StakeVaultVariables): Promise<{ success: true }> {
+	async stakeKeys(
+		variables: StakeVaultVariables
+	): Promise<{ success: true } & OnChainMutationResult> {
 		try {
-			await this.api.post<APIResponse<{ success: true }>>(
+			const response = await this.api.post<
+				APIResponse<TransactionSubmissionPayload>
+			>(
 				`/keys/${variables.keyId}/vault-stakes`,
 				{
 					wallet: variables.wallet,
@@ -105,7 +128,7 @@ class StakingVaultService extends BaseApiService {
 			cacheManager.invalidate(
 				`${VAULT_STAKES_CACHE_PREFIX}${variables.keyId}_${variables.wallet}`
 			);
-			return { success: true };
+			return toSubmissionResult(response.data.data);
 		} catch (error) {
 			throw this.handleError(error);
 		}
@@ -117,16 +140,18 @@ class StakingVaultService extends BaseApiService {
 	 */
 	async unstakeKeys(
 		variables: UnstakeVaultVariables
-	): Promise<{ success: true }> {
+	): Promise<{ success: true } & OnChainMutationResult> {
 		try {
-			await this.api.post<APIResponse<{ success: true }>>(
+			const response = await this.api.post<
+				APIResponse<TransactionSubmissionPayload>
+			>(
 				`/keys/${variables.keyId}/vault-stakes/${variables.stakeId}/unstake`,
 				{ wallet: variables.wallet }
 			);
 			cacheManager.invalidate(
 				`${VAULT_STAKES_CACHE_PREFIX}${variables.keyId}_${variables.wallet}`
 			);
-			return { success: true };
+			return toSubmissionResult(response.data.data);
 		} catch (error) {
 			throw this.handleError(error);
 		}
@@ -147,12 +172,12 @@ export async function fetchVaultStakes(
 
 export async function submitStakeKeys(
 	variables: StakeVaultVariables
-): Promise<{ success: true }> {
+): Promise<{ success: true } & OnChainMutationResult> {
 	return stakingVaultService.stakeKeys(variables);
 }
 
 export async function submitUnstakeKeys(
 	variables: UnstakeVaultVariables
-): Promise<{ success: true }> {
+): Promise<{ success: true } & OnChainMutationResult> {
 	return stakingVaultService.unstakeKeys(variables);
 }

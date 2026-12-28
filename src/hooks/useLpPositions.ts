@@ -30,6 +30,7 @@ import {
 	type LpTransactionResult,
 } from '@/services/lpContract.service';
 import { stellarAccountService } from '@/services/stellarAccount.service';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * LP position data and actions for the portfolio Liquidity tab (#1030).
@@ -171,12 +172,14 @@ export function useAddLiquidity(context: LpActionContext) {
 			if (!validation.ok) {
 				throw new LpContractError('INVALID_INPUT', validation.message);
 			}
-			return lpContractService.addLiquidity({
-				keyId,
-				provider: wallet,
-				amountStroops: validation.stroops,
-				signer,
-			});
+			return requireTransactionHash(
+				await lpContractService.addLiquidity({
+					keyId,
+					provider: wallet,
+					amountStroops: validation.stroops,
+					signer,
+				})
+			);
 		},
 		onSuccess: async (result, { keyId }) => {
 			await invalidate(keyId);
@@ -220,13 +223,15 @@ export function useClaimLpRewards(context: LpActionContext) {
 		LpPositionActionVariables
 	>({
 		mutationKey: ['lp', 'claim', context.wallet],
-		mutationFn: ({ lpId }) => {
+		mutationFn: async ({ lpId }) => {
 			const { wallet, signer } = requireSigner(context);
-			return lpContractService.claimRewards({
-				lpId,
-				provider: wallet,
-				signer,
-			});
+			return requireTransactionHash(
+				await lpContractService.claimRewards({
+					lpId,
+					provider: wallet,
+					signer,
+				})
+			);
 		},
 		onSuccess: async (result, { keyId }) => {
 			await invalidate(keyId);
@@ -298,11 +303,13 @@ export function useRemoveLiquidity(context: LpActionContext) {
 				staleTime: 0,
 			});
 			assertPositionRemovable(positions, lpId);
-			return lpContractService.removeLiquidity({
-				lpId,
-				provider: wallet,
-				signer,
-			});
+			return requireTransactionHash(
+				await lpContractService.removeLiquidity({
+					lpId,
+					provider: wallet,
+					signer,
+				})
+			);
 		},
 		onSuccess: async (result, { keyId }) => {
 			await invalidate(keyId);
@@ -332,14 +339,24 @@ export interface KeyLpClaimVariables {
 export function useClaimKeyLpRewards() {
 	const queryClient = useQueryClient();
 
-	return useMutation<KeyLpClaimResult, Error, KeyLpClaimVariables>({
+	return useMutation<
+		KeyLpClaimResult & { hash: string; explorerUrl: string },
+		Error,
+		KeyLpClaimVariables
+	>({
 		mutationKey: ['lp', 'claim-key-rewards'],
-		mutationFn: ({ keyId, wallet }) => claimKeyLpRewards(keyId, wallet),
+		mutationFn: async ({ keyId, wallet }) =>
+			requireTransactionHash(await claimKeyLpRewards(keyId, wallet)),
 		onSuccess: (result, { keyId, wallet }) => {
 			void queryClient.invalidateQueries({
 				queryKey: lpKeyPositionsQueryKey(keyId, wallet),
 			});
-			if (result.message) showToast.success(result.message);
+			showToast.transactionSuccess(
+				result.message || 'LP rewards claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onError: error => {
 			showToast.error(describeLpTransactionError(error));

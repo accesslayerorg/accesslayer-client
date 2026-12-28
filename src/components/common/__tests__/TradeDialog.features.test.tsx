@@ -4,6 +4,7 @@ import TradeDialog from '../TradeDialog';
 import { useAllowanceStore } from '@/hooks/useAllowanceStore';
 import { useContractPausedStore } from '@/hooks/useContractPausedStore';
 import { useHoldingCapStore } from '@/hooks/useHoldingCapStore';
+import * as nonceServiceModule from '@/services/nonce.service';
 
 describe('TradeDialog Features Integration (#955, #953, #961)', () => {
 	const defaultWallet = '0x1234567890123456789012345678901234567890';
@@ -231,6 +232,13 @@ describe('TradeDialog Features Integration (#955, #953, #961)', () => {
 				},
 			});
 
+			vi.spyOn(nonceServiceModule, 'fetchWalletNonce').mockResolvedValue({
+				nonce: 'nonce-test',
+				ttlSeconds: 300,
+				expiresAt: Date.now() + 300_000,
+				wallet: defaultWallet,
+			});
+
 			const onConfirm = vi.fn().mockResolvedValue(undefined);
 
 			render(
@@ -250,10 +258,18 @@ describe('TradeDialog Features Integration (#955, #953, #961)', () => {
 			fireEvent.change(amountInput, { target: { value: '5' } });
 
 			const confirmBtn = screen.getByTestId('trade-dialog-confirm');
+			await waitFor(() => {
+				expect(confirmBtn).not.toBeDisabled();
+			});
 			fireEvent.click(confirmBtn);
 
 			await waitFor(() => {
-				expect(onConfirm).toHaveBeenCalledWith(5);
+				expect(onConfirm).toHaveBeenCalledWith(
+					5,
+					null,
+					null,
+					expect.any(Object)
+				);
 			});
 
 			// incrementHolding should have updated the store from 10 to 15

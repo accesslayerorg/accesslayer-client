@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 	submitUnstakeKeys: vi.fn(),
 	toastSuccess: vi.fn(),
 	toastError: vi.fn(),
+	toastTransactionSuccess: vi.fn(),
 }));
 
 vi.mock('@/services/stakingVault.service', () => ({
@@ -35,7 +36,7 @@ vi.mock('@/utils/toast.util', () => ({
 		error: mocks.toastError,
 		message: vi.fn(),
 		loading: vi.fn(),
-		transactionSuccess: vi.fn(),
+		transactionSuccess: mocks.toastTransactionSuccess,
 	},
 }));
 
@@ -58,6 +59,7 @@ describe('staking vault hooks (#1568)', () => {
 		mocks.submitUnstakeKeys.mockReset();
 		mocks.toastSuccess.mockReset();
 		mocks.toastError.mockReset();
+		mocks.toastTransactionSuccess.mockReset();
 	});
 
 	describe('useVaultStakes', () => {
@@ -116,7 +118,11 @@ describe('staking vault hooks (#1568)', () => {
 		};
 
 		it('submits the stake, invalidates caches and shows a success toast', async () => {
-			mocks.submitStakeKeys.mockResolvedValue({ success: true });
+			mocks.submitStakeKeys.mockResolvedValue({
+				success: true,
+				hash: 'stake-hash',
+				explorerUrl: 'https://stellar.expert/explorer/testnet/tx/stake-hash',
+			});
 
 			const { result, queryClient } = renderHookWithProviders(() =>
 				useStakeVaultMutation(WALLET)
@@ -137,14 +143,21 @@ describe('staking vault hooks (#1568)', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.wallet.stakingPositions(WALLET),
 			});
-			expect(mocks.toastSuccess).toHaveBeenCalledWith(
-				'Keys staked successfully'
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Keys staked successfully',
+				undefined,
+				'stake-hash',
+				'https://stellar.expert/explorer/testnet/tx/stake-hash'
 			);
 			await waitFor(() => expect(result.current.isSuccess).toBe(true));
 		});
 
 		it('exposes a pending state and ignores duplicate submissions while pending', async () => {
-			const deferred = createDeferred<{ success: true }>();
+			const deferred = createDeferred<{
+				success: true;
+				hash: string;
+				explorerUrl: string;
+			}>();
 			mocks.submitStakeKeys.mockReturnValue(deferred.promise);
 
 			const { result } = renderHookWithProviders(() =>
@@ -162,7 +175,11 @@ describe('staking vault hooks (#1568)', () => {
 			expect(mocks.submitStakeKeys).toHaveBeenCalledTimes(1);
 
 			await act(async () => {
-				deferred.resolve({ success: true });
+				deferred.resolve({
+					success: true,
+					hash: 'stake-hash',
+					explorerUrl: 'https://stellar.expert/explorer/testnet/tx/stake-hash',
+				});
 				await deferred.promise;
 			});
 			await waitFor(() => expect(result.current.isPending).toBe(false));
@@ -190,6 +207,21 @@ describe('staking vault hooks (#1568)', () => {
 			expect(mocks.toastSuccess).not.toHaveBeenCalled();
 			expect(invalidateSpy).not.toHaveBeenCalled();
 		});
+
+		it('rejects a resolved submission without a transaction hash', async () => {
+			mocks.submitStakeKeys.mockResolvedValue({ success: true });
+			const { result } = renderHookWithProviders(() =>
+				useStakeVaultMutation(WALLET)
+			);
+
+			await act(async () => {
+				await expect(result.current.mutateAsync(variables)).rejects.toThrow(
+					'On-chain mutation resolved without a transaction hash'
+				);
+			});
+
+			expect(mocks.toastTransactionSuccess).not.toHaveBeenCalled();
+		});
 	});
 
 	describe('useUnstakeVaultMutation', () => {
@@ -200,7 +232,11 @@ describe('staking vault hooks (#1568)', () => {
 		};
 
 		it('withdraws the stake, invalidates caches and shows a success toast', async () => {
-			mocks.submitUnstakeKeys.mockResolvedValue({ success: true });
+			mocks.submitUnstakeKeys.mockResolvedValue({
+				success: true,
+				hash: 'unstake-hash',
+				explorerUrl: 'https://stellar.expert/explorer/testnet/tx/unstake-hash',
+			});
 
 			const { result, queryClient } = renderHookWithProviders(() =>
 				useUnstakeVaultMutation(WALLET)
@@ -221,8 +257,11 @@ describe('staking vault hooks (#1568)', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.wallet.stakingPositions(WALLET),
 			});
-			expect(mocks.toastSuccess).toHaveBeenCalledWith(
-				'Stake withdrawn successfully'
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Stake withdrawn successfully',
+				undefined,
+				'unstake-hash',
+				'https://stellar.expert/explorer/testnet/tx/unstake-hash'
 			);
 		});
 

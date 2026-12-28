@@ -1,3 +1,4 @@
+import { BUILD_COMMIT, BUILD_VERSION } from '@/utils/buildInfo.utils';
 import type { TelemetryEvent, WorkerInMessage } from './types';
 
 let sequence = 0;
@@ -18,7 +19,7 @@ export class TelemetryClient {
 	private worker: Worker | null = null;
 	private sessionId: string = makeSessionId();
 	private walletAddress: string | null = null;
-	private buildId: string = import.meta.env?.VITE_BUILD_ID ?? 'dev';
+	private buildId: string = import.meta.env?.VITE_BUILD_ID ?? BUILD_COMMIT;
 	private visibilityHandler: (() => void) | null = null;
 
 	init(): void {
@@ -62,6 +63,8 @@ export class TelemetryClient {
 				sessionId: this.sessionId,
 				walletAddress: this.walletAddress,
 				buildId: this.buildId,
+				buildVersion: BUILD_VERSION,
+				buildCommit: BUILD_COMMIT,
 				timestamp: Date.now(),
 				sequence: nextSeq(),
 			},

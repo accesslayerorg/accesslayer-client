@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 
 /** Scopes a developer API key can be granted (#1322). */
@@ -44,7 +45,7 @@ export interface CreatedApiKey {
 class ApiKeyService extends BaseApiService {
 	async getSelectedKey(): Promise<string | null> {
 		if (typeof window === 'undefined') return null;
-		return window.localStorage.getItem('accesslayer:selected-api-key');
+		return safeLocalStorage.getItem('accesslayer:selected-api-key');
 	}
 	/** Keys owned by the authenticated user — GET /developer/api-keys */
 	async listApiKeys(): Promise<ApiKey[]> {

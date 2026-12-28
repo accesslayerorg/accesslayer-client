@@ -49,11 +49,11 @@ export function useBatchSwapMutation() {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: ({ itemsSnapshot }) => {
+		onSuccess: ({ itemsSnapshot, result }) => {
 			const totalCostSummary = sumBatchTotalCostStroops(itemsSnapshot);
 			const receipt: BatchSwapReceipt = {
 				success: true,
-				transactionHash: `swap-${Date.now().toString(16)}`,
+				transactionHash: result.hash,
 				items: itemsSnapshot.map(item => ({
 					keyId: item.keyId,
 					keyName: item.keyName,

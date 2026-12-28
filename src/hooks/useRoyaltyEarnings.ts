@@ -6,6 +6,7 @@ import {
 } from '@/services/royalty.service';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Royalty earnings for a creator key (#987).
@@ -38,15 +39,21 @@ export function useClaimRoyaltiesMutation(keyId: string, wallet: string) {
 
   return useMutation({
     mutationKey: ['contract', 'claim_royalties', keyId, wallet],
-    mutationFn: () => royaltyService.claimRoyalties(keyId, wallet),
+    mutationFn: async () =>
+      requireTransactionHash(await royaltyService.claimRoyalties(keyId, wallet)),
     onError: error => {
       showToast.error(getSignatureErrorMessage(error));
     },
-    onSuccess: () => {
+    onSuccess: result => {
       void queryClient.invalidateQueries({
         queryKey: ['creators', keyId, 'royalties'],
       });
-      showToast.success('Royalties claimed');
+      showToast.transactionSuccess(
+        'Royalties claimed',
+        undefined,
+        result.hash,
+        result.explorerUrl
+      );
     },
   });
 }

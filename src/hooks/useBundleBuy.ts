@@ -42,12 +42,17 @@ export function useBundleBuyMutation() {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			clearCart();
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
 			});
-			showToast.success('Bundle purchased');
+			showToast.transactionSuccess(
+				'Bundle purchased',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }

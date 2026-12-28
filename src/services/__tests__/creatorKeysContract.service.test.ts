@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { CreatorKeysContractService } from '@/services/creatorKeysContract.service';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 import type { PermitTransferRequest } from '@/types/permit';
 
 vi.mock('@/utils/env.utils', () => ({
@@ -49,6 +50,21 @@ describe('CreatorKeysContractService (#1033)', () => {
 		await expect(service.getMetadata('invalid-address')).rejects.toThrow();
 	});
 
+	it('reads earnings streams for the requested creator', async () => {
+		const creatorAddress = Keypair.random().publicKey();
+		const streams = [{ id: 'stream-1', funded_amount: 10 }];
+		const getStreams = vi.fn().mockResolvedValue({ result: streams });
+		const factory = vi.fn().mockReturnValue({ get_streams: getStreams });
+		const service = new CreatorKeysContractService(factory);
+
+		await expect(service.getEarningsStreams(creatorAddress)).resolves.toEqual(
+			streams
+		);
+		expect(getStreams).toHaveBeenCalledWith({
+			creator_id: expect.objectContaining({}),
+		});
+	});
+
 	it('submits batch_transfer successfully', async () => {
 		const mockBatchTransfer = vi.fn().mockResolvedValue({
 			hash: 'tx-hash-123',
@@ -64,7 +80,11 @@ describe('CreatorKeysContractService (#1033)', () => {
 			recipients: [{ address: recipientAddress, quantity: 2 }],
 		});
 
-		expect(result).toEqual({ success: true, hash: 'tx-hash-123' });
+		expect(result).toEqual({
+			success: true,
+			hash: 'tx-hash-123',
+			explorerUrl: buildStellarExpertTxUrl('tx-hash-123'),
+		});
 		expect(mockBatchTransfer).toHaveBeenCalled();
 	});
 

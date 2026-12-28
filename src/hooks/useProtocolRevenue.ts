@@ -18,6 +18,7 @@ import {
 	saveClaimHistory,
 	type RevenueClaimRecord,
 } from '@/utils/protocolRevenue.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export type { RevenueClaimRecord };
 
@@ -102,6 +103,8 @@ export interface ClaimAllRevenueVariables {
 export interface ClaimRevenueResult {
 	success: true;
 	transactionHash: string;
+	hash: string;
+	explorerUrl: string;
 	claimedAt: number;
 	claimedAmount: number;
 	claimedCount: number;
@@ -129,16 +132,14 @@ async function submitBatchedClaimRevenue(
 	variables: ClaimRevenueVariables[] | ClaimAllRevenueVariables
 ): Promise<Omit<ClaimRevenueResult, 'claimedAmount' | 'claimedCount'>> {
 	// Production submits a batched `claim_revenue` contract call with every
-	// position's `key_id`. No contract wiring exists yet, so simulate latency,
-	// and only in demo mode (#1559).
+	// position's `key_id`. Until then, only simulate it in demo mode (#1559).
 	assertSimulatedActionAllowed('protocol-revenue');
 	void variables;
-	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-	return {
+	return requireTransactionHash({
 		success: true as const,
 		transactionHash: buildMockTransactionHash(),
 		claimedAt: Date.now(),
-	};
+	});
 }
 
 /**
@@ -157,11 +158,11 @@ export function useClaimRevenueMutation(
 			variables: ClaimRevenueVariables
 		): Promise<ClaimRevenueResult> => {
 			const submitted = await submitBatchedClaimRevenue([variables]);
-			return {
+			return requireTransactionHash({
 				...submitted,
 				claimedAmount: variables.amount,
 				claimedCount: 1,
-			};
+			});
 		},
 		onMutate: async (variables: ClaimRevenueVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -204,7 +205,12 @@ export function useClaimRevenueMutation(
 							: holding
 					)
 			);
-			showToast.success('Revenue claimed');
+			showToast.transactionSuccess(
+				'Revenue claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onSettled: () => {
 			void queryClient.invalidateQueries({
@@ -230,13 +236,13 @@ export function useClaimAllRevenueMutation(
 			variables: ClaimAllRevenueVariables
 		): Promise<ClaimRevenueResult> => {
 			const submitted = await submitBatchedClaimRevenue(variables);
-			return {
+			return requireTransactionHash({
 				...submitted,
 				claimedAmount: computeTotalClaimable(
 					variables.claims.map(claim => claim.amount)
 				),
 				claimedCount: variables.claims.length,
-			};
+			});
 		},
 		onMutate: async (variables: ClaimAllRevenueVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -277,8 +283,11 @@ export function useClaimAllRevenueMutation(
 				queryKeys.wallet.holdings(address),
 				(old = []) => old.map(holding => ({ ...holding, pending: false }))
 			);
-			showToast.success(
-				`Revenue claimed across ${result.claimedCount} position${result.claimedCount === 1 ? '' : 's'}`
+			showToast.transactionSuccess(
+				`Revenue claimed across ${result.claimedCount} position${result.claimedCount === 1 ? '' : 's'}`,
+				undefined,
+				result.hash,
+				result.explorerUrl
 			);
 		},
 		onSettled: () => {

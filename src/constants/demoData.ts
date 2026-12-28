@@ -167,12 +167,6 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 		movesFunds: true,
 		stubbedIn: ['src/services/escapeContract.service.ts'],
 	},
-	'earnings-streams': {
-		label: 'Earnings streams',
-		description: 'Streams are sample data, and withdrawals are simulated.',
-		movesFunds: true,
-		stubbedIn: ['src/services/creatorStreamContract.service.ts'],
-	},
 	ragequit: {
 		label: 'Ragequit exits',
 		description:
@@ -186,6 +180,14 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 			'Plans are stored in this browser, start with sample plans, and scheduled buys are not sent to the network.',
 		movesFunds: true,
 		stubbedIn: ['src/services/dca.service.ts'],
+	},
+	'key-dividends': {
+		label: 'Key dividends',
+		description:
+			'Dividend declarations are simulated and are not sent to the network.',
+		movesFunds: true,
+		simulatedCalls: ['declare_dividend'],
+		stubbedIn: ['src/services/keyDividend.service.ts'],
 	},
 	'creator-revenue': {
 		label: 'Creator revenue',
@@ -201,7 +203,7 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 	'creator-tips': {
 		label: 'Tips',
 		description:
-			'Tips are simulated, and the tip feed starts with sample tips.',
+			'Tips are simulated and are not sent to the network.',
 		movesFunds: true,
 		simulatedCalls: ['send_tip'],
 		stubbedIn: ['src/services/tip.service.ts', 'src/hooks/useTips.ts'],
@@ -272,13 +274,6 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 			'Guardians and recovery requests are stored in this browser only and are not sent to the network.',
 		movesFunds: false,
 		stubbedIn: ['src/hooks/useSocialRecovery.ts'],
-	},
-	'trending-creators': {
-		label: 'Trending creators',
-		description:
-			'The trending creators on the home page are sample profiles.',
-		movesFunds: false,
-		stubbedIn: ['src/components/home/TrendingCreators.tsx'],
 	},
 	'profile-sample-data': {
 		label: 'Sample profile',

@@ -24,6 +24,10 @@ vi.mock('wagmi', () => ({
 	useConnect: vi.fn(),
 }));
 
+vi.mock('@/providers/themeContext', () => ({
+	useTheme: () => ({ resolvedTheme: 'dark' }),
+}));
+
 vi.mock('@/services/keyComments.service', () => ({
 	keyCommentsService: {
 		getCommentsPage: vi.fn().mockResolvedValue({
@@ -192,7 +196,7 @@ describe('CreatorDetailPage Integration', () => {
 		expect(
 			await screen.findByText('Alex Rivers Profile')
 		).toBeInTheDocument();
-		expect(document.title).toBe('Alex Rivers — AccessLayer');
+		expect(document.title).toBe('Alex Rivers — Creator Key | AccessLayer');
 		expect(
 			await screen.findByTestId('holder-concentration-chart')
 		).toBeInTheDocument();
@@ -379,15 +383,12 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(
-			await screen.findByTestId('early-access-badge')
+			await screen.findByTestId('whitelist-status-badge')
 		).toBeInTheDocument();
-		const buyButton =
-			screen.queryByTestId('creator-buy-button') ??
-			screen.getByTestId('key-detail-buy-button');
-		expect(buyButton).toBeDisabled();
-		expect(screen.getByRole('tooltip')).toHaveTextContent(
-			'Your wallet is not on the whitelist'
-		);
+		expect(screen.getByTestId('whitelist-gated-card')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('key-detail-buy-button')
+		).not.toBeInTheDocument();
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -395,7 +396,10 @@ describe('CreatorDetailPage Integration', () => {
 				earlyAccessWhitelist: [walletAddress.toLowerCase()],
 			});
 		});
-		await waitFor(() => expect(buyButton).toBeEnabled());
+		await waitFor(() =>
+			expect(screen.getByTestId('invest-tab-buy')).toBeInTheDocument()
+		);
+		expect(screen.getByTestId('key-detail-buy-button')).toBeEnabled();
 	});
 
 	it('shows the configured public launch date and removes early access badge when disabled', async () => {
@@ -501,7 +505,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
@@ -531,7 +535,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
@@ -565,7 +569,7 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
-		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('mint-progress-bar')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});

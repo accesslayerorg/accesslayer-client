@@ -142,6 +142,9 @@ describe('rebalance hooks (#1568)', () => {
 			mocks.submitContractCall.mockResolvedValue({
 				success: true,
 				txHash: '0xtxhash',
+				hash: '0xtxhash',
+				explorerUrl:
+					'https://stellar.expert/explorer/testnet/tx/0xtxhash',
 			});
 
 			const { result, queryClient } = renderHookWithProviders(() =>
@@ -164,6 +167,9 @@ describe('rebalance hooks (#1568)', () => {
 			);
 			expect(receipt).toMatchObject({
 				txHash: '0xtxhash',
+				hash: '0xtxhash',
+				explorerUrl:
+					'https://stellar.expert/explorer/testnet/tx/0xtxhash',
 				allocations: ALLOCATIONS,
 				swaps: PREVIEW.swaps,
 			});
@@ -201,7 +207,12 @@ describe('rebalance hooks (#1568)', () => {
 		});
 
 		it('skips cache invalidation without a wallet and blocks duplicate pending submissions', async () => {
-			const deferred = createDeferred<{ success: true; txHash: string }>();
+			const deferred = createDeferred<{
+				success: true;
+				txHash: string;
+				hash: string;
+				explorerUrl: string;
+			}>();
 			mocks.submitContractCall.mockReturnValue(deferred.promise);
 
 			const { result, queryClient } = renderHookWithProviders(() =>
@@ -221,7 +232,13 @@ describe('rebalance hooks (#1568)', () => {
 			expect(mocks.submitContractCall).toHaveBeenCalledTimes(1);
 
 			await act(async () => {
-				deferred.resolve({ success: true, txHash: '0xtxhash' });
+				deferred.resolve({
+					success: true,
+					txHash: '0xtxhash',
+					hash: '0xtxhash',
+					explorerUrl:
+						'https://stellar.expert/explorer/testnet/tx/0xtxhash',
+				});
 				await deferred.promise;
 			});
 			await waitFor(() => expect(result.current.isSuccess).toBe(true));

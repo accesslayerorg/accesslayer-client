@@ -84,7 +84,7 @@ export class KeySubscriptionContractService {
 
 	async createSubscription(input: CreateSubscriptionInput): Promise<{
 		subscription: KeySubscription | null;
-		hash?: string;
+		hash: string | undefined;
 	}> {
 		const client = this.getClient();
 		if (typeof client.create_subscription !== 'function') {
@@ -112,7 +112,7 @@ export class KeySubscriptionContractService {
 
 	async cancelSubscription(input: CancelSubscriptionInput): Promise<{
 		success: boolean;
-		hash?: string;
+		hash: string | undefined;
 	}> {
 		const client = this.getClient();
 		if (typeof client.cancel_subscription !== 'function') {

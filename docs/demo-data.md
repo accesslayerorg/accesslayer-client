@@ -45,3 +45,16 @@ When a feature is wired to its real API or contract, delete its entry from `DEMO
 ## Not listed
 
 Services that only fall back to sample data when an API request fails (for example wallet activity and analytics) are not in the registry, because their data is real when the backend answers. Labelling those needs a per-response flag and is left as follow-up work.
+
+## No mock records in production code (#1527)
+
+Fixtures live in test folders (`src/test/fixtures`, `__tests__`, `e2e/fixtures`).
+Production services call their API or contract and, when no backend exists,
+show an empty or error state instead of invented records.
+
+`pnpm check:mock-data` (`scripts/check-no-mock-data.mjs`) runs in CI and fails
+when a module-level declaration in production code is named like mock data
+(`MOCK_*`, `SAMPLE_*`, `FAKE_*`, `mockFoo`, `sampleFoo`, …).
+
+Sample DCA plans seeded into storage by earlier builds are removed the next
+time plans load.

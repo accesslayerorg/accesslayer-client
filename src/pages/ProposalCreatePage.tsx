@@ -4,7 +4,13 @@ import { ArrowLeft, Send, AlertCircle, CheckCircle, Loader2 } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
 import { useProfileStore } from '@/hooks/useProfileStore';
+import { useCreateProposalMutation } from '@/hooks/useGovernanceProposals';
+import { governanceContractService } from '@/services/governanceContract.service';
 import showToast from '@/utils/toast.util';
+
+const TITLE_MAX_LENGTH = 120;
+const DESCRIPTION_MAX_LENGTH = 2000;
+const DEFAULT_VOTING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const PARAMETER_OPTIONS = [
   { value: 'quorum_threshold', label: 'Quorum Threshold', description: 'Minimum votes needed to pass' },
@@ -15,8 +21,9 @@ const PARAMETER_OPTIONS = [
 
 export default function ProposalCreatePage() {
   const navigate = useNavigate();
-  const { isConnected } = useStellarWallet();
+  const { address, isConnected, activeSigner } = useStellarWallet();
   const profile = useProfileStore(state => state.profile);
+  const createProposalMutation = useCreateProposalMutation(address);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -26,6 +33,8 @@ export default function ProposalCreatePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [proposalId, setProposalId] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Eligibility check - simplified for now (profile exists and is verified)
   const isEligible = profile && profile.emailVerified;
@@ -92,22 +101,74 @@ export default function ProposalCreatePage() {
     );
   }
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const validateFields = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const trimmedTitle = title.trim();
+    const trimmedDesc = description.trim();
+    const trimmedValue = proposedValue.trim();
+    const trimmedLink = discussionLink.trim();
 
+    if (!trimmedTitle) errors.title = 'Title is required.';
+    else if (trimmedTitle.length > TITLE_MAX_LENGTH)
+      errors.title = `Title must be ${TITLE_MAX_LENGTH} characters or fewer.`;
+    if (!trimmedDesc) errors.description = 'Description is required.';
+    else if (trimmedDesc.length > DESCRIPTION_MAX_LENGTH)
+      errors.description = `Description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer.`;
+    if (!parameterTarget) errors.parameterTarget = 'Parameter target is required.';
+    const parsedValue = Number(trimmedValue);
+    if (!trimmedValue) errors.proposedValue = 'Proposed value is required.';
+    else if (!Number.isFinite(parsedValue) || parsedValue < 0)
+      errors.proposedValue = 'Proposed value must be a non-negative number.';
+    if (trimmedLink && !/^https?:\/\/\S+$/i.test(trimmedLink))
+      errors.discussionLink = 'Discussion link must be a valid HTTP(S) URL.';
+    return errors;
+  };
+
+  const submitProposal = async () => {
+    const errors = validateFields();
+    setFieldErrors(errors);
+    setSubmitError(null);
+    if (Object.keys(errors).length > 0) return;
+    if (!address || !activeSigner) {
+      const msg = 'Connect an active Stellar signer to submit a proposal.';
+      setSubmitError(msg);
+      showToast.error(msg);
+      return;
+    }
+    setIsSubmitting(true);
     try {
-      // Simulate proposal submission
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const mockProposalId = `prop_${Date.now()}`;
-      setProposalId(mockProposalId);
+      const contractResult = await governanceContractService.createProposal({
+        creator: address,
+        title: title.trim(),
+        description: description.trim(),
+        parameterTarget,
+        proposedValue: proposedValue.trim(),
+        discussionLink: discussionLink.trim() || undefined,
+        signer: activeSigner,
+      });
+      const created = await createProposalMutation.mutateAsync({
+        creatorId: address,
+        title: title.trim(),
+        description: description.trim(),
+        endDate: new Date(Date.now() + DEFAULT_VOTING_WINDOW_MS).toISOString(),
+      });
+      const resolvedId = created.id || contractResult.proposalId;
+      if (!resolvedId) throw new Error('Proposal was submitted but no proposal ID was returned.');
+      setProposalId(resolvedId);
       setIsSubmitted(true);
       showToast.success('Proposal submitted successfully');
-    } catch {
-      showToast.error('Failed to submit proposal');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to submit proposal';
+      setSubmitError(message);
+      showToast.error(message);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await submitProposal();
   };
 
   const isFormValid = title.trim() && description.trim() && parameterTarget && proposedValue.trim();
@@ -159,6 +220,7 @@ export default function ProposalCreatePage() {
                 className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                 required
               />
+              {fieldErrors.title && <p role="alert" className="text-xs text-red-400">{fieldErrors.title}</p>}
             </div>
 
             {/* Description */}
@@ -175,6 +237,7 @@ export default function ProposalCreatePage() {
                 className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                 required
               />
+              {fieldErrors.description && <p role="alert" className="text-xs text-red-400">{fieldErrors.description}</p>}
             </div>
 
             {/* Parameter Target */}
@@ -196,6 +259,7 @@ export default function ProposalCreatePage() {
                   </option>
                 ))}
               </select>
+              {fieldErrors.parameterTarget && <p role="alert" className="text-xs text-red-400">{fieldErrors.parameterTarget}</p>}
             </div>
 
             {/* Proposed Value */}
@@ -212,6 +276,7 @@ export default function ProposalCreatePage() {
                 className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                 required
               />
+              {fieldErrors.proposedValue && <p role="alert" className="text-xs text-red-400">{fieldErrors.proposedValue}</p>}
             </div>
 
             {/* Discussion Link */}
@@ -227,8 +292,15 @@ export default function ProposalCreatePage() {
                 placeholder="https://forum.example.com/proposal-123"
                 className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
               />
+              {fieldErrors.discussionLink && <p role="alert" className="text-xs text-red-400">{fieldErrors.discussionLink}</p>}
             </div>
           </div>
+          {submitError && (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              <span>{submitError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void submitProposal()} disabled={isSubmitting}>Retry</Button>
+            </div>
+          )}
 
           {/* Submit */}
           <Button

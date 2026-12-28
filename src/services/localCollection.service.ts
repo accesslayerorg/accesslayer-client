@@ -1,8 +1,9 @@
+import { safeLocalStorage } from '@/lib/storage';
 const PREFIX = 'accesslayer:';
 
 function storage(): Storage | undefined {
 	try {
-		return globalThis.localStorage;
+		return safeLocalStorage;
 	} catch {
 		return undefined;
 	}

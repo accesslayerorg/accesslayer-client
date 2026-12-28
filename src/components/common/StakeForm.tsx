@@ -94,8 +94,6 @@ export default function StakeForm({
 	const selectedOption = LOCK_OPTIONS.find(o => o.days === selectedPeriod)!;
 	const illustrativeApy = 0.12 * selectedOption.apyMultiplier * 100; // as %
 
-	const canSubmit = isAmountValid && isConnected && !isSubmitting;
-
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		setTouched(true);
@@ -245,7 +243,7 @@ export default function StakeForm({
 			<Button
 				type="submit"
 				data-testid="stake-submit-button"
-				disabled={!canSubmit}
+				disabled={!isConnected || isSubmitting}
 				className="w-full rounded-xl font-bold"
 			>
 				{isSubmitting ? (

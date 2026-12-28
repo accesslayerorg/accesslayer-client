@@ -6,6 +6,8 @@ export interface PriceAlert {
   creatorTitle: string;
   thresholdStroops: number;
   direction: AlertDirection;
+  /** Paused alerts stay configured but are not monitored. */
+  active: boolean;
   createdAt: string;
   /** ISO timestamp when this alert last fired; null if never triggered. */
   lastTriggeredAt: string | null;

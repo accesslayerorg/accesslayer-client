@@ -274,7 +274,9 @@ describe('atomic swap hooks (#1568)', () => {
 			});
 			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
 				'SwapExecuted',
-				'Atomic swap executed successfully'
+				'Atomic swap executed successfully',
+				'0xhash',
+				expect.stringContaining('/tx/0xhash')
 			);
 		});
 
@@ -337,6 +339,7 @@ describe('atomic swap hooks (#1568)', () => {
 		it('cancels the proposal, updates the cache and shows a toast', async () => {
 			const cancelled = makeProposal({ status: 'cancelled' });
 			mocks.cancelAtomicSwapProposal.mockResolvedValue({
+				transactionHash: '0xcancel',
 				proposal: cancelled,
 			});
 
@@ -362,7 +365,9 @@ describe('atomic swap hooks (#1568)', () => {
 			});
 			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
 				'SwapCancelled',
-				'Atomic swap proposal cancelled'
+				'Atomic swap proposal cancelled',
+				'0xcancel',
+				expect.stringContaining('/tx/0xcancel')
 			);
 		});
 

@@ -1,7 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, Check, Copy, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { recordRecentError } from '@/utils/recentErrors.utils';
+import { buildInfo } from '@/utils/buildInfo.utils';
+import { copyTextToClipboard } from '@/utils/clipboard.utils';
 
 interface Props {
 	children: ReactNode;
@@ -10,6 +12,7 @@ interface Props {
 interface State {
 	hasError: boolean;
 	resetKey: number;
+	copiedBuild: boolean;
 }
 
 /**
@@ -25,6 +28,7 @@ class AppErrorBoundary extends Component<Props, State> {
 	public state: State = {
 		hasError: false,
 		resetKey: 0,
+		copiedBuild: false,
 	};
 
 	public static getDerivedStateFromError(): Partial<State> {
@@ -32,9 +36,16 @@ class AppErrorBoundary extends Component<Props, State> {
 	}
 
 	public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-		recordRecentError(error.message, 'boundary');
+		recordRecentError(
+			`${error.message} [build ${buildInfo.version} (${buildInfo.commit})]`,
+			'boundary'
+		);
 		if (import.meta.env.DEV) {
-			console.error('Uncaught error at app root:', error, errorInfo);
+			console.error(
+				`Uncaught error at app root [build ${buildInfo.version} (${buildInfo.commit})]:`,
+				error,
+				errorInfo
+			);
 		}
 	}
 
@@ -42,7 +53,14 @@ class AppErrorBoundary extends Component<Props, State> {
 		this.setState(state => ({
 			hasError: false,
 			resetKey: state.resetKey + 1,
+			copiedBuild: false,
 		}));
+	};
+
+	private handleCopyBuild = () => {
+		void copyTextToClipboard(`${buildInfo.version} (${buildInfo.commit})`)
+			.then(() => this.setState({ copiedBuild: true }))
+			.catch(() => this.setState({ copiedBuild: false }));
 	};
 
 	public render() {
@@ -74,6 +92,27 @@ class AppErrorBoundary extends Component<Props, State> {
 						<RefreshCw className="size-4" aria-hidden="true" />
 						Retry
 					</Button>
+					<span className="flex items-center gap-2">
+						<span
+							data-testid="error-build-version"
+							className="font-mono text-xs text-white/50"
+						>
+							Build {buildInfo.label}
+						</span>
+						<button
+							type="button"
+							data-testid="copy-error-build-version"
+							aria-label="Copy build version and commit"
+							onClick={this.handleCopyBuild}
+							className="text-white/50 transition-colors hover:text-white"
+						>
+							{this.state.copiedBuild ? (
+								<Check className="size-3.5" aria-hidden="true" />
+							) : (
+								<Copy className="size-3.5" aria-hidden="true" />
+							)}
+						</button>
+					</span>
 					<a
 						href="https://github.com/accesslayerorg/accesslayer-client/issues"
 						target="_blank"

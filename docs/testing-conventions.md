@@ -152,9 +152,9 @@ vi.mock('@/hooks/useWallet', () => ({
 For full-flow tests, prefer **not** mocking `useWallet` at all: the demo
 wallet seeds the featured creator with 3 held keys, and the real
 `useTradeMutation` exercises the optimistic-update and invalidation paths
-(see `LandingPage.sellFlow.integration.test.tsx`). Trade submissions resolve
-on real timers (~1.2s), so assert with
-`waitFor(…, { timeout: 5000 })` rather than fake timers.
+(see `LandingPage.sellFlow.integration.test.tsx`). Demo trade submissions
+resolve immediately with a transaction hash; do not rely on timers to simulate
+a successful on-chain mutation.
 
 ## Integration test setup
 
@@ -244,3 +244,8 @@ Current marketplace action ids:
 - Error paths deserve their own tests — see
   [Error Handling in Hooks](./error-handling-in-hooks.md) for the expected
   failure behaviour to pin down.
+- On-chain mutations must pass results through `requireTransactionHash`.
+  Results without a non-empty transaction hash reject rather than report
+  success; assert both the returned hash and its explorer URL in mutation
+  tests. Do not use `setTimeout` in a mutation function to simulate a
+  successful submission.

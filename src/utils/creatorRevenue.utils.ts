@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import type {
 	CreatorRevenueSummary,
 	CreatorWithdrawalRecord,
@@ -183,14 +184,22 @@ function resolveStorage(
 	storage?: MinimalStorage | null
 ): MinimalStorage | null {
 	if (storage) return storage;
-	if (typeof window !== 'undefined' && window.localStorage) {
-		return window.localStorage;
+	if (typeof window !== 'undefined' && safeLocalStorage) {
+		return safeLocalStorage;
 	}
 	return null;
 }
 
 export function getCreatorWithdrawalStorageKey(creatorId: string): string {
-	return `accesslayer:creator_withdrawals:${creatorId}`;
+	return `accesslayer:creator_withdrawals:v2:${creatorId}`;
+}
+
+/**
+ * Deletes history saved under the old key. Those entries were recorded as
+ * confirmed with made-up transaction hashes, even when the request failed.
+ */
+export function discardLegacyWithdrawalHistory(creatorId: string): void {
+	safeLocalStorage.removeItem(`accesslayer:creator_withdrawals:${creatorId}`);
 }
 
 function isValidWithdrawalRecord(
@@ -250,15 +259,6 @@ export function saveCreatorWithdrawalHistory(
 	} catch {
 		// ignore persistence failure
 	}
-}
-
-/**
- * Builds a simulated 64-char hex transaction hash for claim transactions.
- */
-export function buildMockWithdrawalTxHash(): string {
-	return Array.from({ length: 64 }, () =>
-		Math.floor(Math.random() * 16).toString(16)
-	).join('');
 }
 
 /** Minimum XLM amount a creator can distribute to key holders. */

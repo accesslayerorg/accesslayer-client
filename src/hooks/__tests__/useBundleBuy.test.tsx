@@ -15,6 +15,7 @@ vi.mock('@/utils/toast.util', () => ({
 		error: vi.fn(),
 		loading: vi.fn(),
 		message: vi.fn(),
+		transactionSuccess: vi.fn(),
 	},
 }));
 

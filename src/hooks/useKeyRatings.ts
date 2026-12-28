@@ -8,7 +8,6 @@ import { useMemo } from 'react';
 import { queryKeys } from '@/lib/queryKeys';
 import { keyRatingService } from '@/services/keyRating.service';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
-import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
 import type {
 	KeyRating,
 	KeyRatingSummary,
@@ -16,6 +15,7 @@ import type {
 } from '@/types/keyRating';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 const MAX_REVIEW_LENGTH = 280;
 
@@ -123,33 +123,30 @@ export function useSubmitKeyRatingMutation(
 			const normalizedRating = clampRating(rating);
 
 			// Contract call first so optimistic UI is rolled back on failure.
-			if (typeof creatorKeysContractService.submit_rating === 'function') {
-				await creatorKeysContractService.submit_rating({
-					keyId,
-					rating: normalizedRating,
-					review: trimmedReview,
-				});
-			} else if (typeof creatorKeysContractService.submitRating === 'function') {
-				await creatorKeysContractService.submitRating({
-					keyId,
-					rating: normalizedRating,
-					review: trimmedReview,
-				});
-			}
-
-			await submitCreatorContractCall('submit_rating', {
-				keyId,
-				rating: normalizedRating,
-				review: trimmedReview,
-				walletAddress,
-			});
-
-			return keyRatingService.submitRating({
+			const contractResult =
+				typeof creatorKeysContractService.submit_rating === 'function'
+					? await creatorKeysContractService.submit_rating({
+							keyId,
+							rating: normalizedRating,
+							review: trimmedReview,
+						})
+					: await creatorKeysContractService.submitRating({
+							keyId,
+							rating: normalizedRating,
+							review: trimmedReview,
+						});
+			const transaction = requireTransactionHash(contractResult);
+			const ratingResult = await keyRatingService.submitRating({
 				keyId,
 				walletAddress,
 				rating: normalizedRating,
 				review: trimmedReview,
 			});
+			return {
+				...ratingResult,
+				hash: transaction.hash,
+				explorerUrl: transaction.explorerUrl,
+			};
 		},
 		onMutate: async ({ rating, review }) => {
 			if (!walletAddress) return { previous: undefined as InfiniteData<KeyRatingsPage> | undefined };
@@ -215,8 +212,13 @@ export function useSubmitKeyRatingMutation(
 			}
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
-			showToast.success('Rating submitted');
+		onSuccess: result => {
+			showToast.transactionSuccess(
+				'Rating submitted',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onSettled: () => {
 			void queryClient.invalidateQueries({ queryKey });

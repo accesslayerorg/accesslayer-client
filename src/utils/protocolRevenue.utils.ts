@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 /**
  * Protocol-revenue math for stakers (#920).
  *
@@ -76,8 +77,8 @@ function resolveStorage(
 	storage?: MinimalStorage | null
 ): MinimalStorage | null {
 	if (storage) return storage;
-	if (typeof window !== 'undefined' && window.localStorage) {
-		return window.localStorage;
+	if (typeof window !== 'undefined' && safeLocalStorage) {
+		return safeLocalStorage;
 	}
 	return null;
 }

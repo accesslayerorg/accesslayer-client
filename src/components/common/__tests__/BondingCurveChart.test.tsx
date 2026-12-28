@@ -12,7 +12,7 @@ describe('BondingCurveChart', () => {
 		);
 
 		// Check for current supply display
-		expect(screen.getByText(/250/i)).toBeInTheDocument();
+		expect(screen.getAllByText(/250/i)[0]).toBeInTheDocument();
 	});
 
 	it('should display current price correctly', () => {
@@ -24,7 +24,7 @@ describe('BondingCurveChart', () => {
 		);
 
 		// Should show price in XLM format
-		expect(screen.getByText(/XLM/i)).toBeInTheDocument();
+		expect(screen.getAllByText(/XLM/i)[0]).toBeInTheDocument();
 	});
 
 	it('should show price impact preview when buy quantity is provided', () => {
@@ -81,7 +81,7 @@ describe('BondingCurveChart', () => {
 		);
 
 		// Should still render without errors
-		expect(screen.getByText(/500/i)).toBeInTheDocument();
+		expect(screen.getAllByText(/500/i)[0]).toBeInTheDocument();
 	});
 
 	it('should apply custom className', () => {

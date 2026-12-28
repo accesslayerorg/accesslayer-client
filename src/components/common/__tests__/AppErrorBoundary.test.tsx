@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AppErrorBoundary from '@/components/common/AppErrorBoundary';
+import { buildInfo } from '@/utils/buildInfo.utils';
 
 describe('AppErrorBoundary', () => {
 	afterEach(() => {
@@ -29,6 +30,14 @@ describe('AppErrorBoundary', () => {
 
 		expect(screen.getByRole('alert')).toBeInTheDocument();
 		expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+		expect(screen.getByTestId('error-build-version')).toHaveTextContent(
+			`Build ${buildInfo.label}`
+		);
+		expect(
+			screen.getByRole('button', {
+				name: 'Copy build version and commit',
+			})
+		).toBeInTheDocument();
 
 		shouldThrow = false;
 		await user.click(screen.getByRole('button', { name: /retry/i }));

@@ -6,6 +6,7 @@ import {
 } from '@/services/stakingPool.service';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Staking reward pool state for one creator key (#1023).
@@ -33,16 +34,23 @@ export function useFundRewardPoolMutation(keyId: string, wallet: string) {
 
   return useMutation({
     mutationKey: ['contract', 'fund_reward_pool', keyId, wallet],
-    mutationFn: (input: FundRewardPoolInput) =>
-      stakingPoolService.fundRewardPool(keyId, wallet, input),
+    mutationFn: async (input: FundRewardPoolInput) =>
+      requireTransactionHash(
+        await stakingPoolService.fundRewardPool(keyId, wallet, input)
+      ),
     onError: error => {
       showToast.error(getSignatureErrorMessage(error));
     },
-    onSuccess: () => {
+    onSuccess: result => {
       void queryClient.invalidateQueries({
         queryKey: ['creators', keyId, 'staking-pool'],
       });
-      showToast.success('Reward pool funded');
+      showToast.transactionSuccess(
+        'Reward pool funded',
+        undefined,
+        result.hash,
+        result.explorerUrl
+      );
     },
   });
 }

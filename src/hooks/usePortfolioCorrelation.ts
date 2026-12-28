@@ -113,6 +113,6 @@ export function usePortfolioCorrelation(
 			diversification: diversificationScore(weights, matrix),
 		};
 		// `queries` is a new array every render; dataKey tracks its contents.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- dataKey tracks query contents instead of the unstable array identity.
 	}, [held, dataKey, isLoading, isError]);
 }

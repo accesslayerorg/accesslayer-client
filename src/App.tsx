@@ -28,7 +28,7 @@ import {
 const router = createBrowserRouter(routes);
 
 function App() {
-	useRouteChangeLogging();
+	useRouteChangeLogging(router);
 	usePriceAlertMonitor();
 	const reducedMotion = useReducedMotion();
 	const motionOverride = useMotionOverrideStore(state => state.override);

@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, BellOff, CheckCircle2, Clock3, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ export default function ProposalExecutionCountdown({
 	const notifyKey = `${NOTIFY_KEY_PREFIX}${proposalId}`;
 	const [notifyEnabled, setNotifyEnabled] = useState<boolean>(() => {
 		try {
-			return localStorage.getItem(notifyKey) === 'true';
+			return safeLocalStorage.getItem(notifyKey) === 'true';
 		} catch {
 			return false;
 		}
@@ -81,9 +82,9 @@ export default function ProposalExecutionCountdown({
 		setNotifyEnabled(next);
 		try {
 			if (next) {
-				localStorage.setItem(notifyKey, 'true');
+				safeLocalStorage.setItem(notifyKey, 'true');
 			} else {
-				localStorage.removeItem(notifyKey);
+				safeLocalStorage.removeItem(notifyKey);
 			}
 		} catch {
 			// localStorage may be blocked in private browsing

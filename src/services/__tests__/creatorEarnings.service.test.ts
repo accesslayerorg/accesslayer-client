@@ -113,7 +113,10 @@ describe('creatorEarningsService', () => {
 			minIncrement: 1,
 			endsAt: '2026-11-24T00:00:00.000Z',
 		});
-		mocks.submitCreatorContractCall.mockResolvedValue({ success: true });
+		mocks.submitCreatorContractCall.mockResolvedValue({
+			success: true,
+			hash: 'a'.repeat(64),
+		});
 	});
 
 	it('builds balances from the real royalty, tip, subscription, and spotlight sources', async () => {

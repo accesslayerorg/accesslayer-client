@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { tipService } from '@/services/tip.service';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
-import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
 import { showTipSentToast } from '@/utils/tipToast';
 import { calculateTipBreakdown } from '@/utils/tip.utils';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import showToast from '@/utils/toast.util';
 import type { Tip } from '@/types/tip.types';
 import { useGuardedMutation } from '@/hooks/useGuardedMutation';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export interface SendTipArgs {
 	amount: number;
@@ -56,17 +56,13 @@ export function useSendTipMutation(
 					: '';
 
 				// 2. Submit contract call
-				const contractRes = await creatorKeysContractService.send_tip({
-					creatorId,
-					amount,
-					messageHash: messageHash || undefined,
-				});
-
-				await submitCreatorContractCall('send_tip', {
-					creatorId,
-					amount,
-					messageHash: messageHash || undefined,
-				});
+				const contractRes = requireTransactionHash(
+					await creatorKeysContractService.send_tip({
+						creatorId,
+						amount,
+						messageHash: messageHash || undefined,
+					})
+				);
 
 				// 3. Compute breakdown
 				const { fee, netAmount } = calculateTipBreakdown(amount);
@@ -81,18 +77,22 @@ export function useSendTipMutation(
 					message: trimmedMessage || undefined,
 					messageHash: messageHash || undefined,
 					timestamp: Date.now(),
-					txHash: contractRes?.hash || `tx_${Date.now()}`,
+					txHash: contractRes.hash,
 				};
 
 				// 4. Record into in-memory store
 				tipService.recordTip(newTip);
 
-				return newTip;
+				return {
+					...newTip,
+					hash: contractRes.hash,
+					explorerUrl: contractRes.explorerUrl,
+				};
 			},
 			onError: error => {
 				showToast.error(getSignatureErrorMessage(error));
 			},
-			onSuccess: (newTip: Tip) => {
+			onSuccess: newTip => {
 				// Invalidate tips query so the feed reflects the new tip immediately
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.creators.tips(creatorId),

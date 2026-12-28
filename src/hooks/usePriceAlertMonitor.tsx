@@ -52,7 +52,7 @@ export function usePriceAlertMonitor(): UsePriceAlertMonitorResult {
 
 			const { creatorId, priceStroops } = data;
 			const relevantAlerts = alertsRef.current.filter(
-				a => a.creatorId === creatorId
+				a => a.creatorId === creatorId && a.active !== false
 			);
 
 			for (const alert of relevantAlerts) {

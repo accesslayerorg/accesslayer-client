@@ -23,7 +23,9 @@ import {
 	getSignatureErrorMessage,
 	isUserRejection,
 } from '@/utils/errorHandling.utils';
+import type { OnChainMutationResult } from '@/utils/onChainMutation.utils';
 import showToast from '@/utils/toast.util';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Fetches governance proposals, optionally filtered by creator.
@@ -98,15 +100,21 @@ export function useCastProposalVote({
 }) {
 	const queryClient = useQueryClient();
 
-	return useMutation<VoteTransactionResult, Error, CastProposalVoteInput>({
+	return useMutation<
+		VoteTransactionResult & OnChainMutationResult,
+		Error,
+		CastProposalVoteInput
+	>({
 		mutationKey: queryKeys.governance.vote(proposal.id),
-		mutationFn: ({ optionIndex }) =>
-			governanceContractService.castVote({
-				proposal,
-				voter: voter!,
-				optionIndex,
-				signer: signer!,
-			}),
+		mutationFn: async ({ optionIndex }) =>
+			requireTransactionHash(
+				await governanceContractService.castVote({
+					proposal,
+					voter: voter!,
+					optionIndex,
+					signer: signer!,
+				})
+			),
 		onSuccess: async result => {
 			governanceService.clearCache();
 			await queryClient.invalidateQueries({
@@ -115,10 +123,8 @@ export function useCastProposalVote({
 			showToast.transactionSuccess(
 				'Vote submitted',
 				'Your vote was recorded on-chain.',
-				result.hash ?? undefined,
-				result.hash
-					? buildStellarExpertTxUrl(result.hash, env.VITE_STELLAR_NETWORK)
-					: undefined
+				result.hash,
+				buildStellarExpertTxUrl(result.hash, env.VITE_STELLAR_NETWORK)
 			);
 		},
 		onError: error => {

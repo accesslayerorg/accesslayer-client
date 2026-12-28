@@ -14,7 +14,7 @@ const FULL_DEPRECATION = {
 };
 
 function renderBanner(overrides: Partial<typeof FULL_DEPRECATION> = {}) {
-	const onDismiss = jest.fn();
+	const onDismiss = vi.fn();
 	render(
 		<MemoryRouter>
 			<DeprecationBanner

@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -276,7 +277,7 @@ export const useKeyCostBasis = create<KeyCostBasisState>()(
 		}),
 		{
 			name: KEY_COST_BASIS_STORAGE_KEY,
-			storage: createJSONStorage(() => localStorage),
+			storage: createJSONStorage(() => safeLocalStorage),
 			partialize: state => ({ entriesByWallet: state.entriesByWallet }),
 		}
 	)

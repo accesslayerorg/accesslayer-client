@@ -5,6 +5,7 @@ import { airdropContractService } from '@/services/airdropContract.service';
 import type { Signer } from '@/lib/signing/types';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /**
  * Airdrop allocations and claim history for a wallet.
@@ -38,17 +39,24 @@ export function useClaimAirdropMutation(wallet: string, signer: Signer | null) {
 
 	return useMutation({
 		mutationKey: ['contract', 'claim_airdrop', wallet],
-		mutationFn: (variables: ClaimAirdropVariables) =>
-			airdropContractService.claimAirdrop({
-				airdropId: variables.airdropId,
-				wallet,
-				signer,
-			}),
+		mutationFn: async (variables: ClaimAirdropVariables) =>
+			requireTransactionHash(
+				await airdropContractService.claimAirdrop({
+					airdropId: variables.airdropId,
+					wallet,
+					signer,
+				})
+			),
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
-			showToast.success('Airdrop claimed');
+		onSuccess: result => {
+			showToast.transactionSuccess(
+				'Airdrop claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onSettled: () => {
 			void queryClient.invalidateQueries({
@@ -62,7 +70,9 @@ export interface ClaimAllAirdropsResult {
 	/** Number of airdrops successfully claimed. */
 	claimed: number;
 	/** Transaction hash per claimed airdrop, in submission order. */
-	hashes: Array<string | null>;
+	hashes: string[];
+	hash: string;
+	explorerUrl: string;
 }
 
 /**
@@ -82,27 +92,37 @@ export function useClaimAllAirdropsMutation(
 		mutationFn: async (
 			variables: ClaimAirdropVariables[]
 		): Promise<ClaimAllAirdropsResult> => {
-			const hashes: Array<string | null> = [];
+			if (variables.length === 0) {
+				throw new Error('At least one airdrop is required to claim.');
+			}
+			const hashes: string[] = [];
 
 			for (const { airdropId } of variables) {
-				const result = await airdropContractService.claimAirdrop({
-					airdropId,
-					wallet,
-					signer,
-				});
+				const result = requireTransactionHash(
+					await airdropContractService.claimAirdrop({
+						airdropId,
+						wallet,
+						signer,
+					})
+				);
 				hashes.push(result.hash);
 			}
 
-			return { claimed: hashes.length, hashes };
+			return requireTransactionHash({
+				claimed: hashes.length,
+				hashes,
+				hash: hashes[hashes.length - 1],
+			});
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
 		onSuccess: result => {
-			showToast.success(
-				result.claimed === 1
-					? 'Airdrop claimed'
-					: `${result.claimed} airdrops claimed`
+			showToast.transactionSuccess(
+				result.claimed === 1 ? 'Airdrop claimed' : 'Airdrops claimed',
+				`${result.claimed} transaction${result.claimed === 1 ? '' : 's'} submitted`,
+				result.hash,
+				result.explorerUrl
 			);
 		},
 		onSettled: () => {

@@ -8,7 +8,7 @@ import PriceChart from '@/components/charts/PriceChart';
 
 export default function PriceAlertsSettingsPage() {
 	const navigate = useNavigate();
-	const { alerts, removeAlert } = usePriceAlerts();
+	const { alerts, removeAlert, toggleAlert, updateAlert } = usePriceAlerts();
 	const { isConnected } = usePriceAlertMonitor();
 
 	// The chart tools operate on a single key; use the most recently configured
@@ -87,6 +87,10 @@ export default function PriceAlertsSettingsPage() {
 							key={alert.id}
 							alert={alert}
 							onDelete={removeAlert}
+							onToggle={toggleAlert}
+							onSaveThreshold={(id, thresholdStroops) =>
+								updateAlert(id, { thresholdStroops })
+							}
 						/>
 					))}
 				</ul>

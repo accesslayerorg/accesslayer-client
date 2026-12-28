@@ -1,6 +1,7 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
 import type { RevenueShareDistribution } from '@/types/revenueShare';
+import type { OnChainMutationResult } from '@/utils/onChainMutation.utils';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -163,7 +164,7 @@ export async function claimRevenueShare(
 	keyId: string,
 	distributionId: string,
 	wallet?: string
-): Promise<{ success: true }> {
+): Promise<{ success: true } & OnChainMutationResult> {
 	return submitCreatorContractCall('claim_revenue_share', {
 		creatorId: keyId,
 		distributionId,

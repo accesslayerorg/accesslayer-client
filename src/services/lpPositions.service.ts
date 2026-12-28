@@ -145,6 +145,7 @@ export interface KeyLpClaimResult {
 	success: boolean;
 	claimedStroops: bigint | null;
 	message: string | null;
+	hash: string | null;
 }
 
 type KeyPositionsPayload =
@@ -312,13 +313,18 @@ export function normalizeKeyLpClaim(value: unknown): KeyLpClaimResult {
 		}
 	}
 	if (typeof payload === 'boolean') {
-		return { success: payload, claimedStroops: null, message: null };
+		return { success: payload, claimedStroops: null, message: null, hash: null };
 	}
 	if (payload == null) {
-		return { success: true, claimedStroops: null, message: null };
+		return { success: true, claimedStroops: null, message: null, hash: null };
 	}
 	if (typeof payload !== 'object') {
-		return { success: true, claimedStroops: null, message: String(payload) };
+		return {
+			success: true,
+			claimedStroops: null,
+			message: String(payload),
+			hash: null,
+		};
 	}
 
 	const record = payload as Record<string, unknown>;
@@ -336,7 +342,12 @@ export function normalizeKeyLpClaim(value: unknown): KeyLpClaimResult {
 			? record.success
 			: message?.toLowerCase().includes('fail') !== true;
 
-	return { success, claimedStroops, message };
+	return {
+		success,
+		claimedStroops,
+		message,
+		hash: firstString(record.hash, record.txHash, record.transactionHash),
+	};
 }
 
 export const normalizeKeyLpClaimResult = normalizeKeyLpClaim;

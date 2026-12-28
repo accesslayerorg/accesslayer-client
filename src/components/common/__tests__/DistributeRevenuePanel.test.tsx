@@ -219,7 +219,12 @@ describe('DistributeRevenuePanel', () => {
 
 		await waitFor(
 			() =>
-				expect(showToast.success).toHaveBeenCalledWith('Revenue distributed'),
+				expect(showToast.transactionSuccess).toHaveBeenCalledWith(
+					'Revenue distributed',
+					undefined,
+					expect.any(String),
+					expect.any(String)
+				),
 			{ timeout: 3_000 }
 		);
 	});

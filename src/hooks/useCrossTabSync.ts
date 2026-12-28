@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -55,7 +56,7 @@ export function useCrossTabSync(options?: UseCrossTabSyncOptions) {
 	const publish = useCallback((message: CrossTabMessage) => {
 		channelRef.current?.postMessage(message);
 		try {
-			window.localStorage.setItem(
+			safeLocalStorage.setItem(
 				CROSS_TAB_STORAGE_KEY,
 				JSON.stringify(message)
 			);

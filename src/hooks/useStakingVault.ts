@@ -10,6 +10,7 @@ import {
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 import { useGuardedMutation } from '@/hooks/useGuardedMutation';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -42,9 +43,9 @@ export function useStakeVaultMutation(wallet: string) {
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['staking-vault', 'stake', wallet],
-			mutationFn: (variables: StakeVaultVariables) =>
-				submitStakeKeys(variables),
-			onSuccess: (_data, variables) => {
+			mutationFn: async (variables: StakeVaultVariables) =>
+				requireTransactionHash(await submitStakeKeys(variables)),
+			onSuccess: (result, variables) => {
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
 				});
@@ -54,7 +55,12 @@ export function useStakeVaultMutation(wallet: string) {
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.stakingPositions(wallet),
 				});
-				showToast.success('Keys staked successfully');
+				showToast.transactionSuccess(
+					'Keys staked successfully',
+					undefined,
+					result.hash,
+					result.explorerUrl
+				);
 			},
 			onError: (error: unknown) => {
 				showToast.error(getSignatureErrorMessage(error));
@@ -73,9 +79,9 @@ export function useUnstakeVaultMutation(wallet: string) {
 	return useGuardedMutation(
 		useMutation({
 			mutationKey: ['staking-vault', 'unstake', wallet],
-			mutationFn: (variables: UnstakeVaultVariables) =>
-				submitUnstakeKeys(variables),
-			onSuccess: (_data, variables) => {
+			mutationFn: async (variables: UnstakeVaultVariables) =>
+				requireTransactionHash(await submitUnstakeKeys(variables)),
+			onSuccess: (result, variables) => {
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.stakingVault.stakes(wallet, variables.keyId),
 				});
@@ -85,7 +91,12 @@ export function useUnstakeVaultMutation(wallet: string) {
 				void queryClient.invalidateQueries({
 					queryKey: queryKeys.wallet.stakingPositions(wallet),
 				});
-				showToast.success('Stake withdrawn successfully');
+				showToast.transactionSuccess(
+					'Stake withdrawn successfully',
+					undefined,
+					result.hash,
+					result.explorerUrl
+				);
 			},
 			onError: (error: unknown) => {
 				showToast.error(getSignatureErrorMessage(error));

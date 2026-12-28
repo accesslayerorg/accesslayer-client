@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 	isActiveRenter: vi.fn(),
 	toastSuccess: vi.fn(),
 	toastError: vi.fn(),
+	toastTransactionSuccess: vi.fn(),
 }));
 
 vi.mock('@/services/keyRental.service', () => ({
@@ -55,7 +56,7 @@ vi.mock('@/utils/toast.util', () => ({
 		error: mocks.toastError,
 		message: vi.fn(),
 		loading: vi.fn(),
-		transactionSuccess: vi.fn(),
+		transactionSuccess: mocks.toastTransactionSuccess,
 	},
 }));
 
@@ -98,6 +99,7 @@ describe('key rental hooks (#1568)', () => {
 		mocks.isActiveRenter.mockReset();
 		mocks.toastSuccess.mockReset();
 		mocks.toastError.mockReset();
+		mocks.toastTransactionSuccess.mockReset();
 		mocks.isKeyRentalContractConfigured.mockReturnValue(true);
 	});
 
@@ -231,8 +233,11 @@ describe('key rental hooks (#1568)', () => {
 				queryKey: queryKeys.keyRentals.all(),
 			});
 			expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['wallet'] });
-			expect(mocks.toastSuccess).toHaveBeenCalledWith(
-				'Keys listed for rent'
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Keys listed for rent',
+				undefined,
+				'0xtx',
+				expect.stringContaining('/tx/0xtx')
 			);
 		});
 
@@ -305,7 +310,12 @@ describe('key rental hooks (#1568)', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.keyRentals.all(),
 			});
-			expect(mocks.toastSuccess).toHaveBeenCalledWith('Rental started');
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Rental started',
+				undefined,
+				'0xtx',
+				expect.stringContaining('/tx/0xtx')
+			);
 		});
 
 		it('maps a rejected rental signature to an error toast', async () => {
@@ -348,8 +358,11 @@ describe('key rental hooks (#1568)', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.keyRentals.all(),
 			});
-			expect(mocks.toastSuccess).toHaveBeenCalledWith(
-				'Rental ended: keys and collateral returned'
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Rental ended',
+				'Keys and collateral returned',
+				'0xtx',
+				expect.stringContaining('/tx/0xtx')
 			);
 		});
 
@@ -393,7 +406,12 @@ describe('key rental hooks (#1568)', () => {
 			expect(invalidateSpy).toHaveBeenCalledWith({
 				queryKey: queryKeys.keyRentals.all(),
 			});
-			expect(mocks.toastSuccess).toHaveBeenCalledWith('Collateral claimed');
+			expect(mocks.toastTransactionSuccess).toHaveBeenCalledWith(
+				'Collateral claimed',
+				undefined,
+				'0xtx',
+				expect.stringContaining('/tx/0xtx')
+			);
 		});
 
 		it('shows an error toast when claiming collateral fails', async () => {

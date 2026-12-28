@@ -14,9 +14,12 @@ import { formatNumber } from '@/utils/numberFormat.utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import PriceImpactWarning from '@/components/common/PriceImpactWarning';
 import DynamicFeeBreakdown from '@/components/common/DynamicFeeBreakdown';
+import FeeSplitBreakdown from '@/components/common/FeeSplitBreakdown';
 import SlippageToleranceSelector from '@/components/common/SlippageToleranceSelector';
 import FeeImpactPreview from '@/components/fees/FeeImpactPreview';
 import { usePendingFeeChange } from '@/hooks/useFeeChange';
+import { useKeyFeeSplit } from '@/hooks/useKeyFeeSplit';
+import type { FeeSplitConfig } from '@/utils/feeSplit.utils';
 import {
 	formatPriceImpact,
 	isHighPriceImpact,
@@ -34,6 +37,19 @@ import LargeTradeGuard from '@/components/common/LargeTradeGuard';
 import { evaluateLargeTradeRules } from '@/utils/largeTradeGuard.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+
+export interface TradeConfirmationNonceState {
+	nonce: string | null;
+	formattedCountdown: string;
+	remainingSeconds: number;
+	isLoading: boolean;
+	isRefreshing: boolean;
+	error?: string | null;
+	needsResignPrompt?: boolean;
+	onRetry?: () => void;
+}
 
 export interface TradeConfirmationModalProps {
 	open: boolean;
@@ -61,9 +77,19 @@ export interface TradeConfirmationModalProps {
 	feeError?: string | null;
 	/** Retry callback for the dynamic fee fetch. */
 	onFeeRetry?: () => void;
+	/** Key whose fee split is fetched from `GET /keys/:id/fee-split` on open (#1671). */
+	keyId?: string | null;
+	/** Prefetched fee split config; when provided, the modal skips the request. */
+	feeSplit?: FeeSplitConfig | null;
 	onConfirm: () => Promise<void> | void;
 	onCancel?: () => void;
 	isSubmitting?: boolean;
+	/** Optional wallet address for standalone nonce-based signing. */
+	walletAddress?: string | null;
+	/** Shared nonce state when controlled by a parent dialog (e.g. TradeDialog). */
+	nonceState?: TradeConfirmationNonceState | null;
+	/** Optional callback to handle stale-nonce errors from the backend. */
+	onStaleNonceError?: (error: unknown) => Promise<boolean>;
 }
 
 /**
@@ -92,16 +118,48 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	feeIsLoading = false,
 	feeError = null,
 	onFeeRetry,
+	keyId = null,
+	feeSplit = null,
 	onConfirm,
 	onCancel,
 	isSubmitting = false,
+	walletAddress = null,
+	nonceState = null,
+	onStaleNonceError,
 }) => {
+	const internalNonce = useTradeNonce({
+		walletAddress,
+		enabled: open && !nonceState && Boolean(walletAddress),
+	});
+	const activeNonceState: TradeConfirmationNonceState | null =
+		nonceState ??
+		(walletAddress
+			? {
+					nonce: internalNonce.nonce,
+					formattedCountdown: internalNonce.formattedCountdown,
+					remainingSeconds: internalNonce.remainingSeconds,
+					isLoading: internalNonce.isLoading,
+					isRefreshing: internalNonce.isRefreshing,
+					error: internalNonce.error,
+					needsResignPrompt: internalNonce.needsResignPrompt,
+					onRetry: () => {
+						void internalNonce.refreshNonce();
+					},
+				}
+			: null);
+	const nonceBusy = Boolean(
+		activeNonceState &&
+		(activeNonceState.isLoading || activeNonceState.isRefreshing)
+	);
 	const [currentSlippage, setCurrentSlippage] = useState(
 		slippageTolerancePercent
 	);
 	const [slippageError, setSlippageError] = useState<string | null>(null);
 	const [largeTradeAcknowledged, setLargeTradeAcknowledged] = useState(false);
 	const pendingFeeChange = usePendingFeeChange();
+	const fetchedFeeSplit = useKeyFeeSplit(keyId, open && feeSplit == null);
+	const feeSplitConfig = feeSplit ?? fetchedFeeSplit.config;
+	const showFeeSplit = feeSplit != null || Boolean(keyId);
 
 	const triggeredLargeTradeRules = evaluateLargeTradeRules({
 		amount,
@@ -171,13 +229,29 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 	const handleConfirm = async () => {
 		if (
 			isSubmitting ||
+			nonceBusy ||
 			slippageError != null ||
 			(hasLargeTradeGuard && !largeTradeAcknowledged)
 		)
 			return;
 		try {
+			if (!nonceState && walletAddress) {
+				internalNonce.clearResignPrompt();
+				await internalNonce.ensureFreshNonce();
+			}
 			await onConfirm();
 		} catch (error) {
+			const handledStale = onStaleNonceError
+				? await onStaleNonceError(error)
+				: !nonceState && walletAddress
+					? await internalNonce.handleNonceError(error)
+					: false;
+			if (handledStale) {
+				showToast.error(
+					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
+				);
+				return;
+			}
 			showToast.error(getSignatureErrorMessage(error));
 		}
 	};
@@ -344,6 +418,17 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						/>
 					)}
 
+					{/* Fee split between treasury, creator and LP pool (#1671) */}
+					{showFeeSplit && (
+						<FeeSplitBreakdown
+							config={feeSplitConfig}
+							totalFeeStroops={resolvedFeeStroops}
+							isLoading={feeSplit == null && fetchedFeeSplit.isLoading}
+							error={feeSplit == null ? fetchedFeeSplit.error : null}
+							onRetry={fetchedFeeSplit.retry}
+						/>
+					)}
+
 					{pendingFeeChange && (
 						<FeeImpactPreview
 							pending={pendingFeeChange}
@@ -482,6 +567,19 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 							onAcknowledgementChange={setLargeTradeAcknowledged}
 						/>
 					)}
+
+					{activeNonceState && (
+						<NonceExpiryIndicator
+							nonce={activeNonceState.nonce}
+							formattedCountdown={activeNonceState.formattedCountdown}
+							remainingSeconds={activeNonceState.remainingSeconds}
+							isLoading={activeNonceState.isLoading}
+							isRefreshing={activeNonceState.isRefreshing}
+							error={activeNonceState.error}
+							needsResignPrompt={activeNonceState.needsResignPrompt}
+							onRetry={activeNonceState.onRetry}
+						/>
+					)}
 				</div>
 
 				<DialogFooter className="mt-6 flex flex-row items-center justify-between gap-3 sm:justify-between">
@@ -502,6 +600,7 @@ export const TradeConfirmationModal: React.FC<TradeConfirmationModalProps> = ({
 						}}
 						disabled={
 							isSubmitting ||
+							nonceBusy ||
 							slippageError != null ||
 							(hasLargeTradeGuard && !largeTradeAcknowledged)
 						}

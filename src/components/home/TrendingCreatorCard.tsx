@@ -3,7 +3,7 @@ import { Users, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Course } from '@/services/course.service';
 
-type Props = { creator: Course & { walletAddress: string } };
+type Props = { creator: Course & { walletAddress?: string } };
 import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { cn } from '@/lib/utils';
 import { creatorCardSubtitleClampClass } from '@/utils/lineClamp.utils';
@@ -11,7 +11,7 @@ import { creatorPath } from '@/lib/routes';
 
 export default function TrendingCreatorCard({ creator }: Props) {
 	const name = creator.title || 'Unnamed creator';
-	const avatar = makeBlockie(creator.walletAddress);
+	const avatar = makeBlockie(creator.walletAddress ?? creator.instructorId ?? creator.id);
 	const { format: formatXlm } = useFormatXlm();
 	const priceXlm = creator.priceStroops
 		? formatXlm(creator.priceStroops)

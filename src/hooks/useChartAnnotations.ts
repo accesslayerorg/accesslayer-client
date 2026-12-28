@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export interface ChartAnnotation {
@@ -31,7 +32,7 @@ function isValidAnnotation(value: unknown): value is ChartAnnotation {
 function loadAnnotations(keyId: string): ChartAnnotation[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(storageKey(keyId));
+    const raw = safeLocalStorage.getItem(storageKey(keyId));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -44,7 +45,7 @@ function loadAnnotations(keyId: string): ChartAnnotation[] {
 function saveAnnotations(keyId: string, annotations: ChartAnnotation[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(storageKey(keyId), JSON.stringify(annotations));
+    safeLocalStorage.setItem(storageKey(keyId), JSON.stringify(annotations));
   } catch {
     // Storage may be unavailable (private mode, quota exceeded); ignore.
   }

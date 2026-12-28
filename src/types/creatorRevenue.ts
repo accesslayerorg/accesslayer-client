@@ -89,5 +89,8 @@ export interface RevenueDistributionRecord {
  */
 export interface RevenueDistributionResult {
 	success: true;
+	transactionHash: string;
+	hash: string;
+	explorerUrl: string;
 	record: RevenueDistributionRecord;
 }
