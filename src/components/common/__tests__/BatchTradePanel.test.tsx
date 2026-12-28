@@ -75,7 +75,7 @@ async function addOrder(
 	const amount = screen.getByLabelText('Order amount');
 	await user.clear(amount);
 	await user.type(amount, String(quantity));
-	await user.click(screen.getByRole('button', { name: 'Add order' }));
+	await user.click(screen.getByRole('button', { name: /^Add order/ }));
 }
 
 const valueOf = (label: string) =>
@@ -106,14 +106,15 @@ describe('BatchTradePanel (#1623)', () => {
 		).toBeInTheDocument();
 	});
 
-	it('totals buys including fees and counts sells as free', async () => {
+	it('totals buys and sells including fees', async () => {
 		const { user } = renderPanel();
 		await addOrder(user, 'ada', 'buy', 2);
 		await addOrder(user, 'grace', 'sell', 1);
 
 		expect(screen.getByText('Available: 2')).toBeInTheDocument();
-		expect(valueOf('Estimated fees')).toBe('0.20 XLM');
+		expect(valueOf('Estimated total fees')).toBe('0.40 XLM');
 		expect(valueOf('Estimated buy cost')).toBe('2.20 XLM');
+		expect(valueOf('Estimated sell proceeds')).toBe('1.80 XLM');
 	});
 
 	it('does not queue a sell above the held balance', async () => {
@@ -175,8 +176,11 @@ describe('BatchTradePanel (#1623)', () => {
 					priceStroops: 20_000_000,
 				},
 			],
+			max_total_slippage_bps: 500,
 		});
-		expect(results).toHaveTextContent('Ada Keys · buy 2Successhash-ada');
+		expect(results).toHaveTextContent(
+			'Ada Keys · buy 2SimulatedSimulation reference: hash-ada'
+		);
 		expect(results).toHaveTextContent(
 			'Grace Keys · sell 1FailedSlippage exceeded'
 		);
@@ -214,7 +218,7 @@ describe('BatchTradePanel (#1623)', () => {
 			).not.toBeInTheDocument()
 		);
 		expect(screen.queryByRole('option', { name: 'Ada Keys' })).toBeNull();
-		expect(screen.getByRole('button', { name: 'Add order' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: /^Add order/ })).toBeDisabled();
 	});
 
 	it('discards the queue on close', async () => {
