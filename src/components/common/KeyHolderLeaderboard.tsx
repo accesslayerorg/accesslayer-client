@@ -153,7 +153,7 @@ export default function KeyHolderLeaderboard({
 	const { data, isLoading, isError, isFetching, refetch, dataUpdatedAt } =
 		useKeyHolderLeaderboard(keyId, tab);
 
-	const entries = data ?? [];
+	const entries = useMemo(() => data ?? [], [data]);
 	const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
 	const safePage = Math.min(page, totalPages - 1);
 	const pageEntries = useMemo(() => {
