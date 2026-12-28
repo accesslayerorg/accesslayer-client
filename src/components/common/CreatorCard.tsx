@@ -85,6 +85,9 @@ import CreatorDropCountdown from '@/components/common/CreatorDropCountdown';
 import CreatorHandleHoverCard from '@/components/common/CreatorHandleHoverCard';
 import WatchlistButton from '@/components/common/WatchlistButton';
 import { CREATOR_CARD_MEDIA_RADIUS_CLASS } from '@/utils/creatorCardTokens';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 import { creatorPath } from '@/lib/routes';
 
 interface CreatorCardProps {
@@ -454,7 +457,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						id={`creator-name-${creator.id}`}
 						className="font-jakarta text-lg font-bold text-white"
 					>
-						<Link
+						<PrefetchLink
 							to={creatorPath(creator.id)}
 							data-testid="creator-profile-link"
 							className="hover:underline"

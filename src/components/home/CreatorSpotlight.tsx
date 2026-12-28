@@ -8,6 +8,7 @@ import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { normalizeCreatorDisplayName } from '@/utils/creatorDisplayName.utils';
 import { cn } from '@/lib/utils';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
+import { useFormatXlm } from '@/hooks/useFormatXlm';
 import { creatorPath } from '@/lib/routes';
 
 /* ------------------------------------------------------------------ */

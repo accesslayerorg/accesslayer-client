@@ -7,6 +7,10 @@ type Props = { creator: Course & { walletAddress?: string } };
 import { formatHolderCount } from '@/utils/numberFormat.utils';
 import { cn } from '@/lib/utils';
 import { creatorCardSubtitleClampClass } from '@/utils/lineClamp.utils';
+import { useFormatXlm } from '@/hooks/useFormatXlm';
+import FiatValue from '@/components/common/FiatValue';
+import { STROOPS_PER_XLM } from '@/constants/stellar';
+import { resolveCreatorKeyPriceStroops } from '@/utils/keyPriceDisplay.utils';
 import { creatorPath } from '@/lib/routes';
 
 export default function TrendingCreatorCard({ creator }: Props) {
