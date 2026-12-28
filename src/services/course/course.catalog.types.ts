@@ -234,4 +234,3 @@ export interface Course {
 	/** Alias for recentSplit (#1151). */
 	splitExecuted?: KeySplitEvent | null;
 }
-
