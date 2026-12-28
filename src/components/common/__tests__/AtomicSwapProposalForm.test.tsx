@@ -72,6 +72,13 @@ async function chooseKeys(user: User) {
 	await user.selectOptions(screen.getByLabelText('Key you want'), 'grace');
 }
 
+async function setDesired(user: User, amount: string) {
+	const input = screen.getByLabelText('Amount wanted');
+	await user.clear(input);
+	await user.type(input, amount);
+	await user.tab();
+}
+
 async function setOffered(user: User, amount: string) {
 	const input = screen.getByLabelText('Amount to offer');
 	await user.clear(input);
@@ -115,11 +122,13 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 		const { user, onOpenChange } = await renderForm();
 		await chooseKeys(user);
 		await setOffered(user, '2');
+		// Ada and Grace both trade at 10 XLM, so two keys for two keys is at par.
+		await setDesired(user, '2');
 		await user.type(
 			screen.getByLabelText('Counterparty wallet address'),
 			` ${TEST_CREATOR_ADDRESS} `
 		);
-		expect(screen.getByText('2 keys')).toBeInTheDocument();
+		expect(screen.getAllByText('2 keys')).toHaveLength(2);
 		expect(screen.getByText('Expires in 1 hour')).toBeInTheDocument();
 
 		await user.click(createButton());
@@ -134,7 +143,7 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 			offeredAmount: 2,
 			desiredKeyId: 'grace',
 			desiredKeyName: 'Grace Keys',
-			desiredAmount: 1,
+			desiredAmount: 2,
 			counterpartyAddress: TEST_CREATOR_ADDRESS,
 			expiryHours: 1,
 		});
@@ -225,6 +234,39 @@ describe('AtomicSwapProposalForm (#1623)', () => {
 		expect(
 			await screen.findByRole('dialog', { name: 'Proposal Created' })
 		).toBeInTheDocument();
+	});
+
+	it('blocks a proposal whose legs are far apart in value (#1650)', async () => {
+		const { user } = await renderForm();
+		await chooseKeys(user);
+		// 2 Ada Keys (20 XLM) for 1 Grace Key (10 XLM) is a 100% deviation.
+		await setOffered(user, '2');
+		await user.type(
+			screen.getByLabelText('Counterparty wallet address'),
+			TEST_CREATOR_ADDRESS
+		);
+
+		const preview = screen.getByTestId('swap-parity-preview');
+		expect(preview).toHaveTextContent('Parity deviation 100.00%');
+		expect(preview).toHaveTextContent('above the 5.00% tolerance');
+		expect(screen.getByTestId('swap-parity-blocked')).toHaveTextContent(
+			'within 5.00% of equal value'
+		);
+		expect(createButton()).toBeDisabled();
+		expect(mockCreate).not.toHaveBeenCalled();
+	});
+
+	it('allows a proposal whose legs are at par (#1650)', async () => {
+		const { user } = await renderForm();
+		await chooseKeys(user);
+		await setOffered(user, '2');
+		await setDesired(user, '2');
+
+		expect(screen.getByTestId('swap-parity-preview')).toHaveTextContent(
+			'both sides are equal value'
+		);
+		expect(screen.queryByTestId('swap-parity-blocked')).not.toBeInTheDocument();
+		expect(createButton()).toBeEnabled();
 	});
 
 	it('keeps the entered swap when creation fails', async () => {
