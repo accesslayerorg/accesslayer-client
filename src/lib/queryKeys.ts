@@ -125,6 +125,7 @@ export const queryKeys = {
 				: (['creators', creatorId, 'lockup'] as const),
 		whitelist: (creatorId: string) =>
 			['creators', creatorId, 'whitelist'] as const,
+		roles: (creatorId: string) => ['creators', creatorId, 'roles'] as const,
 		earlyIncentive: (creatorId: string) =>
 			['creators', creatorId, 'early-incentive'] as const,
 		secondaryPrices: (creatorId: string, range: string) =>
