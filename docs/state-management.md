@@ -65,6 +65,19 @@ These belong in `useState`, not React Query:
 - Active tab: `const [activeTab, setActiveTab] = useState('overview')`
 - Optimistic loading flag: `const [submitting, setSubmitting] = useState(false)`
 
+## Debouncing Search Inputs
+
+Creator search (`GlobalSearch`) uses the shared callback debouncer in
+`src/utils/debounce.utils.ts` (300ms). Each keystroke schedules the fetch through
+`debounce`, so rapid typing produces one request with the latest query instead of
+one per character. An explicit submit (Enter) calls `cancel()` on the pending
+debounce and runs the fetch immediately, avoiding both the wait and a duplicate
+request. Pending calls are also cancelled on clear, navigation, Escape, and
+unmount, and responses from superseded requests are ignored via a request id.
+
+`useDebounce` (`src/hooks/useDebounce.ts`) remains available for value-based
+debouncing of derived, client-side filters where there is no explicit submit.
+
 ---
 
 ## Handling Asynchronous States (Loading, Error, Data)
