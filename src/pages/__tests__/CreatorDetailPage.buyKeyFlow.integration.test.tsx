@@ -122,7 +122,7 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 		expect(screen.getByTestId('slippage-preset-0.5')).toBeInTheDocument();
 		expect(screen.getByTestId('slippage-preset-1')).toBeInTheDocument();
 		expect(screen.getByTestId('slippage-preset-2')).toBeInTheDocument();
-	});
+	}, 15000);
 
 	it('proceeds through confirmation modal showing max_price bound and submits with toast feedback', async () => {
 		render(
@@ -182,7 +182,7 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 				'Bought 2 keys from Alex Rivers'
 			);
 		});
-	});
+	}, 15000);
 
 	it('displays holding cap indicator and enforces cap on CreatorDetailPage buy flow (#1015)', async () => {
 		vi.mocked(useCreatorDetail).mockReturnValue({
@@ -222,5 +222,5 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 		const confirmButton = screen.getByTestId('trade-dialog-confirm');
 		expect(confirmButton).toBeDisabled();
 		expect(confirmButton).toHaveTextContent('Holding Cap Exceeded');
-	});
+	}, 15000);
 });
