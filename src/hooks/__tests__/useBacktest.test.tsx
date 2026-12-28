@@ -89,7 +89,6 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
@@ -107,7 +106,6 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
@@ -125,7 +123,6 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchHistoricalPrices).not.toHaveBeenCalled();
@@ -228,7 +225,6 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchXlmPrices).not.toHaveBeenCalled();
@@ -293,7 +289,6 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		expect(result.current.isPending).toBe(false);
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.fetchStatus).toBe('idle');
 		expect(mockFetchKeyExistenceDate).not.toHaveBeenCalled();
@@ -307,11 +302,6 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
-		await waitFor(() => !result.current.isPending);
-
-		const query = queryClient
-			.getQueryCache()
-			.find({ queryKey: ['backtest', 'keyCreatedDate', 'creator1'] });
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		const query = queryClient

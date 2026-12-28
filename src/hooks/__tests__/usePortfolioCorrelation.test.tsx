@@ -61,11 +61,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -92,11 +88,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -122,11 +114,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -153,11 +141,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -183,11 +167,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -203,19 +183,6 @@ describe('usePortfolioCorrelation', () => {
 		const price1 = [100, 101, 102, 103, 104, 105];
 		const price2 = [50, 51, 52, 53, 54, 55]; // Perfectly correlated
 
-		const snapshots1 = price1.map((p, i) => ({
-			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-			price: p,
-			supply: 1000000,
-			holders: 100,
-		})) as KeySnapshot[];
-
-		const snapshots2 = price2.map((p, i) => ({
-			timestamp: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
-			price: p,
-			supply: 1000000,
-			holders: 100,
-		})) as KeySnapshot[];
 		const snapshots1: KeySnapshot[] = price1.map((p, i) => ({
 			snapshotDate: new Date(Date.now() - (30 - i) * 86400000).toISOString(),
 			priceStroops: p,
@@ -261,11 +228,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -291,11 +254,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -316,11 +275,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -348,11 +303,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -369,11 +320,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -400,11 +347,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 
@@ -433,11 +376,7 @@ describe('usePortfolioCorrelation', () => {
 
 		const { result } = renderHook(
 			() =>
-				usePortfolioCorrelation(
-					{ type: 'last_30_days' } as never,
-					'30d',
-					positions
-				),
+				usePortfolioCorrelation('30d', positions),
 			{ wrapper }
 		);
 

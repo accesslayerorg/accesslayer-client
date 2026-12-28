@@ -152,31 +152,19 @@ describe('useDiscoveryAdvancedSearch', () => {
 			} as Course,
 		];
 
+		mockGetKeyReputation.mockResolvedValue({ score: 90 });
+
 		const { rerender } = renderHook(
-			({ trendingKeys }) =>
+			({ trendingKeys }: { trendingKeys: Course[] }) =>
 				useDiscoveryAdvancedSearch({
 					trendingKeys,
 					newListings: [],
 					filters: { minReputation: 80, supplyCappedOnly: false },
 				}),
-			{
-				initialProps: {
-					filters: { minReputation: 80 } as never,
-				},
-				initialProps: { trendingKeys: mockTrendingKeys },
-			}
+			{ initialProps: { trendingKeys: mockTrendingKeys } }
 		);
 
-		mockGetKeyReputation.mockResolvedValue({ score: 90 });
-
 		// Change filter to new keys list
-		
-		rerender({
-			filters: { minReputation: 80 } as never,
-		});
-
-		// Should not crash
-		expect(mockGetKeyReputation).toBeDefined();
 		rerender({ trendingKeys: newTrendingKeys });
 
 		await waitFor(() =>

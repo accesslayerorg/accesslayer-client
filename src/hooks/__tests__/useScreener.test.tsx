@@ -196,7 +196,6 @@ describe('useScreener', () => {
 		expect(result.current.sortDirection).toBe('desc');
 
 		// Toggle to asc
-		result.current.toggleSortDirection();
 		act(() => {
 			result.current.toggleSortDirection();
 		});
@@ -226,9 +225,6 @@ describe('useScreener', () => {
 		expect(result.current.totalMatchCount).toBe(50);
 		expect(result.current.hasNextPage).toBe(true);
 
-		result.current.nextPage();
-
-		await waitFor(() => result.current.page === 1);
 		act(() => {
 			result.current.nextPage();
 		});
@@ -248,13 +244,6 @@ describe('useScreener', () => {
 		);
 
 		await waitFor(() => !result.current.isLoading);
-
-		result.current.nextPage();
-		await waitFor(() => result.current.page === 1);
-
-		result.current.prevPage();
-		await waitFor(() => result.current.page === 0);
-		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		act(() => {
 			result.current.nextPage();
