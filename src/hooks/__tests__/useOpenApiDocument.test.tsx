@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach, type MockInstance } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY } from '@/hooks/useOpenApiDocument';
+import { useOpenApiDocument, OPENAPI_DOCUMENT_QUERY_KEY, OpenApiFetchError } from '@/hooks/useOpenApiDocument';
 
 describe('useOpenApiDocument', () => {
 	let queryClient: QueryClient;
@@ -87,7 +87,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
@@ -97,11 +96,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles fetch network errors', async () => {
-		fetchSpy.mockRejectedValueOnce(new Error('Network failed'));
-
-		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
-
-		await waitFor(() => result.current.isError);
 		fetchSpy.mockRejectedValue(new Error('Network failed'));
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
@@ -122,7 +116,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
@@ -137,7 +130,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
@@ -152,7 +144,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.isError).toBe(true);
@@ -171,15 +162,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
-
-		expect(result.current.document?.info?.version).toBe('1.0.0');
-
-		result.current.retry();
-
-		await waitFor(() => !result.current.isFetching);
-
-		expect(result.current.document?.info?.version).toBe('2.0.0');
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.document?.info?.version).toBe('1.0.0');
@@ -206,9 +188,6 @@ describe('useOpenApiDocument', () => {
 
 		expect(result.current.isFetching).toBe(true);
 
-		await waitFor(() => !result.current.isFetching);
-
-		expect(result.current.isFetching).toBe(false);
 		await waitFor(() => expect(result.current.isFetching).toBe(false));
 	});
 
@@ -249,7 +228,6 @@ describe('useOpenApiDocument', () => {
 	});
 
 	it('handles abort signal', async () => {
-				fetchSpy.mockImplementation(async (url, options) => {
 		fetchSpy.mockImplementation(async (url, options) => {
 			const signal = options?.signal as AbortSignal;
 			if (signal?.aborted) {
@@ -283,20 +261,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => !result.current.isLoading);
-
-		const firstDoc = result.current.document;
-
-		result.current.retry();
-
-		// Document should be retained during refetch
-		expect(result.current.document).toEqual(firstDoc);
-		expect(result.current.isFetching).toBe(true);
-
-		await waitFor(() => !result.current.isFetching);
-
-		// Document should update after refetch completes
-		expect(result.current.document?.info?.version).toBe('2.0.0');
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		const firstDoc = result.current.document;
@@ -340,7 +304,6 @@ describe('useOpenApiDocument', () => {
 
 		const { result } = renderHook(() => useOpenApiDocument(), { wrapper });
 
-		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error?.message).toContain('HTTP 500');
