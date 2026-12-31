@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { useExecuteCurveMigrationMutation } from '@/hooks/useCreatorContractActions';
 import { queryKeys } from '@/lib/queryKeys';
 import { curveMigrationCacheKey } from '@/services/curveMigration.service';
@@ -71,9 +71,7 @@ describe('useExecuteCurveMigrationMutation', () => {
 			{ wrapper }
 		);
 
-		act(() => {
-			result.current.mutate('migration-42');
-		});
+		result.current.mutate('migration-42');
 
 		await waitFor(() => expect(result.current.isPending).toBe(true));
 		expect(result.current.variables).toBe('migration-42');

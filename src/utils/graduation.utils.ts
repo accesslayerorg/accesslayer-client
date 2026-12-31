@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import type {
 	CurveMilestone,
 	GraduatedCurveConfig,
@@ -99,7 +100,7 @@ export function buildGraduationReferralLink(
 export function hasCelebratedThisSession(keyId: string): boolean {
 	try {
 		return (
-			window.sessionStorage.getItem(
+			safeSessionStorage.getItem(
 				`${GRADUATION_SESSION_PREFIX}${keyId}`
 			) === '1'
 		);
@@ -110,7 +111,7 @@ export function hasCelebratedThisSession(keyId: string): boolean {
 
 export function markCelebratedThisSession(keyId: string): void {
 	try {
-		window.sessionStorage.setItem(
+		safeSessionStorage.setItem(
 			`${GRADUATION_SESSION_PREFIX}${keyId}`,
 			'1'
 		);

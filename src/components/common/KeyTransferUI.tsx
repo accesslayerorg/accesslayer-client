@@ -14,10 +14,21 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useAddressBook, validateAddressBookInput } from '@/hooks/useAddressBook';
+import {
+	useAddressBook,
+	validateAddressBookInput,
+} from '@/hooks/useAddressBook';
 import { useRoyaltyEnforcement } from '@/hooks/useKeyConfig';
 import { Loader, Send, CheckCircle, Clock, ShieldAlert } from 'lucide-react';
 import showToast from '@/utils/toast.util';
+import { useAccount } from 'wagmi';
+import NonceExpiryIndicator from '@/components/common/NonceExpiryIndicator';
+import { useTradeNonce } from '@/hooks/useTradeNonce';
+import {
+	signTradePayload,
+	type SignedTradePayload,
+} from '@/utils/tradeSigning.utils';
+import type { Signer } from '@/lib/signing/types';
 
 interface KeyTransferFormData {
 	recipientAddress: string;
@@ -40,6 +51,11 @@ interface KeyTransferUIProps {
 	onTransferCancelled?: () => void;
 	pendingTransfer?: PendingTransfer;
 	canAcceptTransfer?: boolean;
+	walletAddress?: string;
+	signer?: Signer | null;
+	onSubmitTransfer?: (
+		payload: SignedTradePayload | null
+	) => Promise<void> | void;
 }
 
 export default function KeyTransferUI({
@@ -51,9 +67,21 @@ export default function KeyTransferUI({
 	onTransferCancelled,
 	pendingTransfer,
 	canAcceptTransfer = false,
+	walletAddress,
+	signer = null,
+	onSubmitTransfer,
 }: KeyTransferUIProps) {
+	const { address } = useAccount();
+	const activeWallet =
+		walletAddress ??
+		address ??
+		(currentOwner && currentOwner !== 'You' ? currentOwner : undefined);
 	const [showTransferForm, setShowTransferForm] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const tradeNonce = useTradeNonce({
+		walletAddress: activeWallet,
+		enabled: showTransferForm && Boolean(activeWallet),
+	});
 	const [recipientInput, setRecipientInput] = useState('');
 	const [resolvedRecipient, setResolvedRecipient] = useState<string | null>(
 		null
@@ -68,10 +96,12 @@ export default function KeyTransferUI({
 	const enforcementOn = !!(enforcement?.enabled || enforcement?.enforced);
 	const recipientIsApprovedMarketplace =
 		!!resolvedRecipient &&
-		!!(enforcement?.approvedMarketplaces ?? enforcement?.approvedMarketplaceIds)?.some(
-			m => m === resolvedRecipient
-		);
-	const directTransferBlocked = enforcementOn && !recipientIsApprovedMarketplace;
+		!!(
+			enforcement?.approvedMarketplaces ??
+			enforcement?.approvedMarketplaceIds
+		)?.some(m => m === resolvedRecipient);
+	const directTransferBlocked =
+		enforcementOn && !recipientIsApprovedMarketplace;
 
 	const { register, handleSubmit, reset } = useForm<KeyTransferFormData>({
 		defaultValues: {
@@ -110,12 +140,24 @@ export default function KeyTransferUI({
 		setIsLoading(true);
 
 		try {
-			// TODO: Integrate with key transfer service
-			// const result = await initiateKeyTransfer({
-			//   keyId,
-			//   recipientAddress: finalAddress,
-			//   message: data.transferMessage,
-			// });
+			let signedTrade: SignedTradePayload | null = null;
+			if (activeWallet) {
+				tradeNonce.clearResignPrompt();
+				const freshNonce = await tradeNonce.ensureFreshNonce();
+				if (freshNonce) {
+					signedTrade = await signTradePayload({
+						action: 'transfer',
+						wallet: activeWallet,
+						creatorId: keyId,
+						amount: 1,
+						recipient: finalAddress,
+						nonce: freshNonce,
+						signer,
+					});
+				}
+			}
+
+			await onSubmitTransfer?.(signedTrade);
 
 			showToast.success(
 				'Transfer initiated. Waiting for recipient acceptance.'
@@ -130,9 +172,7 @@ export default function KeyTransferUI({
 				if (saved.ok) {
 					showToast.success('Recipient saved to your address book.');
 				} else {
-					showToast.error(
-						`Recipient not saved: ${saved.error.message}`
-					);
+					showToast.error(`Recipient not saved: ${saved.error.message}`);
 				}
 			}
 
@@ -145,6 +185,13 @@ export default function KeyTransferUI({
 
 			onTransferInitiated?.();
 		} catch (error) {
+			const handledStale = await tradeNonce.handleNonceError(error);
+			if (handledStale) {
+				showToast.error(
+					'Signing nonce expired or was already used. A fresh nonce has been loaded — please sign again.'
+				);
+				return;
+			}
 			showToast.error(
 				error instanceof Error
 					? error.message
@@ -171,9 +218,7 @@ export default function KeyTransferUI({
 			onTransferAccepted?.();
 		} catch (error) {
 			showToast.error(
-				error instanceof Error
-					? error.message
-					: 'Failed to accept transfer'
+				error instanceof Error ? error.message : 'Failed to accept transfer'
 			);
 		} finally {
 			setIsLoading(false);
@@ -196,9 +241,7 @@ export default function KeyTransferUI({
 			onTransferCancelled?.();
 		} catch (error) {
 			showToast.error(
-				error instanceof Error
-					? error.message
-					: 'Failed to cancel transfer'
+				error instanceof Error ? error.message : 'Failed to cancel transfer'
 			);
 		} finally {
 			setIsLoading(false);
@@ -243,8 +286,8 @@ export default function KeyTransferUI({
 						{canAcceptTransfer && (
 							<Button
 								onClick={() => {
-						void handleAcceptTransfer();
-					}}
+									void handleAcceptTransfer();
+								}}
 								disabled={isLoading}
 								className="w-full"
 							>
@@ -259,8 +302,8 @@ export default function KeyTransferUI({
 							<Button
 								variant="outline"
 								onClick={() => {
-						void handleCancelTransfer();
-					}}
+									void handleCancelTransfer();
+								}}
 								disabled={isLoading}
 								className="w-full"
 							>
@@ -307,8 +350,8 @@ export default function KeyTransferUI({
 								<ShieldAlert className="h-4 w-4" />
 								<AlertDescription>
 									Royalty enforcement is active for this key. Direct
-									wallet-to-wallet transfers are disabled; transfers are
-									only permitted to approved marketplaces.
+									wallet-to-wallet transfers are disabled; transfers
+									are only permitted to approved marketplaces.
 									{enforcement?.locked &&
 										' The enforcement setting is locked because the holder threshold has been reached.'}
 								</AlertDescription>
@@ -326,8 +369,8 @@ export default function KeyTransferUI({
 						) : (
 							<form
 								onSubmit={event => {
-						void handleSubmit(handleInitiateTransfer)(event);
-					}}
+									void handleSubmit(handleInitiateTransfer)(event);
+								}}
 								className="space-y-4"
 							>
 								<Alert>
@@ -355,14 +398,17 @@ export default function KeyTransferUI({
 									/>
 								</div>
 
-								{enforcementOn && resolvedRecipient && !recipientIsApprovedMarketplace && (
-									<Alert className="border-destructive text-destructive">
-										<AlertDescription>
-											This recipient is not an approved marketplace. The
-											transfer will be blocked under royalty enforcement.
-										</AlertDescription>
-									</Alert>
-								)}
+								{enforcementOn &&
+									resolvedRecipient &&
+									!recipientIsApprovedMarketplace && (
+										<Alert className="border-destructive text-destructive">
+											<AlertDescription>
+												This recipient is not an approved
+												marketplace. The transfer will be blocked
+												under royalty enforcement.
+											</AlertDescription>
+										</Alert>
+									)}
 
 								{canOfferSave && (
 									<div className="space-y-2">
@@ -384,9 +430,7 @@ export default function KeyTransferUI({
 												aria-label="Recipient label"
 												placeholder="Label, e.g. Alice"
 												value={saveLabel}
-												onChange={e =>
-													setSaveLabel(e.target.value)
-												}
+												onChange={e => setSaveLabel(e.target.value)}
 											/>
 										)}
 									</div>
@@ -404,11 +448,28 @@ export default function KeyTransferUI({
 									/>
 								</div>
 
+								{activeWallet && (
+									<NonceExpiryIndicator
+										nonce={tradeNonce.nonce}
+										formattedCountdown={tradeNonce.formattedCountdown}
+										remainingSeconds={tradeNonce.remainingSeconds}
+										isLoading={tradeNonce.isLoading}
+										isRefreshing={tradeNonce.isRefreshing}
+										error={tradeNonce.error}
+										needsResignPrompt={tradeNonce.needsResignPrompt}
+										onRetry={() => {
+											void tradeNonce.refreshNonce();
+										}}
+									/>
+								)}
+
 								<div className="flex gap-2">
 									<Button
 										type="submit"
 										disabled={
 											isLoading ||
+											tradeNonce.isLoading ||
+											tradeNonce.isRefreshing ||
 											!resolvedRecipient ||
 											directTransferBlocked ||
 											(saveRecipient && !saveLabel.trim())

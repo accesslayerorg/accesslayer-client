@@ -1,4 +1,3 @@
-import type { ComponentProps, ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,34 +18,8 @@ vi.mock('@/services/course.service', () => ({
 
 vi.mock('wagmi', () => ({
 	useAccount: vi.fn(),
+	useConnect: vi.fn(() => ({ connect: vi.fn(), connectors: [] })),
 }));
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
-	};
-});
 
 const mockGetCourse = vi.mocked(courseService.getCourse);
 const mockGetPriceHistory = vi.mocked(courseService.getPriceHistory);
@@ -120,7 +93,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Aura Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Aura Key' })).toBeInTheDocument();
 		});
 
 		// 1. Auction panel shows correctly during active auction period
@@ -186,7 +159,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Settled Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Settled Key' })).toBeInTheDocument();
 		});
 
 		// 1. Post-auction transition banner is present
@@ -233,7 +206,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Direct Curve Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Direct Curve Key' })).toBeInTheDocument();
 		});
 
 		// No auction panel rendered

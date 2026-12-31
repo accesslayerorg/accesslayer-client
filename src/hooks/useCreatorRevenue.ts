@@ -24,6 +24,7 @@ import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
 
 export const REVENUE_REFETCH_INTERVAL_MS = 60_000; // 60 seconds
+export const PENDING_WITHDRAWAL_POLL_MS = 5_000;
 
 export interface UseCreatorRevenueSummaryOptions {
 	refetchInterval?: number;
@@ -102,6 +103,11 @@ export function useCreatorWithdrawalHistory(creatorId: string | undefined) {
 		},
 		enabled: Boolean(creatorId),
 		staleTime: 15_000,
+		// Poll while a withdrawal is waiting for confirmation.
+		refetchInterval: query =>
+			query.state.data?.some(r => r.status === 'pending')
+				? PENDING_WITHDRAWAL_POLL_MS
+				: false,
 	});
 }
 
@@ -148,6 +154,16 @@ export function useWithdrawCreatorRevenueMutation(
 				queryKeys.creatorRevenue.withdrawals(creatorId),
 				(old = []) => [result.record, ...old]
 			);
+
+			// Balances only change once the withdrawal is confirmed.
+			if (result.record.status !== 'confirmed') {
+				void queryClient.invalidateQueries({
+					queryKey: queryKeys.creatorRevenue.withdrawals(creatorId),
+				});
+				showToast.success('Withdrawal submitted, awaiting confirmation');
+				options.onSuccess?.(result);
+				return;
+			}
 
 			// Update summary in cache optimistically
 			queryClient.setQueryData<CreatorRevenueSummary>(
@@ -227,7 +243,12 @@ export function useDistributeRevenueMutation(
 				queryKey: queryKeys.creatorRevenue.summary(creatorId),
 			});
 
-			showToast.success('Revenue distributed');
+			showToast.transactionSuccess(
+				'Revenue distributed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onError: (error: unknown) => {
 			showToast.error(getSignatureErrorMessage(error));

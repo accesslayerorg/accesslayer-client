@@ -33,7 +33,8 @@ class AlertService extends BaseApiService {
 		}
 	}
 
-	/** Mark alert as triggered on backend — PATCH /alerts/:alertId/triggered */        /** Create a new price alert - POST /alerts */
+	/** Mark alert as triggered on backend — PATCH /alerts/:alertId/triggered */
+        /** Create a new price alert - POST /alerts */
         async createAlert(input: { keyId: string; keyName?: string; targetPrice: number; direction: AlertDirection }): Promise<PriceAlert> {
                 try {
                         const response = await this.api.post<APIResponse<PriceAlert>>('/alerts', input);

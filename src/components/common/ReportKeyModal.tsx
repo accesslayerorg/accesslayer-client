@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAccount, useConnect } from 'wagmi';
 import { ApiError } from '@/services/api.service';
@@ -72,7 +73,7 @@ export default function ReportKeyModal({
 		setErrorMessage(null);
 		try {
 			setAlreadyReported(
-				window.sessionStorage.getItem(reportedKeyStorageKey(keyId)) ===
+				safeSessionStorage.getItem(reportedKeyStorageKey(keyId)) ===
 					'true'
 			);
 		} catch {
@@ -96,13 +97,13 @@ export default function ReportKeyModal({
 
 		try {
 			if (
-				window.sessionStorage.getItem(reportedKeyStorageKey(keyId)) ===
+				safeSessionStorage.getItem(reportedKeyStorageKey(keyId)) ===
 				'true'
 			) {
 				setAlreadyReported(true);
 				return;
 			}
-			window.sessionStorage.setItem(reportedKeyStorageKey(keyId), 'true');
+			safeSessionStorage.setItem(reportedKeyStorageKey(keyId), 'true');
 			setAlreadyReported(true);
 		} catch {
 			setErrorMessage(
@@ -122,7 +123,7 @@ export default function ReportKeyModal({
 			setSuccess(true);
 		} catch (error) {
 			try {
-				window.sessionStorage.removeItem(reportedKeyStorageKey(keyId));
+				safeSessionStorage.removeItem(reportedKeyStorageKey(keyId));
 				setAlreadyReported(false);
 				setErrorMessage(getErrorMessage(error));
 			} catch {

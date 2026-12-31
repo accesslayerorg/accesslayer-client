@@ -22,6 +22,7 @@ import { loadCreatorDistributionHistory } from '@/utils/creatorRevenue.utils';
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 export interface UseRevenueShareDistributionsResult {
 	/** Distributions the holder can claim from, newest first. */
@@ -122,9 +123,11 @@ export function useClaimRevenueShareMutation(
 
 	return useMutation({
 		mutationKey: ['contract', 'claim_revenue_share', keyId, wallet ?? ''],
-		mutationFn: (distributionId: string) =>
-			claimRevenueShare(keyId, distributionId, wallet),
-		onSuccess: (_result, distributionId) => {
+		mutationFn: async (distributionId: string) =>
+			requireTransactionHash(
+				await claimRevenueShare(keyId, distributionId, wallet)
+			),
+		onSuccess: (result, distributionId) => {
 			const key = queryKeys.revenueShare.distributions(keyId, wallet ?? '');
 			const cached =
 				queryClient.getQueryData<RevenueShareDistribution[]>(key) ?? [];
@@ -155,7 +158,12 @@ export function useClaimRevenueShareMutation(
 				})
 			);
 
-			showToast.success(`Claimed ${formatXlmPrice(receivedAmount)}`);
+			showToast.transactionSuccess(
+				`Claimed ${formatXlmPrice(receivedAmount)}`,
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
@@ -181,7 +189,7 @@ export function useClaimAllRevenueShareMutation(
 		mutationKey: ['contract', 'claim_revenue_share_all', keyId, wallet ?? ''],
 		mutationFn: async (
 			distributionIds: string[]
-		): Promise<RevenueShareClaim[]> => {
+		): Promise<RevenueShareClaim[] & { hash: string; explorerUrl: string }> => {
 			const key = queryKeys.revenueShare.distributions(keyId, wallet ?? '');
 			const cached =
 				queryClient.getQueryData<RevenueShareDistribution[]>(key) ?? [];
@@ -193,17 +201,27 @@ export function useClaimAllRevenueShareMutation(
 			};
 
 			const claims: RevenueShareClaim[] = [];
+			const hashes: string[] = [];
 			for (const distributionId of distributionIds) {
-				await claimRevenueShare(keyId, distributionId, wallet);
+				const result = requireTransactionHash(
+					await claimRevenueShare(keyId, distributionId, wallet)
+				);
+				hashes.push(result.hash);
 				claims.push({
 					distributionId,
 					receivedAmount: shareOf(distributionId),
 					claimedAt: Date.now(),
 				});
 			}
-			return claims;
+			if (hashes.length === 0) {
+				throw new Error('At least one revenue share is required to claim.');
+			}
+			return Object.assign(
+				claims,
+				requireTransactionHash({ hash: hashes[hashes.length - 1] })
+			);
 		},
-		onSuccess: (claims: RevenueShareClaim[]) => {
+		onSuccess: claims => {
 			const key = queryKeys.revenueShare.distributions(keyId, wallet ?? '');
 			const claimedAtById = new Map(
 				claims.map(claim => [claim.distributionId, claim])
@@ -238,10 +256,13 @@ export function useClaimAllRevenueShareMutation(
 				(sum, claim) => sum + claim.receivedAmount,
 				0
 			);
-			showToast.success(
+			showToast.transactionSuccess(
 				`Claimed ${claims.length} distribution${
 					claims.length === 1 ? '' : 's'
-				} · ${formatXlmPrice(total)}`
+				}`,
+				formatXlmPrice(total),
+				claims.hash,
+				claims.explorerUrl
 			);
 		},
 		onError: error => {

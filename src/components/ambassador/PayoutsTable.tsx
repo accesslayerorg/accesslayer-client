@@ -1,16 +1,18 @@
 import React from 'react';
 import type { AmbassadorPayout } from '@/types/ambassador.types';
+import type { StellarNetwork } from '@/constants/stellar';
+import { env } from '@/utils/env.utils';
 import { getPayoutExplorerUrl } from '@/utils/ambassador.utils';
 import { ExternalLink, CheckCircle2, Clock, Coins } from 'lucide-react';
 
 export interface PayoutsTableProps {
 	payouts: AmbassadorPayout[];
-	network?: 'public' | 'testnet';
+	network?: StellarNetwork;
 }
 
 export const PayoutsTable: React.FC<PayoutsTableProps> = ({
 	payouts,
-	network = 'public',
+	network = env.VITE_STELLAR_NETWORK,
 }) => {
 	if (payouts.length === 0) {
 		return (

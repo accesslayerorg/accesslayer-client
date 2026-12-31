@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { useBundleBuyMutation } from '../useBundleBuy';
 import { useBundleCartStore } from '@/hooks/useBundleCartStore';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
@@ -16,6 +15,7 @@ vi.mock('@/utils/toast.util', () => ({
 		error: vi.fn(),
 		loading: vi.fn(),
 		message: vi.fn(),
+		transactionSuccess: vi.fn(),
 	},
 }));
 

@@ -11,11 +11,16 @@ import {
 } from '@/services/referral.service';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 import {
 	aggregateReferralEarnings,
 	buildReferralLink,
 	type ReferralEarnings,
 } from '@/utils/referral.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 /**
  * Referral programme summary for a wallet (#963).
@@ -62,16 +67,17 @@ export function useReferredWallets(wallet: string | undefined) {
 	});
 }
 
-const CLAIM_LATENCY_MS = 900;
-
 async function submitReferralClaim(wallet: string, amountXlm: number) {
 	// In production this signs and submits the referral reward `claim` call
-	// with the wallet and amount. No contract wiring exists yet, so simulate
-	// the signing latency and resolve.
+	// with the wallet and amount. No contract wiring exists yet, so only
+	// simulate it in demo mode (#1559).
+	assertSimulatedActionAllowed('referral-rewards');
 	void wallet;
 	void amountXlm;
-	await new Promise<void>(resolve => window.setTimeout(resolve, CLAIM_LATENCY_MS));
-	return { success: true as const };
+	return requireTransactionHash({
+		success: true as const,
+		hash: createSimulatedTransactionHash(),
+	});
 }
 
 /**
@@ -90,12 +96,17 @@ export function useClaimReferralRewardsMutation(wallet: string) {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			referralService.invalidateReferralSummary(wallet);
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.referrals.all(),
 			});
-			showToast.success('Referral rewards claimed');
+			showToast.transactionSuccess(
+				'Referral rewards claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }

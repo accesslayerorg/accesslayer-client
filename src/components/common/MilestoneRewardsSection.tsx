@@ -14,6 +14,8 @@ import {
 } from '@/utils/milestoneRewards.utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface MilestoneRewardsSectionProps {
 	wallet: string;
@@ -37,6 +39,7 @@ export const MilestoneRewardsSection: React.FC<
 > = ({ wallet, className }) => {
 	const { data: keys = [], isLoading, isError } = useMilestoneRewards(wallet);
 	const claimMutation = useClaimMilestoneReward(wallet);
+	const simulatedClaim = getSimulatedActionState('milestone-rewards');
 
 	if (isLoading) {
 		return (
@@ -80,6 +83,7 @@ export const MilestoneRewardsSection: React.FC<
 			className={cn('space-y-6', className)}
 			data-testid="milestone-rewards-section"
 		>
+			<DemoDataBanner feature="milestone-rewards" />
 			{keys
 				.filter(key => key.milestones.length > 0)
 				.map(key => (
@@ -179,7 +183,11 @@ export const MilestoneRewardsSection: React.FC<
 												<Button
 													size="sm"
 													className="mt-1"
-													disabled={claimMutation.isPending}
+													disabled={
+														claimMutation.isPending ||
+														simulatedClaim.isBlocked
+													}
+													title={simulatedClaim.blockedReason ?? undefined}
 													onClick={() =>
 														claimMutation.mutate({
 															keyId: key.keyId,

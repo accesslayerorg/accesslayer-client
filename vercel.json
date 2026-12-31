@@ -1,3 +1,23 @@
 {
-	"rewrites": [{ "source": "/(.*)", "destination": "/" }]
+	"rewrites": [{ "source": "/(.*)", "destination": "/" }],
+	"headers": [
+		{
+			"source": "/(.*)",
+			"headers": [
+				{ "key": "X-Content-Type-Options", "value": "nosniff" },
+				{
+					"key": "Referrer-Policy",
+					"value": "strict-origin-when-cross-origin"
+				},
+				{
+					"key": "Permissions-Policy",
+					"value": "camera=(), microphone=(), geolocation=()"
+				},
+				{
+					"key": "Content-Security-Policy-Report-Only",
+					"value": "default-src 'self'; connect-src 'self' https: wss:; img-src 'self' data: https:; font-src 'self' data: https:; frame-ancestors 'self'"
+				}
+			]
+		}
+	]
 }

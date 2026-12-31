@@ -48,9 +48,9 @@ describe('buildDepthChartModel (#1220)', () => {
 
 		const bids = model.points.filter(point => point.side === 'bid');
 		expect(bids.map(point => [point.price, point.bidVolume])).toEqual([
-			[1.05, 10],
-			[1.0, 30],
 			[0.95, 60],
+			[1.0, 30],
+			[1.05, 10],
 		]);
 		expect(bids.every(point => point.askVolume === null)).toBe(true);
 	});

@@ -41,6 +41,8 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface BatchTradeDrawerProps {
 	open?: boolean;
@@ -80,6 +82,7 @@ export const BatchTradeDrawer: React.FC<BatchTradeDrawerProps> = ({
 	const itemCount = useBatchTradeStore(selectBatchItemCount);
 
 	const batchSwapMutation = useBatchSwapMutation();
+	const simulatedBatch = getSimulatedActionState('batch-trading');
 	const isSubmitting = batchSwapMutation.isPending;
 
 	const costSummary = sumBatchTotalCostStroops(items);
@@ -187,6 +190,11 @@ export const BatchTradeDrawer: React.FC<BatchTradeDrawerProps> = ({
 								</button>
 							</div>
 						</div>
+
+						<DemoDataBanner
+							feature="batch-trading"
+							className="mx-5 mt-3"
+						/>
 
 						{/* Item List */}
 						<ScrollArea className="min-h-0 flex-1">
@@ -556,7 +564,10 @@ export const BatchTradeDrawer: React.FC<BatchTradeDrawerProps> = ({
 
 							<Button
 								onClick={handleSubmit}
-								disabled={!hasItems || isSubmitting}
+								disabled={
+									!hasItems || isSubmitting || simulatedBatch.isBlocked
+								}
+								title={simulatedBatch.blockedReason ?? undefined}
 								className="w-full rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-amber-500/10"
 								aria-label={
 									hasItems

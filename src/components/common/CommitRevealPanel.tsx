@@ -12,6 +12,7 @@ import showToast from '@/utils/toast.util';
 import CommitForm from '@/components/common/CommitForm';
 import RevealForm from '@/components/common/RevealForm';
 import PhaseCountdown from '@/components/common/PhaseCountdown';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 interface CommitRevealPanelProps {
 	keyId: string;
@@ -121,6 +122,10 @@ const CommitRevealPanel: FC<CommitRevealPanelProps> = ({
 						Commit an order privately, then reveal it before the reveal
 						window closes to participate in settlement.
 					</p>
+					<DemoDataBanner
+						feature="auction-bids"
+						className="mt-3 max-w-xl"
+					/>
 				</div>
 				<PhaseCountdown
 					phase={phaseState.phase}

@@ -2,6 +2,15 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, RouterProvider, createMemoryRouter, useParams } from 'react-router';
 import TrendingCreators from '../TrendingCreators';
+import { TRENDING_CREATOR_FIXTURES } from '@/test/fixtures/trendingCreators.fixtures';
+
+vi.mock('@/hooks/useCreatorPrices', () => ({
+	useCreatorPrices: () => ({
+		data: TRENDING_CREATOR_FIXTURES,
+		isLoading: false,
+		isError: false,
+	}),
+}));
 import userEvent from '@testing-library/user-event';
 
 // Mock IntersectionObserver since it's not available in jsdom

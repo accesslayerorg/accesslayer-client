@@ -18,6 +18,8 @@ import {
 	truncateTxHash,
 } from '@/constants/stellar';
 import { env } from '@/utils/env.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface ProtocolRevenueClaimProps {
 	walletAddress: string;
@@ -52,9 +54,13 @@ const ProtocolRevenueClaim: React.FC<ProtocolRevenueClaimProps> = ({
 		onAppended: appendHistory,
 	});
 
+	const simulatedClaim = getSimulatedActionState('protocol-revenue');
 	const isClaiming =
 		claimOneMutation.isPending || claimAllMutation.isPending;
-	const canClaimAll = hasClaimableRevenue(totalClaimable) && !isClaiming;
+	const canClaimAll =
+		hasClaimableRevenue(totalClaimable) &&
+		!isClaiming &&
+		!simulatedClaim.isBlocked;
 
 	const handleClaimOne = (creatorId: string, amount: number) => {
 		if (amount <= 0 || claimOneMutation.isPending) return;
@@ -131,11 +137,14 @@ const ProtocolRevenueClaim: React.FC<ProtocolRevenueClaimProps> = ({
 				<Button
 					onClick={handleClaimAll}
 					disabled={!canClaimAll}
+					title={simulatedClaim.blockedReason ?? undefined}
 					data-testid="revenue-claim-all"
 				>
 					{claimAllMutation.isPending ? 'Claiming…' : 'Claim all'}
 				</Button>
 			</div>
+
+			<DemoDataBanner feature="protocol-revenue" className="mb-6" />
 
 			{!hasClaimableRevenue(totalClaimable) ? (
 				<EmptyState
@@ -167,7 +176,8 @@ const ProtocolRevenueClaim: React.FC<ProtocolRevenueClaimProps> = ({
 									size="sm"
 									variant="outline"
 									className="rounded-xl"
-									disabled={isClaiming}
+									disabled={isClaiming || simulatedClaim.isBlocked}
+									title={simulatedClaim.blockedReason ?? undefined}
 									onClick={() =>
 										handleClaimOne(
 											entry.position.creatorId,

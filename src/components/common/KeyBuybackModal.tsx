@@ -21,6 +21,8 @@ import {
 import { CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface KeyBuybackModalProps {
 	open: boolean;
@@ -63,6 +65,7 @@ export default function KeyBuybackModal({
 	const terms = explicitTerms ?? contractBuyback?.terms;
 
 	const buybackMutation = useSubmitKeyBuybackMutation(userAddress);
+	const simulatedBuyback = getSimulatedActionState('key-buybacks');
 	const isSubmitting = buybackMutation.isPending;
 
 	useEffect(() => {
@@ -272,6 +275,8 @@ export default function KeyBuybackModal({
 							</DialogDescription>
 						</DialogHeader>
 
+						<DemoDataBanner feature="key-buybacks" />
+
 						{/* Breakdown Card */}
 						<div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
 							<div className="flex items-center justify-between">
@@ -341,7 +346,12 @@ export default function KeyBuybackModal({
 								onClick={() => {
 									void handleConfirmBuyback();
 								}}
-								disabled={isSubmitting || holdingsCount <= 0}
+								disabled={
+									isSubmitting ||
+									holdingsCount <= 0 ||
+									simulatedBuyback.isBlocked
+								}
+								title={simulatedBuyback.blockedReason ?? undefined}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
 								data-testid="confirm-buyback-button"

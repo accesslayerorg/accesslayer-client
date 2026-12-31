@@ -5,6 +5,7 @@ import type { KeyFactoryDraft } from '@/utils/keyFactory.utils';
 import { parseWhitelistInput } from '@/utils/keyFactory.utils';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 import { isKeyFactoryWhitelisted } from '@/utils/factoryAccess';
 
 /** How often the wizard re-checks a submitted deployment. */
@@ -66,20 +67,27 @@ export function useDeployCreatorKeyMutation(deployer: string) {
 
 	return useMutation({
 		mutationKey: ['contract', 'deploy_creator_key', deployer],
-		mutationFn: ({ draft }: DeployCreatorKeyVariables) =>
-			keyFactoryService.deployCreatorKey({
-				deployer,
-				draft,
-				whitelist: parseWhitelistInput(draft.whitelistInput).addresses,
-			}),
+		mutationFn: async ({ draft }: DeployCreatorKeyVariables) =>
+			requireTransactionHash(
+				await keyFactoryService.deployCreatorKey({
+					deployer,
+					draft,
+					whitelist: parseWhitelistInput(draft.whitelistInput).addresses,
+				})
+			),
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
 			});
-			showToast.success('Deployment submitted');
+			showToast.transactionSuccess(
+				'Deployment submitted',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }

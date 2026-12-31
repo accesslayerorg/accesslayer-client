@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import {
 	useKeyBuyback,
 	useSubmitKeyBuybackMutation,
@@ -133,7 +133,7 @@ describe('useKeyBuyback and useSubmitKeyBuybackMutation', () => {
 			expect(receipt.quantity).toBe(10);
 			expect(receipt.buybackPriceStroops).toBe(1_500_000);
 			expect(receipt.totalPayoutStroops).toBe(15_000_000);
-			expect(receipt.txHash).toMatch(/^0x[a-f0-9]{32}$/);
+			expect(receipt.txHash).toMatch(/^0x[a-f0-9]{64}$/);
 			expect(receipt.settledAt).toBeDefined();
 
 			// Verify that the position was cleared from cache

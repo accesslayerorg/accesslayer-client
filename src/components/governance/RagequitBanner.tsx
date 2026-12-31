@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { RagequitModal } from '@/components/governance/RagequitModal';
 import { useRagequit } from '@/hooks/useRagequit';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface RagequitBannerProps {
 	proposalId: string;
@@ -84,6 +86,8 @@ export const RagequitBanner: React.FC<RagequitBannerProps> = ({
 		);
 	}
 
+	const simulatedExit = getSimulatedActionState('ragequit');
+
 	return (
 		<section
 			className={cn(
@@ -92,6 +96,7 @@ export const RagequitBanner: React.FC<RagequitBannerProps> = ({
 			)}
 			data-testid="ragequit-banner"
 		>
+			<DemoDataBanner feature="ragequit" />
 			<div className="flex flex-wrap items-start justify-between gap-4">
 				<div className="space-y-1">
 					<div className="flex items-center gap-2">
@@ -175,6 +180,8 @@ export const RagequitBanner: React.FC<RagequitBannerProps> = ({
 						<Button
 							type="button"
 							onClick={() => setIsModalOpen(true)}
+							disabled={simulatedExit.isBlocked}
+							title={simulatedExit.blockedReason ?? undefined}
 							className="bg-red-500 hover:bg-red-600 text-white font-semibold gap-1.5 shadow-lg shadow-red-950/50"
 							data-testid="ragequit-exit-button"
 						>

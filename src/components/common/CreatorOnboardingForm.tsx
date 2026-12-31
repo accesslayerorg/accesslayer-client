@@ -3,6 +3,7 @@ import { FormInput } from './FormInput';
 import Stepper from './Stepper';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 
 export interface CreatorOnboardingFormData {
 	name: string;
@@ -51,6 +52,7 @@ export const CreatorOnboardingForm: React.FC<
 	const [currentStep, setCurrentStep] = useState(() => getStartingStep(formData));
 
 	const initialDataRef = React.useRef(formData);
+	const { confirm, dialog } = useConfirmDialog();
 
 	useEffect(() => {
 		initialDataRef.current = {
@@ -97,9 +99,18 @@ export const CreatorOnboardingForm: React.FC<
 		initialDataRef.current = { ...formData };
 	};
 
-	const handleReset = () => {
-		if (isDirty && !confirm('Discard unsaved changes?')) {
-			return;
+	const handleReset = async () => {
+		if (isDirty) {
+			const confirmed = await confirm({
+				title: 'Discard unsaved changes',
+				description:
+					'Discarding clears the edits on this form and restores the last saved profile values.',
+				confirmLabel: 'Discard changes',
+				destructive: true,
+			});
+			if (!confirmed) {
+				return;
+			}
 		}
 		setFormData(initialDataRef.current);
 		setTouched({});
@@ -171,7 +182,9 @@ export const CreatorOnboardingForm: React.FC<
 				<Button
 					type="button"
 					variant="outline"
-					onClick={handleReset}
+					onClick={() => {
+						void handleReset();
+					}}
 					disabled={!isDirty}
 				>
 					Discard
@@ -183,6 +196,7 @@ export const CreatorOnboardingForm: React.FC<
 					You have unsaved changes. They will be lost if you leave this page.
 				</div>
 			)}
+			{dialog}
 		</form>
 	);
 };

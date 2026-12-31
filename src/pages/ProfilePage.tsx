@@ -47,6 +47,7 @@ import {
 import { computeStakingPortfolioValueStroops } from '@/utils/stakingPositions.utils';
 import { cn } from '@/lib/utils';
 import VestingPositionsSection from '@/components/common/VestingPositionsSection';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const TABS = [
 	{ label: 'Holdings', value: 'holdings', icon: <BarChart2 /> },
@@ -302,6 +303,8 @@ export default function ProfilePage() {
 						</div>
 					)}
 				</div>
+
+				<DemoDataBanner feature="profile-sample-data" />
 
 				<PortfolioSummaryHeader
 					heldValueStroops={portfolioValue.totalStroops}

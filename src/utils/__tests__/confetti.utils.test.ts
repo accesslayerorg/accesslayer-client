@@ -6,7 +6,7 @@ import {
 	playPurchaseConfetti,
 } from '../confetti.utils';
 
-const HAS_BOUGHT_KEY = 'has_bought';
+const HAS_BOUGHT_KEY = 'accesslayer:v1:has-bought';
 
 // Mock canvas-confetti so it doesn't touch a real canvas in jsdom.
 vi.mock('canvas-confetti', () => ({

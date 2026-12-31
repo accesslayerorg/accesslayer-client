@@ -1,0 +1,97 @@
+// Unused-code checker configuration (#1561).
+//
+// Run locally with `pnpm knip`. CI runs `pnpm knip:ci`, which reports
+// findings without failing until the enforcement date set in
+// .github/workflows/ci.yml, and fails on new findings after it.
+//
+// How to handle a false positive is documented in docs/unused-code-checker.md.
+// Every allowlist entry below must say why it is kept.
+{
+	"$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+
+	// The Vite, Vitest, ESLint and TypeScript plugins add src/main.tsx,
+	// the test files and the tool configs as entries automatically.
+	"entry": [
+		// Registered at runtime by URL in src/main.tsx
+		// (navigator.serviceWorker.register('/service-worker.js')), so no
+		// import points at it.
+		"public/service-worker.js",
+
+		// shadcn/ui primitives are kept as a component library even when no
+		// screen uses a given primitive yet.
+		"src/components/ui/*.tsx",
+
+		// Shared building blocks that the contributor docs point people to.
+		// Remove the doc reference before removing the file.
+		"src/components/common/FormDate.tsx", // docs/shared-components.md
+		"src/components/common/FormSelector.tsx", // docs/shared-components.md
+		"src/components/common/NetworkBadge.tsx", // docs/NetworkBadge.md
+		"src/components/common/PendingOnboardingPlaceholder.tsx", // docs/adding-page-routes.md
+		"src/forms/FormField.tsx", // src/forms/README.md
+		"src/utils/claimActionDisabledReason.ts", // docs/ClaimActionHelperText-DisabledReason.md
+
+		// Data source named in PortfolioPerformanceChart's docs and mocked by
+		// src/pages/__tests__/LandingPage.portfolioHistory.integration.test.tsx.
+		"src/hooks/usePortfolioHistory.ts",
+
+		// Feature UI that was merged for a tracked issue but is not mounted on
+		// any route or screen yet. Kept until a maintainer either wires it in
+		// or removes it; delete the line when that happens.
+		"src/pages/BacktestPage.tsx",
+		"src/pages/CollectionDetailPage.tsx",
+		"src/pages/CollectionsPage.tsx",
+		"src/pages/ScreenerPage.tsx",
+		"src/components/common/AuctionPhaseBanner.tsx",
+		"src/components/common/BackHeader.tsx",
+		"src/components/common/BootstrapPriceChart.tsx",
+		"src/components/common/CategoryTag.tsx",
+		"src/components/common/CompactEmptyWalletState.tsx",
+		"src/components/common/ContractVersionBadge.tsx",
+		"src/components/common/DividendPoolSection.tsx",
+		"src/components/common/FollowerCountPill.tsx",
+		"src/components/common/KeyInsurancePurchaseFlow.tsx",
+		"src/components/common/LiquidityBootstrappingAuctionUI.tsx",
+		"src/components/common/LiquidityReservePanel.tsx",
+		"src/components/common/PendingTxModal.tsx",
+		"src/components/common/PriceAlertDialog.tsx",
+		"src/components/common/PriceAlertsSection.tsx",
+		"src/components/common/RecentBuyerActivityFeed.tsx",
+		"src/components/common/SigningProgress.tsx",
+		"src/components/common/StaleBadge.tsx",
+		"src/components/common/TransactionStatusBadge.tsx",
+		"src/components/common/TwapChart.tsx",
+		"src/components/common/VoteDelegationPanel.tsx",
+		"src/components/creator/CoCreatorManagementPanel.tsx",
+		"src/components/creator/CommunityPolls.tsx",
+		"src/components/creator/KeySplitPanel.tsx",
+		"src/components/creator/TipLeaderboard.tsx",
+		"src/components/holdings/TriggerModal.tsx",
+		"src/components/home/ActivityFeed.tsx",
+		"src/components/otc/NewOtcTradeWizard.tsx",
+		"src/components/swap/PositionCalculatorDrawer.tsx",
+	],
+
+	"ignore": [
+		// Output folder of `pnpm typechain`; regenerated, never hand-edited.
+		"src/types/contracts/**",
+	],
+
+	"ignoreDependencies": [
+		// Loaded by the TypeChain CLI through `--target ethers-v6` in the
+		// `typechain` script, not imported from source.
+		"@typechain/ethers-v6",
+	],
+
+	// Unused exports, exported types and duplicate exports are reported but do
+	// not fail CI yet: there are several hundred of them, and many are kept on
+	// purpose as a module's public surface. Tighten these to "error" once the
+	// backlog is worked down.
+	"rules": {
+		"exports": "warn",
+		"types": "warn",
+		"nsExports": "warn",
+		"nsTypes": "warn",
+		"duplicates": "warn",
+		"enumMembers": "warn",
+	},
+}

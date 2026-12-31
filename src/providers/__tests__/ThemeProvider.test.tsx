@@ -196,7 +196,7 @@ describe('useTheme outside a provider', () => {
 	it('throws a descriptive error', () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-		expect(() => render(<ThemeProbe />)).toThrow(
+		expect(() => renderHook(() => useTheme())).toThrow(
 			'useTheme must be used within a ThemeProvider'
 		);
 

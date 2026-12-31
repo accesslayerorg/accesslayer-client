@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import {
 	useTradeCooldownStatus,
 	invalidateTradeCooldownStatus,
@@ -17,6 +16,9 @@ vi.mock('@/services/course.service', async importOriginal => {
 		courseService: {
 			...original.courseService,
 			getTradeCooldownStatus: vi.fn(),
+			// Per-wallet endpoint (#1653): 404 -> null, so the key-level
+			// endpoint these tests drive stays in charge.
+			getKeyWalletCooldown: vi.fn(async () => null),
 		},
 	};
 });

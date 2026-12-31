@@ -111,7 +111,7 @@ export function PendingTransactionProvider({
 	);
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- The hook is exported alongside its context provider.
 export function usePendingTransactions(): PendingTransactionContextValue {
 	const ctx = useContext(PendingTransactionContext);
 	if (!ctx) {

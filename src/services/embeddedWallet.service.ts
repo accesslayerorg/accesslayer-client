@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { BaseApiService, type APIResponse } from './api.service';
 import {
 	PasskeyError,
@@ -68,7 +69,7 @@ export type ReauthPurpose = 'sign' | 'export';
 export const EMBEDDED_SESSION_KEY = 'accesslayer.embeddedWallet.session';
 
 type SessionStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-const defaultStorage = (): SessionStorage | null => (typeof window === 'undefined' ? null : window.localStorage);
+const defaultStorage = (): SessionStorage | null => (typeof window === 'undefined' ? null : safeLocalStorage);
 
 export function readEmbeddedSession(storage: SessionStorage | null = defaultStorage()): EmbeddedSession | null {
 	try {

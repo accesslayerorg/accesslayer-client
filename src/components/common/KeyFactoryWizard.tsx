@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2, Loader2, Rocket } from 'lucide-react';
-import WhitelistUploadInput from '@/components/common/WhitelistUploadInput';
+import WhitelistUploadInput from '@/components/admin/WhitelistUploadInput';
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import { truncateTxHash } from '@/constants/stellar';
 import { Button } from '@/components/ui/button';

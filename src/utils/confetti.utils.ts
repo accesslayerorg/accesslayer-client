@@ -1,3 +1,4 @@
+import { safeLocalStorage, STORAGE_KEYS } from '@/lib/storage';
 import confetti from 'canvas-confetti';
 import { logger } from '@/utils/logger';
 
@@ -8,7 +9,7 @@ function launchConfetti(options: Parameters<typeof confetti>[0]): void {
 	});
 }
 
-const HAS_BOUGHT_KEY = 'has_bought';
+const HAS_BOUGHT_KEY = STORAGE_KEYS.hasBought;
 
 /**
  * Play a confetti animation for the specified duration, then clean up
@@ -75,7 +76,7 @@ export function playAchievementConfetti(): void {
  */
 export function hasBoughtBefore(): boolean {
 	if (typeof window === 'undefined') return true;
-	return window.localStorage.getItem(HAS_BOUGHT_KEY) === 'true';
+	return safeLocalStorage.getItem(HAS_BOUGHT_KEY) === 'true';
 }
 
 /**
@@ -84,7 +85,7 @@ export function hasBoughtBefore(): boolean {
  */
 export function markHasBought(): void {
 	if (typeof window === 'undefined') return;
-	window.localStorage.setItem(HAS_BOUGHT_KEY, 'true');
+	safeLocalStorage.setItem(HAS_BOUGHT_KEY, 'true');
 }
 
 /**

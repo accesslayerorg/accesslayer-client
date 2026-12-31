@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	FreighterSigner,
@@ -52,7 +53,7 @@ export function useSigner(
 ): UseSignerResult {
 	const storage =
 		dependencies.storage ??
-		(typeof window !== 'undefined' ? window.localStorage : undefined);
+		(typeof window !== 'undefined' ? safeLocalStorage : undefined);
 	const [preference, setPreferenceState] = useState<SignerType>(() =>
 		storage?.getItem(SIGNER_PREFERENCE_KEY) === 'hardware'
 			? 'hardware'

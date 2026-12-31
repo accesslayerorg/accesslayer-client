@@ -6,6 +6,7 @@ import {
 	summarizePayouts,
 } from '@/utils/ambassador.utils';
 import type { AmbassadorPayout } from '@/types/ambassador.types';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 describe('Ambassador Utilities (#1478)', () => {
 	describe('calculateAmbassadorTier', () => {
@@ -61,11 +62,17 @@ describe('Ambassador Utilities (#1478)', () => {
 	});
 
 	describe('getPayoutExplorerUrl', () => {
-		it('returns Stellar Expert tx URL when hash is provided', () => {
-			expect(getPayoutExplorerUrl('abc123', 'public')).toBe(
-				'https://stellar.expert/explorer/public/tx/abc123'
+		it('returns the testnet Stellar Expert tx URL when hash is provided', () => {
+			expect(getPayoutExplorerUrl('abc123', 'testnet')).toBe(
+				buildStellarExpertTxUrl('abc123', 'testnet')
 			);
 			expect(getPayoutExplorerUrl(undefined)).toBeNull();
+		});
+
+		it('uses the public Stellar Expert URL for mainnet', () => {
+			expect(getPayoutExplorerUrl('abc123', 'mainnet')).toBe(
+				buildStellarExpertTxUrl('abc123', 'mainnet')
+			);
 		});
 	});
 

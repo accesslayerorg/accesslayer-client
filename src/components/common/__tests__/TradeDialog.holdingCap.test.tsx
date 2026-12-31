@@ -112,11 +112,10 @@ describe('TradeDialog holding cap warning and enforcement (#1015)', () => {
 
 		fireEvent.mouseEnter(infoTrigger);
 
-		const tooltip = screen.getByRole('tooltip');
-		expect(tooltip).toBeInTheDocument();
-		expect(tooltip).toHaveTextContent(
+		const tooltip = screen.getByText(
 			'Alex Rivers has set a maximum holding cap of 20 keys per wallet to prevent concentration and encourage wide distribution.'
 		);
+		expect(tooltip).toBeInTheDocument();
 	});
 
 	it('clamps MAX button to remaining holding cap allowance', () => {

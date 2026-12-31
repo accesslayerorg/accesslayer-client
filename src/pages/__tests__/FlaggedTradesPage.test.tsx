@@ -38,7 +38,7 @@ function renderPage(url = '/admin/flagged-trades') {
 
 describe('FlaggedTradesPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
     vi.mocked(svc.fetchTradeFlags).mockResolvedValue({
       items: [flag('1'), flag('2')],
       nextCursor: null,
@@ -78,6 +78,12 @@ describe('FlaggedTradesPage', () => {
   });
 
   it('requires a note, then confirms and removes the row', async () => {
+    vi.mocked(svc.fetchTradeFlags)
+      .mockResolvedValueOnce({
+        items: [flag('1'), flag('2')],
+        nextCursor: null,
+      })
+      .mockResolvedValue({ items: [flag('2')], nextCursor: null });
     renderPage();
     const rows = await screen.findAllByText('circular');
     await userEvent.click(rows[0]);

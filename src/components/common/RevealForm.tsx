@@ -6,6 +6,7 @@ import {
 	parseLaunchOrderBackup,
 	type LaunchOrderSecret,
 } from '@/utils/launchCommitReveal.utils';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 interface RevealFormProps {
 	keyId: string;
@@ -23,6 +24,7 @@ const RevealForm: FC<RevealFormProps> = ({
 	onSecretChange,
 }) => {
 	const mutation = useRevealLaunchOrderMutation(keyId);
+	const simulatedReveal = getSimulatedActionState('auction-bids');
 	const [error, setError] = useState<string | null>(null);
 
 	const revealOrder = async () => {
@@ -96,7 +98,10 @@ const RevealForm: FC<RevealFormProps> = ({
 						type="button"
 						data-testid="launch-reveal-submit"
 						onClick={() => void revealOrder()}
-						disabled={!isRevealable || mutation.isPending}
+						disabled={
+							!isRevealable || mutation.isPending || simulatedReveal.isBlocked
+						}
+						title={simulatedReveal.blockedReason ?? undefined}
 					>
 						{mutation.isPending ? 'Revealing…' : 'Reveal order'}
 					</Button>

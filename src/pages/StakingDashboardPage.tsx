@@ -32,6 +32,8 @@ import { formatCountdownTime } from '@/utils/lockupCountdown.utils';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
 import type { StakingPosition } from '@/services/stakingPositions.service';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 // ── Lock period configuration ───────────────────────────────────────────
 
@@ -117,6 +119,7 @@ function StakeForm({
 	const [quantity, setQuantity] = useState('');
 	const [lockPeriodIdx, setLockPeriodIdx] = useState(0);
 	const stakeMutation = useStakeKeysMutation(address);
+	const simulatedStake = getSimulatedActionState('key-staking');
 
 	const availableKeys = useMemo(
 		() => holdings.filter(h => (h.quantity ?? 0) > 0),
@@ -297,7 +300,10 @@ function StakeForm({
 			<Button
 				type="button"
 				onClick={handleStake}
-				disabled={!isValid || stakeMutation.isPending}
+				disabled={
+					!isValid || stakeMutation.isPending || simulatedStake.isBlocked
+				}
+				title={simulatedStake.blockedReason ?? undefined}
 				data-testid="stake-submit"
 				className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-black transition-colors hover:bg-amber-400 disabled:bg-white/10 disabled:text-white/30"
 			>
@@ -319,6 +325,7 @@ function PositionRow({
 	const [nowMs, setNowMs] = useState(() => Date.now());
 	const unstakeMutation = useUnstakeKeysMutation(address);
 	const claimMutation = useClaimStakingRewardsMutation(address);
+	const simulatedStaking = getSimulatedActionState('key-staking');
 
 	useEffect(() => {
 		const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -423,7 +430,8 @@ function PositionRow({
 					<Button
 						size="sm"
 						onClick={handleClaim}
-						disabled={claimMutation.isPending}
+						disabled={claimMutation.isPending || simulatedStaking.isBlocked}
+						title={simulatedStaking.blockedReason ?? undefined}
 						data-testid={`claim-rewards-${position.id}`}
 						className="rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
 					>
@@ -433,7 +441,12 @@ function PositionRow({
 				<Button
 					size="sm"
 					onClick={handleUnstake}
-					disabled={!unlocked || unstakeMutation.isPending}
+					disabled={
+						!unlocked ||
+						unstakeMutation.isPending ||
+						simulatedStaking.isBlocked
+					}
+					title={simulatedStaking.blockedReason ?? undefined}
 					data-testid={`unstake-${position.id}`}
 					className={cn(
 						'rounded-lg',
@@ -539,6 +552,8 @@ function StakingDashboardContent() {
 						the rewards accruing from the protocol reward pool.
 					</p>
 				</header>
+
+				<DemoDataBanner feature="key-staking" />
 
 				{/* Wallet not connected */}
 				{!isConnected && (

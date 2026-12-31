@@ -2,6 +2,7 @@
 import { Link } from 'react-router';
 import { useEscapeStatus } from '@/hooks/useEscapeStatus';
 import { formatCountdown } from '@/utils/escapeHatch.utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 /**
  * App-wide banner shown while the protocol emergency pause is active.
@@ -36,6 +37,7 @@ const EscapeBanner: React.FC = () => {
 						aria-hidden="true"
 					/>
 					<span>Protocol paused — emergency redemption</span>
+					<DemoDataBadge feature="escape-hatch" />
 				</div>
 				<div
 					className="flex items-center gap-2 font-mono text-amber-200"

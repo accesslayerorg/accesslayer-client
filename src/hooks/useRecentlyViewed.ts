@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -67,7 +68,7 @@ export const useRecentlyViewed = create<RecentlyViewedState>()(
 		}),
 		{
 			name: RECENTLY_VIEWED_STORAGE_KEY,
-			storage: createJSONStorage(() => localStorage),
+			storage: createJSONStorage(() => safeLocalStorage),
 			partialize: state => ({ keys: state.keys }),
 		}
 	)

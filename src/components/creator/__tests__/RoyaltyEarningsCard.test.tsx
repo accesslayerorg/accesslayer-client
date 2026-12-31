@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import RoyaltyEarningsCard from '../RoyaltyEarningsCard';
 import { royaltyService } from '@/services/royalty.service';
 import { renderWithProviders, TEST_CREATOR_ADDRESS } from '@/test';
+import { buildStellarExpertTxUrl } from '@/constants/stellar';
 
 vi.mock('@/services/royalty.service', () => ({
 	royaltyService: {
@@ -75,8 +76,11 @@ describe('RoyaltyEarningsCard (#987)', () => {
 		expect(screen.getByText(/10 XLM/)).toBeInTheDocument();
 		expect(
 			screen.getByRole('link', { name: /aaaa1111/ }).getAttribute('href')
-		).toContain(
-			'stellar.expert/explorer/testnet/tx/aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111'
+		).toBe(
+			buildStellarExpertTxUrl(
+				'aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111',
+				'testnet'
+			)
 		);
 	});
 

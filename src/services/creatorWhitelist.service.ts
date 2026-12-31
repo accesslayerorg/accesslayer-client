@@ -9,6 +9,34 @@ export interface CreatorWhitelistConfig {
 	keyId: string;
 	isWhitelistEnabled: boolean;
 	entries: WhitelistEntry[];
+	/** Whether transfers are restricted to allowlist wallets (#1674). */
+	allowlist_enabled?: boolean;
+	/** Number of wallets on the transfer allowlist (#1674). */
+	allowlist_size?: number;
+	/** Minimum transfer lock duration in seconds (#1674). */
+	transfer_lock_seconds?: number;
+}
+
+/** Fills in the transfer restriction metadata derived from a config. */
+function withTransferRestrictionMetadata(
+	config: CreatorWhitelistConfig
+): CreatorWhitelistConfig {
+	const lockSeconds = Number(config.transfer_lock_seconds ?? 0);
+	return {
+		...config,
+		allowlist_enabled:
+			config.allowlist_enabled ?? config.isWhitelistEnabled,
+		allowlist_size: config.entries.length,
+		transfer_lock_seconds:
+			Number.isFinite(lockSeconds) && lockSeconds > 0
+				? Math.floor(lockSeconds)
+				: 0,
+	};
+}
+
+export interface WhitelistApplicationPayload {
+	walletAddress: string;
+	message?: string;
 }
 
 export interface AllowlistImportInvalidRow {
@@ -41,17 +69,22 @@ class CreatorWhitelistService extends BaseApiService {
 	 */
 	async getWhitelist(
 		keyId: string,
-		initialData?: { isWhitelistEnabled?: boolean; entries?: WhitelistEntry[] }
+		initialData?: {
+			isWhitelistEnabled?: boolean;
+			entries?: WhitelistEntry[];
+			allowlist_enabled?: boolean;
+			transfer_lock_seconds?: number;
+		}
 	): Promise<CreatorWhitelistConfig> {
 		const cacheKey = whitelistCacheKey(keyId);
 		const cached = cacheManager.get<CreatorWhitelistConfig>(cacheKey);
-		if (cached) return cached;
+		if (cached) return withTransferRestrictionMetadata(cached);
 
 		try {
 			const response = await this.api.get<
 				APIResponse<CreatorWhitelistConfig>
 			>(`/keys/${keyId}/whitelist`);
-			const data = response.data.data;
+			const data = withTransferRestrictionMetadata(response.data.data);
 			cacheManager.set(cacheKey, data, WHITELIST_CACHE_TTL);
 			this.localStore.set(keyId, data);
 			return data;
@@ -63,13 +96,20 @@ class CreatorWhitelistService extends BaseApiService {
 					keyId,
 					isWhitelistEnabled: initialData?.isWhitelistEnabled ?? true,
 					entries: initialData?.entries ?? [],
+					allowlist_enabled:
+						initialData?.allowlist_enabled ??
+						initialData?.isWhitelistEnabled ??
+						true,
+					transfer_lock_seconds: initialData?.transfer_lock_seconds ?? 0,
 				};
 				this.localStore.set(keyId, current);
 			} else if (initialData?.entries && current.entries.length === 0) {
 				current.entries = initialData.entries;
 			}
-			cacheManager.set(cacheKey, current, WHITELIST_CACHE_TTL);
-			return current;
+			const normalized = withTransferRestrictionMetadata(current);
+			this.localStore.set(keyId, normalized);
+			cacheManager.set(cacheKey, normalized, WHITELIST_CACHE_TTL);
+			return normalized;
 		}
 	}
 
@@ -86,7 +126,7 @@ class CreatorWhitelistService extends BaseApiService {
 			const response = await this.api.post<
 				APIResponse<CreatorWhitelistConfig>
 			>(`/keys/${keyId}/whitelist`, { addresses });
-			const data = response.data.data;
+			const data = withTransferRestrictionMetadata(response.data.data);
 			cacheManager.set(cacheKey, data, WHITELIST_CACHE_TTL);
 			this.localStore.set(keyId, data);
 			return data;
@@ -106,13 +146,31 @@ class CreatorWhitelistService extends BaseApiService {
 				}
 			}
 
-			const updated: CreatorWhitelistConfig = {
+			const updated = withTransferRestrictionMetadata({
 				...current,
 				entries: [...current.entries, ...newEntries],
-			};
+			});
 			this.localStore.set(keyId, updated);
 			cacheManager.set(cacheKey, updated, WHITELIST_CACHE_TTL);
 			return updated;
+		}
+	}
+
+	/**
+	 * Submits an early-access whitelist application for a wallet.
+	 * POST /keys/:keyId/whitelist/apply
+	 */
+	async applyForWhitelistAccess(
+		keyId: string,
+		payload: WhitelistApplicationPayload
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/whitelist/apply`, {
+				walletAddress: payload.walletAddress,
+				message: payload.message ?? '',
+			});
+		} catch (error) {
+			throw this.handleError(error);
 		}
 	}
 
@@ -148,18 +206,18 @@ class CreatorWhitelistService extends BaseApiService {
 			const response = await this.api.delete<
 				APIResponse<CreatorWhitelistConfig>
 			>(`/keys/${keyId}/whitelist/${address}`);
-			const data = response.data.data;
+			const data = withTransferRestrictionMetadata(response.data.data);
 			cacheManager.set(cacheKey, data, WHITELIST_CACHE_TTL);
 			this.localStore.set(keyId, data);
 			return data;
 		} catch {
 			const current = await this.getWhitelist(keyId);
-			const updated: CreatorWhitelistConfig = {
+			const updated = withTransferRestrictionMetadata({
 				...current,
 				entries: current.entries.filter(
 					e => e.walletAddress.toUpperCase() !== address.toUpperCase()
 				),
-			};
+			});
 			this.localStore.set(keyId, updated);
 			cacheManager.set(cacheKey, updated, WHITELIST_CACHE_TTL);
 			return updated;
@@ -189,16 +247,16 @@ class CreatorWhitelistService extends BaseApiService {
 			const response = await this.api.post<
 				APIResponse<CreatorWhitelistConfig>
 			>(endpoint, { enabled });
-			const data = response.data.data;
+			const data = withTransferRestrictionMetadata(response.data.data);
 			cacheManager.set(cacheKey, data, WHITELIST_CACHE_TTL);
 			this.localStore.set(keyId, data);
 			return data;
 		} catch {
 			const current = await this.getWhitelist(keyId);
-			const updated: CreatorWhitelistConfig = {
+			const updated = withTransferRestrictionMetadata({
 				...current,
 				isWhitelistEnabled: enabled,
-			};
+			});
 			this.localStore.set(keyId, updated);
 			cacheManager.set(cacheKey, updated, WHITELIST_CACHE_TTL);
 			return updated;
@@ -227,6 +285,56 @@ class CreatorWhitelistService extends BaseApiService {
 		address: string
 	): Promise<CreatorWhitelistConfig> {
 		return this.removeAddress(keyId, address);
+	}
+
+	/**
+	 * Persists the transfer lock duration in seconds (#1674).
+	 * POST /keys/:keyId/transfer-lock
+	 */
+	async setTransferLockSeconds(
+		keyId: string,
+		transferLockSeconds: number
+	): Promise<CreatorWhitelistConfig> {
+		if (
+			!Number.isFinite(transferLockSeconds) ||
+			transferLockSeconds < 0
+		) {
+			throw new Error('Transfer lock seconds must be 0 or greater.');
+		}
+
+		const normalizedSeconds = Math.floor(transferLockSeconds);
+		const cacheKey = whitelistCacheKey(keyId);
+
+		try {
+			const response = await this.api.post<
+				APIResponse<CreatorWhitelistConfig>
+			>(`/keys/${keyId}/transfer-lock`, {
+				transfer_lock_seconds: normalizedSeconds,
+			});
+			const data = withTransferRestrictionMetadata({
+				...response.data.data,
+				transfer_lock_seconds: normalizedSeconds,
+			});
+			cacheManager.set(cacheKey, data, WHITELIST_CACHE_TTL);
+			this.localStore.set(keyId, data);
+			return data;
+		} catch {
+			const current = await this.getWhitelist(keyId);
+			const updated = withTransferRestrictionMetadata({
+				...current,
+				transfer_lock_seconds: normalizedSeconds,
+			});
+			this.localStore.set(keyId, updated);
+			cacheManager.set(cacheKey, updated, WHITELIST_CACHE_TTL);
+			return updated;
+		}
+	}
+
+	async set_transfer_lock_seconds(
+		keyId: string,
+		transferLockSeconds: number
+	): Promise<CreatorWhitelistConfig> {
+		return this.setTransferLockSeconds(keyId, transferLockSeconds);
 	}
 
 	/** Clears local cache and store (useful in test teardown). */

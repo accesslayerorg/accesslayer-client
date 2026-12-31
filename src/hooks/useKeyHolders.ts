@@ -15,7 +15,7 @@ export function useKeyHolders(keyId: string) {
 		queryFn: ({ pageParam }) =>
 			courseService.getHoldersPage(keyId, pageParam),
 		initialPageParam: null as string | null,
-		getNextPageParam: lastPage => lastPage.nextCursor,
+		getNextPageParam: lastPage => lastPage?.nextCursor ?? null,
 		enabled: !!keyId,
 	});
 
@@ -23,7 +23,7 @@ export function useKeyHolders(keyId: string) {
 		const seen = new Set<string>();
 		const result: KeyHolderEntry[] = [];
 		for (const page of query.data?.pages ?? []) {
-			for (const holder of page.holders) {
+			for (const holder of page?.holders ?? []) {
 				if (seen.has(holder.id)) continue;
 				seen.add(holder.id);
 				result.push(holder);
@@ -37,6 +37,8 @@ export function useKeyHolders(keyId: string) {
 		hasNextPage: query.hasNextPage,
 		isFetchingNextPage: query.isFetchingNextPage,
 		isLoading: query.isLoading,
+		isError: query.isError,
 		fetchNextPage: query.fetchNextPage,
+		refetch: query.refetch,
 	};
 }

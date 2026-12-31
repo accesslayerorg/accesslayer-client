@@ -1,6 +1,8 @@
 import { BaseApiService, type APIResponse } from './api.service';
 import { cacheManager } from '@/utils/cache.utils';
+import { getTransactionStatus } from '@/lib/stellar/horizonClient';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 import type {
 	CreatorRevenueSummary,
 	CreatorWithdrawalRecord,
@@ -12,7 +14,7 @@ import type {
 } from '@/types/creatorRevenue';
 import {
 	aggregateRevenueSummary,
-	buildMockWithdrawalTxHash,
+	discardLegacyWithdrawalHistory,
 	generateMockRevenueHistory,
 	loadCreatorDistributionHistory,
 	loadCreatorWithdrawalHistory,
@@ -107,75 +109,95 @@ class CreatorRevenueService extends BaseApiService {
 	/**
 	 * Fetches withdrawal history for a creator:
 	 * GET /creators/:id/revenue/withdrawals
+	 *
+	 * The server list is authoritative. Local storage only holds withdrawals
+	 * this browser submitted that the server does not list yet.
 	 */
 	async getCreatorWithdrawals(
 		creatorId: string
 	): Promise<CreatorWithdrawalRecord[]> {
-		const localRecords = loadCreatorWithdrawalHistory(creatorId);
+		discardLegacyWithdrawalHistory(creatorId);
+		const local = await Promise.all(
+			loadCreatorWithdrawalHistory(creatorId).map(record =>
+				this.settlePendingWithdrawal(record)
+			)
+		);
 
+		let remote: CreatorWithdrawalRecord[] | null = null;
 		try {
 			const response = await this.api.get<
 				APIResponse<CreatorWithdrawalRecord[]>
 			>(`/creators/${creatorId}/revenue/withdrawals`);
-			const remoteRecords = response.data.data;
-
-			if (Array.isArray(remoteRecords) && remoteRecords.length > 0) {
-				// Combine and deduplicate
-				const allMap = new Map<string, CreatorWithdrawalRecord>();
-				remoteRecords.forEach(r => allMap.set(r.id, r));
-				localRecords.forEach(r => allMap.set(r.id, r));
-				const merged = Array.from(allMap.values()).sort(
-					(a, b) => b.timestamp - a.timestamp
-				);
-				saveCreatorWithdrawalHistory(creatorId, merged);
-				return merged;
-			}
+			if (Array.isArray(response.data.data)) remote = response.data.data;
 		} catch {
-			// Ignore network error and return locally stored withdrawals
+			// Keep showing what was submitted from here until the server answers.
 		}
 
-		return localRecords;
+		const listed = new Set(remote?.map(r => r.transactionHash));
+		const unlisted = local.filter(r => !listed.has(r.transactionHash));
+		saveCreatorWithdrawalHistory(creatorId, unlisted);
+
+		return [...unlisted, ...(remote ?? [])].sort(
+			(a, b) => b.timestamp - a.timestamp
+		);
+	}
+
+	/**
+	 * Marks a pending withdrawal confirmed once Horizon reports its transaction
+	 * successful. Any other answer leaves it pending: Horizon lookups also report
+	 * network errors as failures, so only the server may mark a withdrawal failed.
+	 */
+	private async settlePendingWithdrawal(
+		record: CreatorWithdrawalRecord
+	): Promise<CreatorWithdrawalRecord> {
+		if (record.status !== 'pending') return record;
+
+		const { status } = await getTransactionStatus(record.transactionHash);
+		if (status !== 'confirmed') return record;
+
+		this.invalidateCreatorRevenue(record.creatorId);
+		return { ...record, status: 'confirmed' };
 	}
 
 	/**
 	 * Submits a claim transaction for the creator's net proceeds:
 	 * POST /creators/:id/revenue/withdraw
+	 *
+	 * Rejects, recording nothing, when the request fails or the response has no
+	 * transaction. The withdrawal stays pending until it is confirmed.
 	 */
 	async withdrawCreatorRevenue(
 		creatorId: string,
 		amount: number,
 		wallet?: string
 	): Promise<CreatorWithdrawalResult> {
-		const txHash = buildMockWithdrawalTxHash();
-		const claimedAt = Date.now();
+		const response = await this.api.post<
+			APIResponse<CreatorWithdrawalRecord>
+		>(`/creators/${creatorId}/revenue/withdraw`, { amount, wallet });
+
+		const submitted = response.data.data;
+		const txHash = submitted?.transactionHash?.trim();
+		if (!txHash || submitted.status === 'failed') {
+			throw new Error('Withdrawal was not submitted to the network');
+		}
+
+		const claimedAt = submitted.timestamp ?? Date.now();
 		const record: CreatorWithdrawalRecord = {
-			id: `wd-${claimedAt}-${txHash.slice(0, 8)}`,
+			id: submitted.id ?? `wd-${claimedAt}-${txHash.slice(0, 8)}`,
 			creatorId,
 			amount,
 			timestamp: claimedAt,
 			transactionHash: txHash,
-			status: 'confirmed',
+			status: submitted.status === 'confirmed' ? 'confirmed' : 'pending',
 			wallet,
 		};
 
-		try {
-			await this.api.post<APIResponse<CreatorWithdrawalRecord>>(
-				`/creators/${creatorId}/revenue/withdraw`,
-				{
-					amount,
-					wallet,
-					transactionHash: txHash,
-				}
-			);
-		} catch {
-			// If API route is not available, proceed with simulated on-chain transaction execution
-			await new Promise<void>(resolve => window.setTimeout(resolve, 800));
-		}
-
-		// Update local persistence
-		const current = loadCreatorWithdrawalHistory(creatorId);
-		const updated = [record, ...current];
-		saveCreatorWithdrawalHistory(creatorId, updated);
+		saveCreatorWithdrawalHistory(creatorId, [
+			record,
+			...loadCreatorWithdrawalHistory(creatorId).filter(
+				r => r.transactionHash !== txHash
+			),
+		]);
 
 		// Invalidate caches
 		this.invalidateCreatorRevenue(creatorId);
@@ -201,7 +223,7 @@ class CreatorRevenueService extends BaseApiService {
 		holderCount: number,
 		wallet?: string
 	): Promise<RevenueDistributionResult> {
-		await submitCreatorContractCall('distribute_revenue', {
+		const transaction = await submitCreatorContractCall('distribute_revenue', {
 			creatorId,
 			amount,
 			holderCount,
@@ -224,7 +246,12 @@ class CreatorRevenueService extends BaseApiService {
 
 		this.invalidateCreatorRevenue(creatorId);
 
-		return { success: true, record };
+		return requireTransactionHash({
+			success: true as const,
+			transactionHash: transaction.hash,
+			hash: transaction.hash,
+			record,
+		});
 	}
 
 	/**

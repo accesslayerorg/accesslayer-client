@@ -2,25 +2,28 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 /**
  * Staking dashboard contract mutations (#917).
  *
  * Stake, unstake, and claim-reward actions for the staking dashboard page.
- * The on-chain wiring is not in the client yet, so each mutation simulates
- * signing latency and resolves. On success the staking-positions and wallet
+ * The on-chain wiring is not in the client yet, so each mutation returns a
+ * demo-only transaction receipt. On success the staking-positions and wallet
  * holdings queries are invalidated so the dashboard reflects new state.
  */
 
-const SIGN_LATENCY_MS = 1200;
-
 async function submitStakingCall(fn: string, args: unknown) {
-	void fn;
+	assertSimulatedCallAllowed(fn);
 	void args;
-	await new Promise<void>(resolve =>
-		window.setTimeout(resolve, SIGN_LATENCY_MS)
-	);
-	return { success: true as const };
+	return requireTransactionHash({
+		success: true as const,
+		hash: createSimulatedTransactionHash(),
+	});
 }
 
 // ── Stake keys ──────────────────────────────────────────────────────────
@@ -44,14 +47,19 @@ export function useStakeKeysMutation(address: string) {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			showToast.success('Keys staked successfully');
+			showToast.transactionSuccess(
+				'Keys staked successfully',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }
@@ -75,14 +83,19 @@ export function useUnstakeKeysMutation(address: string) {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
-			showToast.success('Keys unstaked successfully');
+			showToast.transactionSuccess(
+				'Keys unstaked successfully',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }
@@ -109,11 +122,16 @@ export function useClaimStakingRewardsMutation(address: string) {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
-			showToast.success('Staking rewards claimed');
+			showToast.transactionSuccess(
+				'Staking rewards claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }

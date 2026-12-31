@@ -15,6 +15,8 @@ import {
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import type { StakingPosition } from '@/services/stakingPositions.service';
 import { cn } from '@/lib/utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface StakingPositionsListProps {
 	/** Wallet the positions belong to — identifies the stake being claimed. */
@@ -102,6 +104,7 @@ const StakingPositionsList: React.FC<StakingPositionsListProps> = ({
 	className,
 }) => {
 	const claimMutation = useClaimStakeMutation(walletAddress);
+	const simulatedClaim = getSimulatedActionState('key-staking');
 
 	if (isLoading) {
 		return (
@@ -148,6 +151,7 @@ const StakingPositionsList: React.FC<StakingPositionsListProps> = ({
 			className={cn('space-y-2', className)}
 			data-testid="staking-positions-list"
 		>
+			<DemoDataBadge feature="key-staking" />
 			<div className="mb-2 hidden items-center justify-between px-5 text-[10px] font-bold uppercase tracking-widest text-white/30 sm:flex">
 				<span className="flex-1">Key</span>
 				<div className="flex items-center gap-6">
@@ -236,9 +240,13 @@ const StakingPositionsList: React.FC<StakingPositionsListProps> = ({
 												})
 											}
 											disabled={
+												simulatedClaim.isBlocked ||
 												claimMutation.isPending ||
 												claimMutation.variables?.keyId ===
 													position.keyId
+											}
+											title={
+												simulatedClaim.blockedReason ?? undefined
 											}
 											data-testid={`staking-claim-${position.id}`}
 											className="mt-1 rounded-lg"

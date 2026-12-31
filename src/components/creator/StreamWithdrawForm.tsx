@@ -11,6 +11,8 @@ export interface StreamWithdrawFormProps {
 	claimableBalance: number;
 	onWithdraw: (amount: number) => Promise<void> | void;
 	isPending?: boolean;
+	/** When set, withdrawing is unavailable and this explains why. */
+	unavailableReason?: string | null;
 }
 
 export const StreamWithdrawForm: React.FC<StreamWithdrawFormProps> = ({
@@ -18,13 +20,15 @@ export const StreamWithdrawForm: React.FC<StreamWithdrawFormProps> = ({
 	claimableBalance,
 	onWithdraw,
 	isPending = false,
+	unavailableReason = null,
 }) => {
 	const [amount, setAmount] = useState<string>('');
 
 	const parsedAmount = Number(amount) || 0;
 	const isExceeding = parsedAmount > claimableBalance;
 	const isZeroOrNegative = parsedAmount <= 0;
-	const isDisabled = isExceeding || isZeroOrNegative || isPending;
+	const isDisabled =
+		isExceeding || isZeroOrNegative || isPending || Boolean(unavailableReason);
 
 	const { feeXlm, netAmountXlm } = calculateWithdrawalFee(parsedAmount);
 
@@ -122,6 +126,7 @@ export const StreamWithdrawForm: React.FC<StreamWithdrawFormProps> = ({
 			<Button
 				type="submit"
 				disabled={isDisabled}
+				title={unavailableReason ?? undefined}
 				className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs h-9 gap-1.5"
 				data-testid="stream-withdraw-submit"
 			>

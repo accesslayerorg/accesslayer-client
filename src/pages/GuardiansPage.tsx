@@ -24,6 +24,7 @@ import {
 	type GuardianConfig,
 	type GuardianSetErrors,
 } from '@/utils/socialRecovery.utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 interface GuardianSetupFormProps {
 	owner: string;
@@ -375,6 +376,8 @@ export default function GuardiansPage() {
 					Requests waiting for your approval
 				</Link>
 			</p>
+
+			<DemoDataBanner feature="social-recovery" className="mb-8" />
 
 			{loading ? (
 				<p className="text-sm text-muted-foreground" role="status">

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Bookmark } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import WalletStatusChip from '@/components/common/WalletStatusChip';
 import NotificationBell from '@/components/common/NotificationBell';
 import PendingTransactionsDrawer from '@/components/common/PendingTransactionsDrawer';
 import GlobalSearch from '@/components/common/GlobalSearch';
+import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import { useProfileStore } from '@/hooks/useProfileStore';
 import ThemeToggle from '@/components/common/ThemeToggle';
 import { Link } from 'react-router';
@@ -12,21 +14,11 @@ import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
 import Img from '@/components/common/Img';
-
-const navLinks = [
-	{ label: 'Marketplace', href: '/marketplace', external: false },
-	{ label: 'Discover', href: '/discovery', external: false },
-	{ label: 'Status', href: '/status', external: false },
-	{ label: 'Borrow', href: '/borrow', external: false },
-	{ label: 'About', href: '/about', external: false },
-	{
-		label: 'GitHub',
-		href: 'https://github.com/accesslayerorg',
-		external: true,
-	},
-];
+import { navLinks } from '@/components/home/navigation';
+import PriceTickerBar from '@/components/ticker/PriceTickerBar';
 
 export default function Header() {
+	const { t } = useTranslation();
 	const [scrolled, setScrolled] = useState(false);
 	const [batchOpen, setBatchOpen] = useState(false);
 	const profile = useProfileStore(state => state.profile);
@@ -57,7 +49,7 @@ export default function Header() {
 				<Link to="/" className="flex items-center gap-2.5 shrink-0">
 					<Img width={24} height={24} priority
 						src="/icons/logo.svg"
-						alt="Access Layer"
+						alt={t('nav.logoAlt')}
 						className={`size-6 sm:size-5 transition-all duration-300 ${scrolled ? 'opacity-60 invert' : 'opacity-70'}`}
 					/>
 					<span
@@ -80,7 +72,7 @@ export default function Header() {
 								rel="noopener noreferrer"
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{link.label}
+								{t(link.labelKey)}
 							</a>
 						) : (
 							<PrefetchLink
@@ -88,20 +80,20 @@ export default function Header() {
 								to={link.href}
 								className={`font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
 							>
-								{link.label}
+								{t(link.labelKey)}
 							</PrefetchLink>
 						)
 					)}
 					<PrefetchLink
 						to="/watchlist"
 						className={`relative inline-flex items-center gap-1.5 font-jakarta text-sm transition-colors duration-300 ${scrolled ? 'text-gray-500 hover:text-gray-900' : 'text-white/45 hover:text-white/80'}`}
-						aria-label={`Watchlist, ${watchlistCount} saved ${watchlistCount === 1 ? 'key' : 'keys'}`}
+						aria-label={t('nav.watchlistAria', { count: watchlistCount })}
 					>
 						<Bookmark
 							className="size-4 text-amber-400/80"
 							aria-hidden="true"
 						/>
-						Watchlist
+						{t('nav.watchlist')}
 						{watchlistCount > 0 && (
 							<span
 								data-testid="header-watchlist-badge"
@@ -127,9 +119,16 @@ export default function Header() {
 						onClick={() => setBatchOpen(true)}
 						className={`rounded-xl border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 ${scrolled ? '' : ''}`}
 					>
-						Batch Trade
+						{t('nav.batchTrade')}
 					</button>
 					<BatchTradePanel open={batchOpen} onOpenChange={setBatchOpen} />
+					<LanguageSwitcher
+						className={
+							scrolled
+								? 'text-gray-600 hover:bg-black/5'
+								: 'text-white/60 hover:bg-white/10'
+						}
+					/>
 					<ThemeToggle
 						className={
 							scrolled
@@ -157,6 +156,8 @@ export default function Header() {
 					<WalletStatusChip />
 				</div>
 			</div>
+			{/* Live price ticker, just below the header (#1483) */}
+			<PriceTickerBar />
 		</header>
 	);
 }

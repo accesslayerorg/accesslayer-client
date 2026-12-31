@@ -1,7 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
 import {
 	useClaimAllRevenueShareMutation,
 	useClaimRevenueShareMutation,
@@ -26,7 +25,7 @@ vi.mock('@/services/revenueShare.service', () => ({
 }));
 
 vi.mock('@/utils/toast.util', () => ({
-	default: { success: vi.fn(), error: vi.fn() },
+	default: { success: vi.fn(), error: vi.fn(), transactionSuccess: vi.fn() },
 }));
 
 const KEY_ID = 'key-1';
@@ -65,7 +64,7 @@ describe('useRevenueShare (#1223)', () => {
 		} as unknown as ReturnType<typeof useKeyHolders>);
 
 		vi.mocked(fetchRevenueShareDistributions).mockResolvedValue([]);
-		vi.mocked(claimRevenueShare).mockResolvedValue({ success: true });
+		vi.mocked(claimRevenueShare).mockResolvedValue({ success: true, hash: '0x' + 'a'.repeat(64) });
 	});
 
 	const wrapper = ({ children }: { children: ReactNode }) => (
@@ -193,7 +192,7 @@ describe('useRevenueShare (#1223)', () => {
 						releaseFirst = resolve;
 					});
 				}
-				return { success: true };
+				return { success: true, hash: '0x' + 'a'.repeat(64) };
 			}
 		);
 

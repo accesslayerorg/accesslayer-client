@@ -1,6 +1,5 @@
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
-import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import PageMeta from '@/components/common/PageMeta';
 import {

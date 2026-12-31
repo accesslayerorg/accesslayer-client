@@ -30,6 +30,11 @@ pr.md
 
 # MiMoCode
 .mimocode/
+
+# Local assistant tooling (not part of the app)
+.freebuff/
+.kiro/
+.kilo/
 # Test artifacts
 __snapshots__
 *.snap
@@ -42,3 +47,9 @@ Thumbs.db
 # Lock files from other package managers
 package-lock.json
 yarn.lock
+
+# Playwright (#1529)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

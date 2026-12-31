@@ -20,6 +20,7 @@ import {
 } from '@/services/wallet.service';
 import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
 import type { ReceivedGift } from '@/utils/giftKey.utils';
+import type { SignedTradePayload } from '@/utils/tradeSigning.utils';
 import type {
 	WalletBadge,
 	WalletBadgeMetrics,
@@ -27,6 +28,11 @@ import type {
 import { fetchTradeHistoryPage } from '@/services/tradeHistory.service';
 import { usePendingTxStore } from '@/hooks/usePendingTxStore';
 import { useStellarWallet } from '@/hooks/useStellarWallet';
+import { assertSimulatedCallAllowed } from '@/utils/demoMode.utils';
+import {
+	createSimulatedTransactionHash,
+	requireTransactionHash,
+} from '@/utils/onChainMutation.utils';
 
 export function useWallet() {
 	return useStellarWallet();
@@ -138,6 +144,14 @@ export interface TradeVariables {
 	/** Per-key curve overrides, when the creator has a custom curve. */
 	curveBasePriceStroops?: number | null;
 	curveGrowthFactor?: number | null;
+	/** Single-use nonce fetched from GET /nonce/:wallet. */
+	nonce?: string | null;
+	/** Wallet signature over the trade payload containing `nonce`. */
+	signature?: string | null;
+	/** Serialized trade payload message that was signed. */
+	signedMessage?: string | null;
+	/** Full signed trade payload sent to the backend. */
+	signedPayload?: SignedTradePayload | null;
 }
 
 /**
@@ -254,22 +268,9 @@ export function recordTradeCostBasis(
 		.recordSell(address, trade.creatorId, { quantity });
 }
 
-/**
- * Placeholder transaction hash for the stubbed trade submission. The on-chain
- * call that replaces the simulation populates this from
- * `sendTransactionResponse.hash`; until then the pending-transaction tracker
- * needs a 32-byte hash to display and poll.
- */
-function createSubmittedTradeHash(): string {
-	let hash = '';
-	for (let index = 0; index < 64; index += 1) {
-		hash += Math.floor(Math.random() * 16).toString(16);
-	}
-	return hash;
-}
-
 export function useTradeMutation(address: string) {
 	const queryClient = useQueryClient();
+	const { activeSigner } = useStellarWallet();
 	const addPendingTransaction = usePendingTxStore(
 		state => state.addPendingTransaction
 	);
@@ -277,15 +278,18 @@ export function useTradeMutation(address: string) {
 	const mutation = useMutation({
 		mutationKey: ['trade', address],
 		mutationFn: async (variables: TradeVariables) => {
-			// In production this would call the on-chain contract, passing
-			// `maxPriceStroops`/`minPriceStroops` as the contract's
-			// `max_price`/`min_price` slippage-protection arguments so the
-			// chain reverts the trade if the executed price moves against the
-			// user beyond their selected tolerance (#872). The `ref` field is
-			// accepted and can be used by instrumentation or contract calls.
-			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const, txHash: createSubmittedTradeHash() };
+			if (!activeSigner) {
+				throw new Error('Connect an active Stellar wallet signer to trade.');
+			}
+			return creatorKeysContractService.tradeKeys({
+				trader: address,
+				creatorId: variables.creatorId,
+				amount: variables.amount,
+				maxPriceStroops: variables.maxPriceStroops ?? undefined,
+				minPriceStroops: variables.minPriceStroops ?? undefined,
+				ref: variables.ref,
+				signer: activeSigner,
+			});
 		},
 		onMutate: async ({
 			creatorId,
@@ -457,12 +461,16 @@ export function useTradeMutation(address: string) {
 			const invalidatedKeys = [
 				queryKeys.wallet.holdings(address),
 				queryKeys.creators.all,
+				queryKeys.creators.feeTier(variables.creatorId),
 			];
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.creators.all,
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.creators.feeTier(variables.creatorId),
 			});
 
 			if (process.env.NODE_ENV !== 'test') {
@@ -498,10 +506,12 @@ async function submitWalletContractCall(
 		  }
 		| unknown
 ) {
-	void functionName;
+	assertSimulatedCallAllowed(functionName);
 	void args;
-	await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-	return { success: true as const };
+	return requireTransactionHash({
+		success: true as const,
+		hash: createSimulatedTransactionHash(),
+	});
 }
 
 export function useSelfFreezeMutation(address: string) {
@@ -603,10 +613,12 @@ export function useReinvestDividendMutation(address: string) {
 		mutationFn: async (variables: ReinvestDividendVariables) => {
 			// In production this submits the on-chain `reinvest_dividend`
 			// contract function with the holder's `key_id` (`variables.keyId`).
-			// Here we simulate latency and accept the payload.
+			// Demo mode returns a transaction receipt for the simulated action.
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async ({ keyId, keys, amount }: ReinvestDividendVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -702,21 +714,29 @@ export function useClaimStakeMutation(address: string) {
 	return useMutation({
 		mutationKey: ['claim-stake', address],
 		mutationFn: async (variables: ClaimStakeVariables) => {
+			assertSimulatedCallAllowed('key-staking');
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: () => {
+		onSuccess: result => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.holdings(address),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.wallet.stakingPositions(address),
 			});
-			showToast.success('Stake claimed');
+			showToast.transactionSuccess(
+				'Stake claimed',
+				undefined,
+				result.hash,
+				result.explorerUrl
+			);
 		},
 	});
 }
@@ -738,11 +758,11 @@ export function useRedeemDeprecatedKeyMutation(address: string) {
 	const mutation = useMutation({
 		mutationKey: ['redeem-deprecated-key', address],
 		mutationFn: async (variables: RedeemDeprecatedKeyVariables) => {
-			// In production this would call the on-chain `redeem` contract
-			// function for a deprecated key. Here we simulate latency.
 			void variables;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 900));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async ({ creatorId }: RedeemDeprecatedKeyVariables) => {
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -800,9 +820,12 @@ export function useBatchBuyMutation(address?: string) {
 		mutationKey: ['batch-buy', address],
 		mutationFn: async ({ orders }: { orders: BatchOrder[] }) => {
 			// Existing recipient batch buy flow (separate from key trading).
+			assertSimulatedCallAllowed('batch-trading');
 			void orders;
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
-			return { success: true as const };
+			return requireTransactionHash({
+				success: true as const,
+				hash: createSimulatedTransactionHash(),
+			});
 		},
 		onMutate: async () => {
 			// Optionally optimistic updates to holdings could be applied here.
@@ -817,7 +840,9 @@ export function useBatchBuyMutation(address?: string) {
 		onSuccess: () => {
 			// Invalidate caches that depend on market data.
 			void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void queryClient.invalidateQueries({ queryKey: ['wallet', 'holdings'] });
+			void queryClient.invalidateQueries({
+				queryKey: ['wallet', 'holdings'],
+			});
 		},
 	});
 
@@ -826,12 +851,46 @@ export function useBatchBuyMutation(address?: string) {
 
 export function useBatchTradeMutation(address?: string) {
 	const queryClient = useQueryClient();
+
 	return useMutation({
 		mutationKey: ['batch-trade', address],
-		mutationFn: async ({ orders }: { orders: BatchTradeOrder[] }) => {
-			await new Promise<void>(resolve => window.setTimeout(resolve, 1200));
-			const transactionHash = `batch-${Date.now().toString(16)}`;
-			return {
+		mutationFn: async ({
+			orders,
+			max_total_slippage_bps,
+		}: {
+			orders: BatchTradeOrder[];
+			max_total_slippage_bps: number;
+		}) => {
+			assertSimulatedCallAllowed('batch-trading');
+
+			if (
+				!Number.isInteger(max_total_slippage_bps) ||
+				max_total_slippage_bps <= 0 ||
+				max_total_slippage_bps > 5000
+			) {
+				throw new Error('Maximum batch slippage must be between 1 and 5000 basis points.');
+			}
+			if (orders.length < 1 || orders.length > 20) {
+				throw new Error('A batch must contain between 1 and 20 orders.');
+			}
+
+			for (const [index, order] of orders.entries()) {
+				if (!order.creatorId.trim()) {
+					throw new Error(`Order ${index + 1} is missing a creator key.`);
+				}
+				if (!Number.isInteger(order.quantity) || order.quantity < 1) {
+					throw new Error(`Order ${index + 1} must have a positive whole-key quantity.`);
+				}
+				if (!Number.isFinite(order.priceStroops) || order.priceStroops <= 0) {
+					throw new Error(`Order ${index + 1} is missing a valid price quote.`);
+				}
+				if (order.slippageBps !== max_total_slippage_bps) {
+					throw new Error('Every order must use the shared batch slippage envelope.');
+				}
+			}
+
+			const transactionHash = createSimulatedTransactionHash();
+			return requireTransactionHash({
 				success: true as const,
 				transactionHash,
 				results: orders.map(order => ({
@@ -840,19 +899,20 @@ export function useBatchTradeMutation(address?: string) {
 					quantity: order.quantity,
 					success: true as const,
 					transactionHash,
+					estimatedPriceStroops: order.priceStroops,
+					actualPriceStroops: null as number | null,
 					error: undefined as string | undefined,
 				})),
-			};
+			});
 		},
 		onSuccess: () => {
-			void void queryClient.invalidateQueries({ queryKey: ['creators'] });
-			void void queryClient.invalidateQueries({
+			void queryClient.invalidateQueries({ queryKey: ['creators'] });
+			void queryClient.invalidateQueries({
 				queryKey: ['wallet', 'holdings'],
 			});
 		},
 	});
 }
-
 export interface BatchTransferRecipient {
 	address: string;
 	quantity: number;
@@ -958,8 +1018,10 @@ export function useGiftKeyMutation(address?: string) {
 
 	return useMutation({
 		mutationKey: ['contract', 'gift_key', address],
-		mutationFn: (variables: GiftKeyVariables) =>
-			creatorKeysContractService.giftKey(variables),
+		mutationFn: async (variables: GiftKeyVariables) =>
+			requireTransactionHash(
+				await creatorKeysContractService.giftKey(variables)
+			),
 		onMutate: async ({ keyId, quantity }) => {
 			if (!address) return {};
 			const queryKey = queryKeys.wallet.holdings(address);
@@ -977,10 +1039,7 @@ export function useGiftKeyMutation(address?: string) {
 						return {
 							...holding,
 							liquidQuantity: Math.max(0, currentLiquid - quantity),
-							quantity: Math.max(
-								0,
-								(holding.quantity ?? 0) - quantity
-							),
+							quantity: Math.max(0, (holding.quantity ?? 0) - quantity),
 							pending: true,
 						};
 					})

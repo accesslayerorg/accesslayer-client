@@ -59,4 +59,6 @@ export interface ClaimEarningsResult {
 	amountXlm: number;
 	claimedAt: number;
 	transactionHash: string;
+	hash: string;
+	explorerUrl: string;
 }

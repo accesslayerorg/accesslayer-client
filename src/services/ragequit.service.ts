@@ -1,5 +1,6 @@
 import { BaseApiService } from './api.service';
 import type { RagequitState } from '@/types/ragequit';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 class RagequitService extends BaseApiService {
 	private overrides: Map<string, Partial<RagequitState>> = new Map();
@@ -76,6 +77,8 @@ class RagequitService extends BaseApiService {
 		keysToBurn: number,
 		_userAddress?: string
 	): Promise<{ txHash: string; payoutXlm: number }> {
+		// Exits are simulated, so they only run in demo mode (#1559).
+		assertSimulatedActionAllowed('ragequit');
 		const state = await this.getRagequitState(proposalId);
 		if (!state.isOpen) {
 			throw new Error('Ragequit window is closed');

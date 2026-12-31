@@ -7,6 +7,7 @@ import {
 import { submitContractCall } from '@/hooks/useKeyBuyback';
 import showToast from '@/utils/toast.util';
 import { getSignatureErrorMessage } from '@/utils/errorHandling.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 
 /** Milestones only change daily at most, so cache for 5 minutes (#1141). */
 export const MILESTONE_REWARDS_STALE_TIME_MS = 5 * 60 * 1000;
@@ -28,6 +29,8 @@ export interface ClaimMilestoneRewardVariables {
 
 export interface ClaimMilestoneRewardReceipt {
 	txHash: string;
+	hash: string;
+	explorerUrl: string;
 	keyId: string;
 	milestoneIndex: number;
 	receivedAmountStroops: number;
@@ -59,13 +62,15 @@ export function useClaimMilestoneReward(wallet: string | undefined) {
 			// would return the authoritative amount in the transaction receipt.
 			const receivedAmountStroops = (milestoneIndex + 1) * 10_000_000;
 
-			return {
+			return requireTransactionHash({
 				txHash: res.txHash,
+				hash: res.hash,
+				explorerUrl: res.explorerUrl,
 				keyId,
 				milestoneIndex,
 				receivedAmountStroops,
 				claimedAt: new Date().toISOString(),
-			};
+			});
 		},
 		onSuccess: receipt => {
 			if (!wallet) return;
@@ -93,7 +98,12 @@ export function useClaimMilestoneReward(wallet: string | undefined) {
 					)
 			);
 
-			showToast.success('Milestone reward claimed');
+			showToast.transactionSuccess(
+				'Milestone reward claimed',
+				undefined,
+				receipt.hash,
+				receipt.explorerUrl
+			);
 		},
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));

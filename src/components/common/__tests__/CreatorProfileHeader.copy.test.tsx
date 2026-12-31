@@ -1,6 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CreatorProfileHeader from '../CreatorProfileHeader';
 
@@ -18,6 +17,7 @@ describe('CreatorProfileHeader clipboard copy', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     // @ts-expect-error mock window location/clipboard in test environment
     window.location = originalLocation;
@@ -25,8 +25,10 @@ describe('CreatorProfileHeader clipboard copy', () => {
 
   it('calls navigator.clipboard.writeText and shows Copied! then resets', async () => {
     const writeMock = vi.fn().mockResolvedValue(undefined);
-    // @ts-expect-error mock window location/clipboard in test environment
-    navigator.clipboard = { writeText: writeMock };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeMock },
+    });
 
     render(
       <CreatorProfileHeader
@@ -38,7 +40,9 @@ describe('CreatorProfileHeader clipboard copy', () => {
     );
 
     const btn = screen.getByRole('button', { name: /Share profile/i });
-    await userEvent.click(btn);
+    await act(async () => {
+      fireEvent.click(btn);
+    });
 
     expect(writeMock).toHaveBeenCalledWith('https://app.test/creator/42');
 
@@ -46,7 +50,9 @@ describe('CreatorProfileHeader clipboard copy', () => {
     expect(screen.getByText('Copied!')).toBeTruthy();
 
     // advance timers to reset the label
-    vi.advanceTimersByTime(2000);
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
 
     // confirmation should be gone after timeout
     expect(screen.queryByText('Copied!')).toBeNull();
@@ -54,12 +60,13 @@ describe('CreatorProfileHeader clipboard copy', () => {
 
   it('falls back to prompt when clipboard write fails', async () => {
     const writeMock = vi.fn().mockRejectedValue(new Error('fail'));
-    // @ts-expect-error mock window location/clipboard in test environment
-    navigator.clipboard = { writeText: writeMock };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeMock },
+    });
 
     const promptMock = vi.fn();
-    // @ts-expect-error mock window location/clipboard in test environment
-    window.prompt = promptMock;
+    vi.stubGlobal('prompt', promptMock);
 
     render(
       <CreatorProfileHeader
@@ -71,7 +78,9 @@ describe('CreatorProfileHeader clipboard copy', () => {
     );
 
     const btn = screen.getByRole('button', { name: /Share profile/i });
-    await userEvent.click(btn);
+    await act(async () => {
+      fireEvent.click(btn);
+    });
 
     expect(writeMock).toHaveBeenCalledWith('https://app.test/creator/42');
     expect(promptMock).toHaveBeenCalled();

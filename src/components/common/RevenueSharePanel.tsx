@@ -16,6 +16,8 @@ import {
 	selectUnclaimedDistributions,
 	totalClaimableShare,
 } from '@/utils/revenueShare.utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface RevenueSharePanelProps {
 	/** Creator key whose distributions are listed. */
@@ -50,6 +52,7 @@ export function RevenueSharePanel({
 	);
 	const claimMutation = useClaimRevenueShareMutation(keyId, wallet);
 	const claimAllMutation = useClaimAllRevenueShareMutation(keyId, wallet);
+	const simulatedClaim = getSimulatedActionState('creator-revenue');
 
 	const unclaimed = useMemo(
 		() => selectUnclaimedDistributions(distributions),
@@ -82,12 +85,15 @@ export function RevenueSharePanel({
 						<Coins className="size-5" aria-hidden="true" />
 					</span>
 					<div>
-						<h2
-							id="revenue-share-heading"
-							className="font-grotesque text-xl font-black tracking-tight text-white"
-						>
-							Revenue Share
-						</h2>
+						<div className="flex flex-wrap items-center gap-2">
+							<h2
+								id="revenue-share-heading"
+								className="font-grotesque text-xl font-black tracking-tight text-white"
+							>
+								Revenue Share
+							</h2>
+							<DemoDataBadge feature="creator-revenue" />
+						</div>
 						<p className="mt-0.5 text-sm text-white/55">
 							Your pro-rata share of the revenue this creator distributes to key
 							holders.
@@ -100,7 +106,8 @@ export function RevenueSharePanel({
 						type="button"
 						isPending={isClaimAllPending}
 						pendingText="Claiming…"
-						disabled={claimableTotal <= 0}
+						disabled={claimableTotal <= 0 || simulatedClaim.isBlocked}
+						title={simulatedClaim.blockedReason ?? undefined}
 						onClick={() => {
 							claimAllMutation.mutate(unclaimed.map(entry => entry.id));
 						}}
@@ -237,10 +244,12 @@ export function RevenueSharePanel({
 											<Button
 												type="button"
 												disabled={
+													simulatedClaim.isBlocked ||
 													claimMutation.isPending ||
 													isClaimAllPending ||
 													distribution.userShare <= 0
 												}
+												title={simulatedClaim.blockedReason ?? undefined}
 												onClick={() =>
 													claimMutation.mutate(distribution.id)
 												}

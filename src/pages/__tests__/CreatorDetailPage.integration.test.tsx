@@ -1,4 +1,3 @@
-import type { ComponentProps, ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +24,10 @@ vi.mock('wagmi', () => ({
 	useConnect: vi.fn(),
 }));
 
+vi.mock('@/providers/themeContext', () => ({
+	useTheme: () => ({ resolvedTheme: 'dark' }),
+}));
+
 vi.mock('@/services/keyComments.service', () => ({
 	keyCommentsService: {
 		getCommentsPage: vi.fn().mockResolvedValue({
@@ -35,33 +38,6 @@ vi.mock('@/services/keyComments.service', () => ({
 		hideComment: vi.fn(),
 	},
 }));
-
-vi.mock('framer-motion', async () => {
-	const React = await import('react');
-	type MotionProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			React.createElement(React.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-				return React.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				React.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				React.createElement('button', props, children),
-		},
-	};
-});
 
 const mockGetCourse = vi.mocked(courseService.getCourse);
 const mockGetPriceHistory = vi.mocked(courseService.getPriceHistory);
@@ -220,7 +196,7 @@ describe('CreatorDetailPage Integration', () => {
 		expect(
 			await screen.findByText('Alex Rivers Profile')
 		).toBeInTheDocument();
-		expect(document.title).toBe('Alex Rivers — AccessLayer');
+		expect(document.title).toBe('Alex Rivers — Creator Key | AccessLayer');
 		expect(
 			await screen.findByTestId('holder-concentration-chart')
 		).toBeInTheDocument();
@@ -407,15 +383,12 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(
-			await screen.findByTestId('early-access-badge')
+			await screen.findByTestId('whitelist-status-badge')
 		).toBeInTheDocument();
-		const buyButton =
-			screen.queryByTestId('creator-buy-button') ??
-			screen.getByTestId('key-detail-buy-button');
-		expect(buyButton).toBeDisabled();
-		expect(screen.getByRole('tooltip')).toHaveTextContent(
-			'Your wallet is not on the whitelist'
-		);
+		expect(screen.getByTestId('whitelist-gated-card')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('key-detail-buy-button')
+		).not.toBeInTheDocument();
 
 		act(() => {
 			queryClient.setQueryData(queryKeys.creators.detail('creator-123'), {
@@ -423,7 +396,10 @@ describe('CreatorDetailPage Integration', () => {
 				earlyAccessWhitelist: [walletAddress.toLowerCase()],
 			});
 		});
-		await waitFor(() => expect(buyButton).toBeEnabled());
+		await waitFor(() =>
+			expect(screen.getByTestId('invest-tab-buy')).toBeInTheDocument()
+		);
+		expect(screen.getByTestId('key-detail-buy-button')).toBeEnabled();
 	});
 
 	it('shows the configured public launch date and removes early access badge when disabled', async () => {
@@ -529,7 +505,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('50%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('150 keys');
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
@@ -559,7 +535,7 @@ describe('CreatorDetailPage Integration', () => {
 			</QueryClientProvider>
 		);
 
-		expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+		expect(await screen.findByTestId('mint-progress-bar')).toBeInTheDocument();
 		expect(screen.getByTestId('mint-progress-percentage')).toHaveTextContent('100%');
 		expect(screen.getByTestId('remaining-mintable-chip')).toHaveTextContent('0 keys');
 		expect(screen.getByTestId('buy-key-button')).toBeDisabled();
@@ -593,7 +569,7 @@ describe('CreatorDetailPage Integration', () => {
 		);
 
 		expect(await screen.findByText('Uncapped Creator Profile')).toBeInTheDocument();
-		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('mint-progress-bar')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('remaining-mintable-chip')).not.toBeInTheDocument();
 		expect(screen.getByTestId('buy-key-button')).not.toBeDisabled();
 	});

@@ -1,5 +1,6 @@
 // src/services/bundle.service.ts
 import { BaseApiService, type APIResponse } from './api.service';
+import { assertSimulatedActionAllowed } from '@/utils/demoMode.utils';
 
 // =========================================================================
 // Creator-side bundles (existing on `dev`)
@@ -300,6 +301,8 @@ class MarketplaceBundleService extends BaseApiService {
 	async buyBundle(id: string): Promise<BuyMarketplaceBundleResult> {
 		// TODO(#981): replace with this.api.post<APIResponse<BuyMarketplaceBundleResult>>(...)
 		// and, when the contract ABI lands, with a signed contract call.
+		// Until then the purchase is simulated and only runs in demo mode (#1559).
+		assertSimulatedActionAllowed('key-bundles');
 		const bundle = await this.getBundle(id);
 		if (!bundle) {
 			throw new Error('Bundle not found');

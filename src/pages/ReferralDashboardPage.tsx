@@ -20,6 +20,7 @@ import {
 	sumReferralRewards,
 } from '@/utils/referral.utils';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
 
 const CARD_CLASS =
 	'rounded-[2rem] border border-white/10 bg-white/[0.02] p-6 shadow-2xl backdrop-blur-md md:p-8';
@@ -85,6 +86,8 @@ export default function ReferralDashboardPage() {
 						the fees their first trades earned you.
 					</p>
 				</div>
+
+				<DemoDataBanner feature="referral-rewards" />
 
 				{!isConnected && (
 					<section className={CARD_CLASS} data-testid="referral-connect-prompt">

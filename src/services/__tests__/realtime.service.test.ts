@@ -2,45 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	KeyPriceSocket,
 	normalizeKeyPriceUpdate,
-	RECONNECT_BASE_DELAY_MS,
-	type WebSocketLike,
 } from '../realtime.service';
-
-/** Minimal controllable stand-in for the browser WebSocket. */
-class FakeWebSocket implements WebSocketLike {
-	readyState = 0;
-	sent: string[] = [];
-	closed = false;
-	onopen: ((event: unknown) => void) | null = null;
-	onmessage: ((event: { data: unknown }) => void) | null = null;
-	onclose: ((event: unknown) => void) | null = null;
-	onerror: ((event: unknown) => void) | null = null;
-
-	constructor(public url: string) {}
-
-	send(data: string): void {
-		this.sent.push(data);
-	}
-
-	close(): void {
-		this.closed = true;
-		this.readyState = 3;
-	}
-
-	open(): void {
-		this.readyState = 1;
-		this.onopen?.(null);
-	}
-
-	emit(message: unknown): void {
-		this.onmessage?.({ data: JSON.stringify(message) });
-	}
-
-	drop(): void {
-		this.readyState = 3;
-		this.onclose?.(null);
-	}
-}
+import { RECONNECT_BASE_DELAY_MS } from '../socketClient';
+import { MockSocketServer, type MockSocket } from '@/test/mockSocketServer';
 
 describe('normalizeKeyPriceUpdate (#1115)', () => {
 	it('normalizes a flat payload', () => {
@@ -100,17 +64,15 @@ describe('normalizeKeyPriceUpdate (#1115)', () => {
 });
 
 describe('KeyPriceSocket (#1115)', () => {
-	let sockets: FakeWebSocket[];
+	let server: MockSocketServer;
+	let sockets: MockSocket[];
 
 	const createSocket = () =>
-		new KeyPriceSocket('wss://test.example/keys', url => {
-			const socket = new FakeWebSocket(url);
-			sockets.push(socket);
-			return socket;
-		});
+		new KeyPriceSocket('wss://test.example/keys', server.createClient());
 
 	beforeEach(() => {
-		sockets = [];
+		server = new MockSocketServer();
+		sockets = server.sockets;
 		vi.useFakeTimers();
 	});
 
@@ -205,14 +167,10 @@ describe('KeyPriceSocket (#1115)', () => {
 	});
 
 	it('never connects when no URL is configured', () => {
-		let created = 0;
-		const socket = new KeyPriceSocket(undefined, url => {
-			created += 1;
-			return new FakeWebSocket(url);
-		});
+		const socket = new KeyPriceSocket(undefined, server.createClient());
 
 		const unsubscribe = socket.subscribe('key-1', vi.fn());
-		expect(created).toBe(0);
+		expect(sockets).toHaveLength(0);
 		expect(socket.currentStatus).toBe('disabled');
 		expect(() => unsubscribe()).not.toThrow();
 	});

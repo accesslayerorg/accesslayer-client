@@ -34,6 +34,8 @@ export interface VestingScheduleCardProps {
 	isClaiming?: boolean;
 	/** Submits the claim for the current claimable amount. */
 	onClaim?: () => void;
+	/** When set, claiming is unavailable and this explains why. */
+	claimUnavailableReason?: string | null;
 	className?: string;
 }
 
@@ -118,10 +120,12 @@ export const VestingScheduleCard: React.FC<VestingScheduleCardProps> = ({
 	claims = [],
 	isClaiming = false,
 	onClaim,
+	claimUnavailableReason = null,
 	className,
 }) => {
 	const { secondsLeft, formatted } = useCliffCountdown(cliffAt);
-	const disabledReason = getVestingClaimDisabledReason(schedule);
+	const disabledReason =
+		claimUnavailableReason ?? getVestingClaimDisabledReason(schedule);
 	const canClaim = disabledReason === null && !isClaiming;
 	const inCliff = schedule.phase === 'pre_cliff' && secondsLeft > 0;
 

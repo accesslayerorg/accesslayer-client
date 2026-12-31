@@ -8,6 +8,7 @@ import { getContentGateRequirementLabel } from '@/utils/contentGate.utils';
 import RentedBadge from '@/components/rentals/RentedBadge';
 import { useIsActiveRenter, useWalletRentals } from '@/hooks/useKeyRentals';
 import { getRentalRemainingSeconds } from '@/utils/keyRental.utils';
+import DemoDataBadge from '@/components/common/DemoDataBadge';
 
 /**
  * The gate types the holder-facing gate can enforce. The creator-facing
@@ -247,8 +248,9 @@ export default function SubscriptionAccessGate({
 				</div>
 				{expiryDate && (
 					<div className="text-right">
-						<p className="text-xs uppercase tracking-wider text-emerald-400/70">
+						<p className="flex items-center justify-end gap-1.5 text-xs uppercase tracking-wider text-emerald-400/70">
 							Expires
+							<DemoDataBadge feature="subscription-expiry" />
 						</p>
 						<p className="font-mono text-sm font-semibold text-emerald-400">
 							{formatDistanceToNow(expiryDate, {

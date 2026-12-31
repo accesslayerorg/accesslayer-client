@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { useTradeMutation, type TradeVariables } from '../useWallet';
 
 vi.mock('@/utils/toast.util', () => ({

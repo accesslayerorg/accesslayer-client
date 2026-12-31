@@ -11,6 +11,8 @@ import {
 import { formatXlmPrice } from '@/utils/numberFormat.utils';
 import { useSendTipMutation } from '@/hooks/useTips';
 import { cn } from '@/lib/utils';
+import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface TipCreatorPanelProps {
 	creatorId: string;
@@ -41,7 +43,9 @@ export const TipCreatorPanel: React.FC<TipCreatorPanelProps> = ({
 	const isOverCharLimit = !isTipMessageValid(message);
 	const isAmountValid = isTipAmountValid(validAmount);
 
-	const canSubmit = isHolder && isAmountValid && !isOverCharLimit;
+	const simulatedTip = getSimulatedActionState('creator-tips');
+	const canSubmit =
+		isHolder && isAmountValid && !isOverCharLimit && !simulatedTip.isBlocked;
 
 	const sendTipMutation = useSendTipMutation(creatorId, {
 		creatorName,
@@ -77,6 +81,8 @@ export const TipCreatorPanel: React.FC<TipCreatorPanelProps> = ({
 				className
 			)}
 		>
+			<DemoDataBanner feature="creator-tips" className="mb-6" />
+
 			{/* Panel Header */}
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<div className="flex items-center gap-3">
@@ -266,6 +272,7 @@ export const TipCreatorPanel: React.FC<TipCreatorPanelProps> = ({
 				<Button
 					type="submit"
 					disabled={!canSubmit || sendTipMutation.isPending}
+					title={simulatedTip.blockedReason ?? undefined}
 					data-testid="send-tip-button"
 					className={cn(
 						'h-12 w-full rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 font-bold text-slate-950 transition-all hover:from-amber-300 hover:to-amber-400 shadow-lg shadow-amber-500/20 active:scale-[0.99]',

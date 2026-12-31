@@ -4,6 +4,7 @@
  */
 
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router';
 import { useCollections } from '@/hooks/useCollections';
 import Img from '@/components/common/Img';
 
@@ -40,9 +41,9 @@ export function CollectionsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {collections.map(collection => (
-                <a
+                <Link
                   key={collection.id}
-                  href={`/collections/${collection.slug}`}
+                  to={`/collections/${collection.slug}`}
                   className="group cursor-pointer"
                 >
                   <div className="rounded-lg overflow-hidden bg-slate-700 hover:bg-slate-600 transition-colors">
@@ -69,7 +70,7 @@ export function CollectionsPage() {
                       </p>
                     </div>
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           )}

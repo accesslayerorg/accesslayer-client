@@ -5,7 +5,7 @@ import { tipService } from './tip.service';
 import { keySubscriptionContractService } from './keySubscriptionContract.service';
 import { spotlightAuctionService } from './spotlightAuction.service';
 import { submitCreatorContractCall } from '@/hooks/useCreatorContractActions';
-import { buildMockWithdrawalTxHash } from '@/utils/creatorRevenue.utils';
+import { requireTransactionHash } from '@/utils/onChainMutation.utils';
 import {
 	aggregateEarningsSummary,
 	applyClaimToSummary,
@@ -235,14 +235,17 @@ class CreatorEarningsService {
 			throw new Error('No unclaimed earnings for this stream');
 		}
 
-		await submitCreatorContractCall(EARNINGS_STREAM_CONTRACT_CALLS[stream], {
-			creatorId,
-			stream,
-			amountXlm: amount,
-			wallet,
-		});
+		const transaction = await submitCreatorContractCall(
+			EARNINGS_STREAM_CONTRACT_CALLS[stream],
+			{
+				creatorId,
+				stream,
+				amountXlm: amount,
+				wallet,
+			}
+		);
 
-		const transactionHash = buildMockWithdrawalTxHash();
+		const transactionHash = transaction.hash;
 		const claimedAt = Date.now();
 		const key = claimKey(creatorId, wallet);
 		const existing = claimOverrides.get(key) ?? {};
@@ -258,13 +261,13 @@ class CreatorEarningsService {
 
 		this.invalidateCreatorEarnings(creatorId, wallet);
 
-		return {
-			success: true,
+		return requireTransactionHash({
+			success: true as const,
 			stream,
 			amountXlm: amount,
 			claimedAt,
 			transactionHash,
-		};
+		});
 	}
 
 	/** Drops the cached summary after a claim so the next read is fresh. */

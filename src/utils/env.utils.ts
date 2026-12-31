@@ -32,6 +32,14 @@ const envSchema = z.object({
 	// this many XLM, or an amount the client cannot read, need a fresh passkey
 	// confirmation. The server must enforce its own limit as well.
 	VITE_EMBEDDED_REAUTH_THRESHOLD_XLM: z.coerce.number().nonnegative().default(100),
+	// Demo mode (#1559) for development and preview builds. Features listed in
+	// `src/constants/demoData.ts` still run on stub or simulated data; outside
+	// demo mode their actions that move funds stay disabled. Leave unset (off)
+	// in production. Ignored when VITE_STELLAR_NETWORK is `mainnet`.
+	VITE_DEMO_MODE: z.preprocess(
+		value => (value === '' ? undefined : value),
+		z.stringbool().default(false)
+	),
 	// UTM configuration for share links. Optional — when not provided, share URLs remain unchanged.
 	VITE_UTM_SOURCE: z.string().optional(),
 	VITE_UTM_MEDIUM: z.string().optional(),
@@ -56,6 +64,7 @@ export const env = envSchema.parse({
 	VITE_ADMIN_WALLETS: import.meta.env.VITE_ADMIN_WALLETS,
 	VITE_KEY_FACTORY_WHITELIST: import.meta.env.VITE_KEY_FACTORY_WHITELIST,
 	VITE_EMBEDDED_REAUTH_THRESHOLD_XLM: import.meta.env.VITE_EMBEDDED_REAUTH_THRESHOLD_XLM,
+	VITE_DEMO_MODE: import.meta.env.VITE_DEMO_MODE,
 	VITE_UTM_SOURCE: import.meta.env.VITE_UTM_SOURCE,
 	VITE_UTM_MEDIUM: import.meta.env.VITE_UTM_MEDIUM,
 	VITE_UTM_CAMPAIGN: import.meta.env.VITE_UTM_CAMPAIGN,

@@ -13,28 +13,6 @@ vi.mock('@/services/course.service', () => ({
 	},
 }));
 
-vi.mock('framer-motion', () => ({
-	AnimatePresence: ({ children }: React.PropsWithChildren) => children,
-	LayoutGroup: ({ children }: React.PropsWithChildren) => children,
-	motion: {
-		div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-			<div {...props}>{children}</div>
-		),
-		h1: ({
-			children,
-			...props
-		}: React.HTMLAttributes<HTMLHeadingElement>) => (
-			<h1 {...props}>{children}</h1>
-		),
-		button: ({
-			children,
-			...props
-		}: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-			<button {...props}>{children}</button>
-		),
-	},
-}));
-
 const mockGetCourse = vi.mocked(courseService.getCourse);
 const mockGetHoldersPage = vi.mocked(courseService.getHoldersPage);
 

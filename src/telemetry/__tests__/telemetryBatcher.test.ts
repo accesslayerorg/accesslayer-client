@@ -15,6 +15,8 @@ function makeEvent(sequence: number, sessionId = 'sess-1'): EnvelopedEvent {
 		sessionId,
 		walletAddress: null,
 		buildId: 'test',
+		buildVersion: '1.2.3',
+		buildCommit: 'abc1234def',
 		timestamp: Date.now(),
 		sequence,
 	};
@@ -255,6 +257,8 @@ describe('TelemetryBatcher failed flush retention', () => {
 			(e: EnvelopedEvent) => e.type === 'DroppedEvents',
 		);
 		expect((sentinel as { count: number }).count).toBeGreaterThan(0);
+		expect(sentinel?.buildVersion).toBe('1.2.3');
+		expect(sentinel?.buildCommit).toBe('abc1234def');
 	});
 });
 

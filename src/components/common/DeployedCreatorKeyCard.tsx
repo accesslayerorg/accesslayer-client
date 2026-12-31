@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Coins, Star, TrendingUp, Users } from 'lucide-react';
 import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
-import AddToBundleButton from '@/components/common/AddToBundleButton';
+import AddToBundleButton from '@/components/bundle/AddToBundleButton';
 import { cn } from '@/lib/utils';
 import { formatDisplayKeyPrice } from '@/utils/keyPriceDisplay.utils';
 import { formatCompactNumber } from '@/utils/numberFormat.utils';

@@ -1,4 +1,3 @@
-import type { ComponentProps, ReactNode } from 'react';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -32,33 +31,6 @@ vi.mock('wagmi', () => ({
 	useDisconnect: () => ({ disconnect: vi.fn() }),
 	useChainId: () => 0,
 }));
-
-vi.mock('framer-motion', async () => {
-	const ReactModule = await import('react');
-	type MotionProps = ComponentProps<'div'> & {
-		layout?: boolean;
-		transition?: unknown;
-	};
-
-	return {
-		AnimatePresence: ({ children }: { children: ReactNode }) =>
-			ReactModule.createElement(ReactModule.Fragment, null, children),
-		LayoutGroup: ({ children }: { children: ReactNode }) =>
-			ReactModule.createElement(ReactModule.Fragment, null, children),
-		motion: {
-			div: ({ children, ...props }: MotionProps) => {
-				const { layout, transition, ...divProps } = props;
-				void layout;
-				void transition;
-				return ReactModule.createElement('div', divProps, children);
-			},
-			h1: ({ children, ...props }: ComponentProps<'h1'>) =>
-				ReactModule.createElement('h1', props, children),
-			button: ({ children, ...props }: ComponentProps<'button'>) =>
-				ReactModule.createElement('button', props, children),
-		},
-	};
-});
 
 const mockGetCourse = vi.mocked(courseService.getCourse);
 const mockGetHoldersPage = vi.mocked(courseService.getHoldersPage);

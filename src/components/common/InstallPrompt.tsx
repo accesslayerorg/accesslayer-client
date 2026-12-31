@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/storage';
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ export default function InstallPrompt() {
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		if (sessionStorage.getItem(DISMISS_KEY) === 'true') {
+		if (safeSessionStorage.getItem(DISMISS_KEY) === 'true') {
 			setIsDismissed(true);
 		}
 
@@ -48,7 +49,7 @@ export default function InstallPrompt() {
 	const handleDismiss = () => {
 		setIsDismissed(true);
 		try {
-			sessionStorage.setItem(DISMISS_KEY, 'true');
+			safeSessionStorage.setItem(DISMISS_KEY, 'true');
 		} catch {
 			// ignore storage errors
 		}
