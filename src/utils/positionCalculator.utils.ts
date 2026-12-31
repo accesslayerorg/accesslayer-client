@@ -143,7 +143,7 @@ export const TEST_VECTORS = [
     riskPercent: 2,
     currentPrice: 10,
     stopPrice: 8,
-    expectedQuantity: 100, // (1000 * 0.02) / (10 - 8)
+    expectedQuantity: 10, // (1000 * 0.02) / (10 - 8)
   },
   {
     name: 'Proceeds calculation',

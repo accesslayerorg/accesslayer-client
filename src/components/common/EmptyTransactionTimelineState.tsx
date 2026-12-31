@@ -122,11 +122,7 @@ const EmptyTransactionTimelineState: React.FC<
 				<div className="space-y-4">
 					{groupedEntries.map(group => (
 						<div key={group.date.toDateString()}>
-							<h4
-								className="mb-2 font-grotesque text-sm font-semibold text-white/70"
-								role="heading"
-								aria-level={4}
-							>
+							<h4 className="mb-2 font-grotesque text-sm font-semibold text-white/70">
 								{formatDateHeader(group.date)}
 							</h4>
 							<div className="space-y-2">

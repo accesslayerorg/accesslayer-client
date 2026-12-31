@@ -57,7 +57,12 @@ export function useStream(
 	const mutation = useMutation({
 		mutationFn: async (amount: number) =>
 			requireTransactionHash(
-				await creatorStreamContractService.withdraw(streamId, amount)
+				await creatorStreamContractService.withdraw(
+					streamId,
+					amount,
+					stream?.creatorAddress ?? initialStream?.creatorAddress,
+					stream ?? undefined
+				)
 			),
 		onSuccess: res => {
 			showToast.transactionSuccess(

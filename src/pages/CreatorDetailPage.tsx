@@ -46,6 +46,7 @@ import KeyAnalyticsHistoryChart from '@/components/common/KeyAnalyticsHistoryCha
 import { KeyPriceChart } from '@/components/common/KeyPriceChart';
 import ActivityHeatmap from '@/components/creator/ActivityHeatmap';
 import ReputationBreakdownPanel from '@/components/common/ReputationBreakdownPanel';
+import HolderReputationSection from '@/components/common/HolderReputationSection';
 import GraduationCelebration from '@/components/common/GraduationCelebration';
 import StakingRewardsSection from '@/components/common/StakingRewardsSection';
 import StakingVaultPanel from '@/components/common/StakingVaultPanel';
@@ -1319,7 +1320,10 @@ function CreatorDetailPageContent() {
 									/>
 
 									{creator.earlyAccessEnabled && (
-										<span className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200">
+										<span
+											data-testid="early-access-badge"
+											className="mt-2 inline-flex items-center rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-200"
+										>
 											Early access
 										</span>
 									)}
@@ -1807,9 +1811,20 @@ function CreatorDetailPageContent() {
 						Reputation
 					</h2>
 
-					<SectionErrorBoundary sectionName="reputation breakdown">
-						<ReputationBreakdownPanel keyId={creator.id} />
-					</SectionErrorBoundary>
+					<div className="space-y-6">
+						<SectionErrorBoundary sectionName="holder reputation">
+							<HolderReputationSection
+								keyId={creator.id}
+								creatorName={creator.title}
+								walletAddress={userAddress}
+								keyBalance={holdingsCount}
+							/>
+						</SectionErrorBoundary>
+
+						<SectionErrorBoundary sectionName="reputation breakdown">
+							<ReputationBreakdownPanel keyId={creator.id} />
+						</SectionErrorBoundary>
+					</div>
 				</div>
 
 				<div
