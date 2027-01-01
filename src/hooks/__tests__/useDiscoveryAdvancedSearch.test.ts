@@ -63,15 +63,11 @@ describe('useDiscoveryAdvancedSearch', () => {
 			useDiscoveryAdvancedSearch({
 				trendingKeys: mockTrendingKeys,
 				newListings: mockNewListings,
-				filters: {
-					minVolume: 600,
-				} as never,
 				filters: { minVolume: 600, supplyCappedOnly: false },
 			})
 		);
 
 		// Should include creator1 (1000), creator2 (2000), exclude creator3 (500)
-				expect(result.current.isLoadingReputation).toBe(false);
 		expect(result.current.trendingKeys).toHaveLength(2);
 		expect(result.current.newListings).toHaveLength(0);
 		expect(result.current.isLoadingReputation).toBe(false);
@@ -84,9 +80,6 @@ describe('useDiscoveryAdvancedSearch', () => {
 			useDiscoveryAdvancedSearch({
 				trendingKeys: mockTrendingKeys,
 				newListings: mockNewListings,
-				filters: {
-					minReputation: 80,
-				} as never,
 				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);
@@ -106,9 +99,6 @@ describe('useDiscoveryAdvancedSearch', () => {
 			useDiscoveryAdvancedSearch({
 				trendingKeys: mockTrendingKeys,
 				newListings: mockNewListings,
-				filters: {
-					minReputation: 80,
-				} as never,
 				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);
@@ -128,9 +118,6 @@ describe('useDiscoveryAdvancedSearch', () => {
 			useDiscoveryAdvancedSearch({
 				trendingKeys: mockTrendingKeys,
 				newListings: mockNewListings,
-				filters: {
-					minReputation: 80,
-				} as never,
 				filters: { minReputation: 80, supplyCappedOnly: false },
 			})
 		);

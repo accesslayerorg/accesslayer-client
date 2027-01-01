@@ -377,7 +377,6 @@ describe('validateRules', () => {
 				id: 'rule1',
 				metric: 'volume',
 				operator: 'gte',
-				value: 'not_a_number' as never,
 				value: 'not_a_number' as unknown as ScreenerRule['value'],
 			},
 		];
