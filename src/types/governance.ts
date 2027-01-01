@@ -41,6 +41,16 @@ export interface ProposalVotesPage {
 	nextCursor: string | null;
 }
 
+/** A proposal the connected wallet voted on, with its final result. */
+export interface VotedProposal {
+	proposal: Proposal;
+	vote: Vote;
+	/** The final proposal result shown to the voter. */
+	outcome: 'passed' | 'failed' | 'pending';
+	/** Null while the proposal is still open or has no winning side. */
+	won: boolean | null;
+}
+
 /**
  * Governance proposal fetched from the backend API.
  *
