@@ -64,6 +64,116 @@ export interface ReferralSummary {
 	rewardBps?: number | null;
 }
 
+export interface ReferredTrade {
+	id?: string;
+	referredWallet: string;
+	tradeDate: string;
+	tradeFee: number;
+	rewardEarned: number;
+	status?: 'pending' | 'claimed';
+}
+
+export interface ReferralTier {
+	name: string;
+	minReferrals: number;
+	nextMilestone?: number;
+}
+
+export interface ReferralData {
+	referralCode: string;
+	referralCount: number;
+	currentTier: string;
+	nextTier?: string;
+	nextMilestone?: number;
+	tierProgress?: number;
+	totalEarned: number;
+	pendingClaim: number;
+	trades: ReferredTrade[];
+	tiers?: ReferralTier[];
+	claimTransaction?: unknown;
+}
+
+interface ReferralApiShape {
+	referralCode?: string;
+	referral_code?: string;
+	code?: string;
+	referralCount?: number;
+	referral_count?: number;
+	count?: number;
+	currentTier?: string;
+	tier?: string;
+	nextTier?: string;
+	nextTierName?: string;
+	nextMilestone?: number;
+	next_milestone?: number;
+	tierProgress?: number;
+	progress?: number;
+	totalEarned?: number;
+	total_earned?: number;
+	pendingClaim?: number;
+	pending_claim?: number;
+	earnings?: ReferredTrade[];
+	trades?: ReferredTrade[];
+	referrals?: ReferredTrade[];
+	claimTransaction?: unknown;
+	tiers?: ReferralTier[];
+}
+
+const asNumber = (value: unknown): number => {
+	const parsed = typeof value === 'string' ? Number(value) : value;
+	return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : 0;
+};
+
+export const normalizeReferralData = (
+	address: string,
+	raw: ReferralApiShape = {}
+): ReferralData => {
+	const trades = (raw.earnings ?? raw.trades ?? raw.referrals ?? []).map(
+		trade => ({
+			...trade,
+			referredWallet:
+				trade.referredWallet ??
+				(trade as ReferredTrade & { wallet?: string }).wallet ??
+				'',
+			tradeDate:
+				trade.tradeDate ??
+				(trade as ReferredTrade & { date?: string }).date ??
+				'',
+			tradeFee: asNumber(
+				trade.tradeFee ??
+					(trade as ReferredTrade & { trade_fee?: number }).trade_fee
+			),
+			rewardEarned: asNumber(
+				trade.rewardEarned ??
+					(trade as ReferredTrade & { reward?: number }).reward ??
+					(trade as ReferredTrade & { amount?: number }).amount
+			),
+		})
+	);
+
+	const totalEarned =
+		raw.totalEarned !== undefined
+			? asNumber(raw.totalEarned)
+			: raw.total_earned !== undefined
+				? asNumber(raw.total_earned)
+				: trades.reduce((sum, trade) => sum + trade.rewardEarned, 0);
+
+	return {
+		referralCode:
+			raw.referralCode ?? raw.referral_code ?? raw.code ?? address,
+		referralCount: asNumber(raw.referralCount ?? raw.referral_count ?? raw.count),
+		currentTier: raw.currentTier ?? raw.tier ?? 'Starter',
+		nextTier: raw.nextTier ?? raw.nextTierName,
+		nextMilestone: asNumber(raw.nextMilestone ?? raw.next_milestone) || undefined,
+		tierProgress: asNumber(raw.tierProgress ?? raw.progress) || undefined,
+		totalEarned,
+		pendingClaim: asNumber(raw.pendingClaim ?? raw.pending_claim),
+		trades,
+		tiers: raw.tiers,
+		claimTransaction: raw.claimTransaction,
+	};
+};
+
 const REFERRAL_CACHE_PREFIX = 'referral_';
 const REFERRAL_SUMMARY_TTL_MS = 15_000;
 
@@ -110,6 +220,34 @@ class ReferralService extends BaseApiService {
 				wallets: Array.isArray(data?.wallets) ? data.wallets : [],
 				nextCursor: data?.nextCursor ?? null,
 			};
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Referral dashboard data for a wallet - GET /wallets/:address/referrals. */
+	async getWalletReferrals(address: string): Promise<ReferralData> {
+		try {
+			const response = await this.api.get<APIResponse<ReferralApiShape>>(
+				`/wallets/${encodeURIComponent(address)}/referrals`
+			);
+			return normalizeReferralData(address, response.data.data);
+		} catch (error) {
+			throw this.handleError(error);
+		}
+	}
+
+	/** Claims pending referral rewards - POST /wallets/:address/referrals/claim. */
+	async claimReferralRewards(
+		address: string,
+		transaction?: unknown
+	): Promise<unknown> {
+		try {
+			const response = await this.api.post<APIResponse<unknown>>(
+				`/wallets/${encodeURIComponent(address)}/referrals/claim`,
+				transaction ? { transaction } : undefined
+			);
+			return response.data.data;
 		} catch (error) {
 			throw this.handleError(error);
 		}

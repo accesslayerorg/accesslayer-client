@@ -1,26 +1,33 @@
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
-import { useAccount } from 'wagmi';
 
 interface Props {
   initialKeyId?: string | number;
   keys?: Array<{ id: string | number; label?: string }>;
+  walletAddress?: string;
 }
 
 const COPIED_MS = 2000;
 
-export default function ReferralLinkPanel({ initialKeyId, keys = [] }: Props) {
-  const { address } = useAccount();
+export default function ReferralLinkPanel({
+  initialKeyId,
+  keys = [],
+  walletAddress = '',
+}: Props) {
   const [selectedKey, setSelectedKey] = useState<string | number>(
     initialKeyId ?? (keys[0]?.id ?? '')
   );
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const wallet = address ?? '';
+  const wallet = walletAddress;
 
-  const url = `/keys/${selectedKey}?ref=${wallet}`;
+  const relativeUrl = `/keys/${selectedKey}?ref=${encodeURIComponent(wallet)}`;
+  const url =
+    typeof window !== 'undefined' && wallet
+      ? `${window.location.origin}${relativeUrl}`
+      : relativeUrl;
 
   const handleCopy = async () => {
     try {
