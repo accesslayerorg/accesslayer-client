@@ -9,55 +9,60 @@ Successfully implemented a live-updating trade cooldown countdown system with th
 ## Files Created (4 files)
 
 ### 1. Hook
+
 - **`src/hooks/useTradeCooldown.ts`** (77 lines)
-  - Main hook for live countdown management
-  - Fetches cooldown status from backend
-  - Updates every second until expiration
-  - Handles wallet switching and cleanup
+   - Main hook for live countdown management
+   - Fetches cooldown status from backend
+   - Updates every second until expiration
+   - Handles wallet switching and cleanup
 
 ### 2. Component
+
 - **`src/components/common/CooldownBadge.tsx`** (46 lines)
-  - Visual badge displaying mm:ss countdown
-  - Clock icon and styled container
-  - Tooltip with cooldown policy explanation
-  - Conditionally renders only when active
+   - Visual badge displaying mm:ss countdown
+   - Clock icon and styled container
+   - Tooltip with cooldown policy explanation
+   - Conditionally renders only when active
 
 ### 3. Tests
+
 - **`src/hooks/__tests__/useTradeCooldown.test.ts`** (232 lines)
-  - Comprehensive unit tests with fake timers
-  - Tests: initialization, countdown updates, expiration, cleanup, wallet changes, tooltip formatting
-  - 10 test cases covering all scenarios
+   - Comprehensive unit tests with fake timers
+   - Tests: initialization, countdown updates, expiration, cleanup, wallet changes, tooltip formatting
+   - 10 test cases covering all scenarios
 
 - **`src/components/common/__tests__/CooldownBadge.test.tsx`** (119 lines)
-  - Unit tests for badge component
-  - Tests: mm:ss formatting, visibility, edge cases, styling
-  - 10 test cases covering all scenarios
+   - Unit tests for badge component
+   - Tests: mm:ss formatting, visibility, edge cases, styling
+   - 10 test cases covering all scenarios
 
 ## Files Modified (1 file)
 
 ### SwapPanel Component
+
 - **`src/components/SwapPanel.tsx`** (~220 lines total)
-  - Added `walletAddress` prop (optional)
-  - Integrated `useTradeCooldown` hook
-  - Integrated `CooldownBadge` component
-  - Added cooldown check to button disabled state
-  - Shows explanatory message when active
+   - Added `walletAddress` prop (optional)
+   - Integrated `useTradeCooldown` hook
+   - Integrated `CooldownBadge` component
+   - Added cooldown check to button disabled state
+   - Shows explanatory message when active
 
 ## Acceptance Criteria - ALL MET ✅
 
-| Criteria | Status | Details |
-|----------|--------|---------|
-| Countdown appears & ticks down | ✅ | Updates every second via setInterval |
-| Button disabled during cooldown | ✅ | Added to disabled condition in SwapPanel |
-| Button enabled at zero | ✅ | Auto re-enables when remaining reaches 0 |
-| Keys with cooldown=0 show no badge | ✅ | CooldownBadge renders null when inactive |
-| Switching wallets recalculates | ✅ | Hook dependency includes walletAddress |
-| Interval cleanup on unmount | ✅ | useEffect returns cleanup function |
-| Unit tests with fake timers | ✅ | Full test suite with vi.useFakeTimers() |
+| Criteria                           | Status | Details                                  |
+| ---------------------------------- | ------ | ---------------------------------------- |
+| Countdown appears & ticks down     | ✅     | Updates every second via setInterval     |
+| Button disabled during cooldown    | ✅     | Added to disabled condition in SwapPanel |
+| Button enabled at zero             | ✅     | Auto re-enables when remaining reaches 0 |
+| Keys with cooldown=0 show no badge | ✅     | CooldownBadge renders null when inactive |
+| Switching wallets recalculates     | ✅     | Hook dependency includes walletAddress   |
+| Interval cleanup on unmount        | ✅     | useEffect returns cleanup function       |
+| Unit tests with fake timers        | ✅     | Full test suite with vi.useFakeTimers()  |
 
 ## Technical Details
 
 **Hook Architecture:**
+
 - Uses `useTradeCooldownStatus` to fetch data
 - Uses `resolveActiveTradeCooldown` to determine if cooldown is active
 - Maintains local state for remaining seconds
@@ -65,12 +70,14 @@ Successfully implemented a live-updating trade cooldown countdown system with th
 - Cleanup function prevents memory leaks
 
 **Component Integration:**
+
 - Badge displays only when cooldown.isActive
 - Button disabled when cooldown.isActive
 - Helpful message shown below button during cooldown
 - Tooltip explains policy and remaining time
 
 **Dependencies Leveraged:**
+
 - Existing `useTradeCooldownStatus` hook
 - Existing backend cooldown endpoint
 - Existing `getCooldownRemainingSeconds` utility
@@ -80,6 +87,7 @@ Successfully implemented a live-updating trade cooldown countdown system with th
 ## Testing Coverage
 
 **Hook Tests (10 cases):**
+
 - No data available
 - Initial remaining seconds
 - Updates every second
@@ -92,6 +100,7 @@ Successfully implemented a live-updating trade cooldown countdown system with th
 - Edge cases handled
 
 **Badge Tests (10 cases):**
+
 - Renders nothing at 0 seconds
 - Renders nothing at negative seconds
 - mm:ss format for positive seconds

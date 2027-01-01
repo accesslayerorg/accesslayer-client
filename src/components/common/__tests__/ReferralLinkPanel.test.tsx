@@ -1,6 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReferralLinkPanel from '../ReferralLinkPanel';
 
@@ -16,18 +15,24 @@ describe('ReferralLinkPanel', () => {
 
   it('copies generated URL and shows Copied! then resets', async () => {
     const writeMock = vi.fn().mockResolvedValue(undefined);
-    // @ts-expect-error mock navigator clipboard for test
-    navigator.clipboard = { writeText: writeMock };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeMock },
+    });
 
     render(<ReferralLinkPanel initialKeyId={"alpha"} keys={[{ id: 'alpha' }]} />);
 
     const btn = screen.getByRole('button', { name: /Copy/i });
-    await userEvent.click(btn);
+    await act(async () => {
+      fireEvent.click(btn);
+    });
 
     expect(writeMock).toHaveBeenCalledWith('/keys/alpha?ref=');
     expect(screen.getByText('Copied!')).toBeTruthy();
 
-    vi.advanceTimersByTime(2000);
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
     expect(screen.queryByText('Copied!')).toBeNull();
   });
 });

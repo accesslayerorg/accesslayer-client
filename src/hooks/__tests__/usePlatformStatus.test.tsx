@@ -27,9 +27,8 @@ describe('usePlatformStatus', () => {
 		mockGetPlatformStatus.mockReset();
 	});
 
-	const wrapper = ({ children }: { children: React.ReactNode }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	const wrapper = ({ children }: { children: React.ReactNode }) =>
+		React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 	const mockPlatformStatus: PlatformStatus = {
 		overall: 'operational',

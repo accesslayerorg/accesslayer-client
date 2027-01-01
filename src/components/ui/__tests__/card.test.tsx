@@ -182,8 +182,8 @@ describe('Card', () => {
 
 		expect(screen.getByText('User Profile')).toBeInTheDocument();
 		expect(screen.getByText('Last updated today')).toBeInTheDocument();
-		expect(screen.getByText('user@example.com')).toBeInTheDocument();
-		expect(screen.getByText('Active')).toBeInTheDocument();
+		expect(screen.getByText('Email: user@example.com')).toBeInTheDocument();
+		expect(screen.getByText('Status: Active')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
 	});

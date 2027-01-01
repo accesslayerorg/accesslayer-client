@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAccount } from 'wagmi';
 import { FEE_BOUNDS } from '@/constants/fees';
 import { useFeeDiscount } from '@/hooks/useFeeDiscount';
@@ -22,6 +23,8 @@ import { useNetworkFeeEstimate } from './useNetworkFeeEstimate';
 import { useDynamicFeeRates } from './useDynamicFeeRates';
 import { useTradeQuote } from './useTradeQuote';
 import { useTradeGuards } from './useTradeGuards';
+import { isHighPriceImpact } from '@/utils/priceImpact.utils';
+import { PRICE_IMPACT_THRESHOLD_PERCENT } from '@/utils/priceImpact.utils';
 import { usePricePreviewFailureLogging } from './usePricePreviewFailureLogging';
 import { useTradeSubmission } from './useTradeSubmission';
 
@@ -30,6 +33,7 @@ import { useTradeSubmission } from './useTradeSubmission';
  * Behaviour matches the previous single-component implementation.
  */
 export function useTradeDialogController(props: TradeDialogProps) {
+	const { t } = useTranslation();
 	const {
 		open,
 		side,
@@ -44,6 +48,7 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		currentLedger,
 		launchPenaltyBps,
 		maxBuyQuantity = null,
+		holdingCap = null,
 		availableSupply = null,
 		keyConfig,
 		initialAmount,
@@ -74,9 +79,14 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		Boolean(activeAddress) &&
 		(tradeNonce.isLoading || tradeNonce.isRefreshing);
 
+	const hasExplicitHoldingCap =
+		holdingCap != null && Number.isFinite(holdingCap) && holdingCap > 0;
+
 	const guards = useTradeGuards({
 		side,
 		creatorId,
+		availableHoldings,
+		holdingCap,
 		tradingPaused,
 		keyFreeze,
 		priceFloorActive,
@@ -97,6 +107,9 @@ export function useTradeDialogController(props: TradeDialogProps) {
 	const [slippageTolerancePercent, setSlippageTolerancePercent] = useState(
 		DEFAULT_SLIPPAGE_TOLERANCE_PERCENT
 	);
+	const [acknowledgedImpactKey, setAcknowledgedImpactKey] = useState<
+		string | null
+	>(null);
 
 	// Loyalty fee discount (#1173) — shown on the buy confirmation step.
 	const { data: feeDiscount } = useFeeDiscount(activeAddress);
@@ -122,6 +135,7 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		isPaused: guards.isPaused,
 		keyFreeze,
 		isFloorActive: guards.isFloorActive,
+		t,
 	});
 	const amountValid = validationError === null;
 	const showError = amount.touched && validationError !== null;
@@ -151,6 +165,16 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		dynamicFeeRates: feeRates.rates,
 		xlmUsdRate,
 	});
+
+	const impactWarningActive =
+		amountValid &&
+		isHighPriceImpact(
+			quote.priceImpactPercent,
+			PRICE_IMPACT_THRESHOLD_PERCENT
+		);
+	const impactAcknowledgementKey = `${side}:${parsedAmount}:${currentSupply ?? 0}`;
+	const impactAcknowledged =
+		acknowledgedImpactKey === impactAcknowledgementKey;
 
 	const { networkFeeCopy } = useNetworkFeeEstimate({
 		open,
@@ -187,7 +211,13 @@ export function useTradeDialogController(props: TradeDialogProps) {
 			// Store actions catch their own failures and expose status/error.
 			void guards.checkAllowance(activeAddress);
 		}
-		if (open && side === 'buy' && creatorId && activeAddress) {
+		if (
+			open &&
+			side === 'buy' &&
+			creatorId &&
+			activeAddress &&
+			!hasExplicitHoldingCap
+		) {
 			void guards.fetchCap(creatorId, activeAddress);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- Refresh allowance and cap when the relevant dialog inputs change.
@@ -203,6 +233,13 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		...(side === 'buy' ? ['holding-caps'] : []),
 	];
 
+	const capExceeded =
+		side === 'buy' &&
+		!guards.atCap &&
+		guards.maxBuyable !== null &&
+		Number.isFinite(parsedAmount) &&
+		parsedAmount > guards.maxBuyable;
+
 	const confirmDisabled =
 		simulatedTrade.isBlocked ||
 		!amountValid ||
@@ -210,13 +247,14 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		guards.isApproving ||
 		guards.isAllowanceChecking ||
 		quote.isCircuitBreakerBreached ||
-		quote.exceedsLiquidityDepth ||
+		(quote.exceedsLiquidityDepth && !impactAcknowledged) ||
 		guards.atCap ||
 		guards.isPaused ||
 		guards.frozen ||
 		(side === 'sell' && guards.isFloorActive) ||
 		guards.requiresAllowanceApproval ||
-		nonceBusy;
+		nonceBusy ||
+		(impactWarningActive && !impactAcknowledged);
 
 	const submission = useTradeSubmission({
 		side,
@@ -254,20 +292,28 @@ export function useTradeDialogController(props: TradeDialogProps) {
 		validationError,
 		amountValid,
 		showError,
+		impactWarningActive,
+		impactAcknowledged,
+		impactAcknowledgementKey,
+		setAcknowledgedImpactKey,
 		simulatedTrade,
 		demoFeatures,
 		confirmDisabled,
+		hasExplicitHoldingCap,
 		submission,
 		isBusy: isSubmitting || guards.isApproving,
-		title: getTradeTitle(side),
-		description: getTradeDescription(side, displayCreatorName),
+		title: getTradeTitle(side, t),
+		description: getTradeDescription(side, displayCreatorName, t),
 		confirmLabel: getConfirmLabel({
 			side,
 			isCircuitBreakerBreached: quote.isCircuitBreakerBreached,
 			atCap: guards.atCap,
+			capExceeded,
+			hasExplicitHoldingCap,
 			frozen: guards.frozen,
 			isPaused: guards.isPaused,
 			isFloorActive: guards.isFloorActive,
+			t,
 		}),
 		unavailableReason: getUnavailableReason({
 			simulatedBlockedReason: simulatedTrade.blockedReason,
@@ -275,6 +321,7 @@ export function useTradeDialogController(props: TradeDialogProps) {
 			globalPaused: guards.globalPaused,
 			side,
 			isFloorActive: guards.isFloorActive,
+			t,
 		}),
 		triggerElementRef,
 		amountInputRef,

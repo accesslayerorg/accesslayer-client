@@ -278,7 +278,9 @@ describe('useTradeKeyboardShortcuts', () => {
 			document.body.appendChild(input);
 			input.focus();
 
-			fireKeydown('b');
+			input.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'b', bubbles: true })
+			);
 
 			expect(onOpenTradeDialog).not.toHaveBeenCalled();
 

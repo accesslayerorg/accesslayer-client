@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Switch } from '@/components/ui/switch';
@@ -215,9 +216,20 @@ describe('Switch', () => {
 		const user = userEvent.setup();
 		const handleChange = vi.fn();
 
-		render(
-			<Switch checked={false} onCheckedChange={handleChange} />
-		);
+		function ControlledSwitch() {
+			const [checked, setChecked] = useState(false);
+			return (
+				<Switch
+					checked={checked}
+					onCheckedChange={next => {
+						handleChange(next);
+						setChecked(next);
+					}}
+				/>
+			);
+		}
+
+		render(<ControlledSwitch />);
 
 		const switchElement = screen.getByRole('switch');
 

@@ -1,5 +1,6 @@
 import { safeLocalStorage } from '@/lib/storage';
 import { create } from 'zustand';
+import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Course } from '@/services/course.service';
 
@@ -87,6 +88,10 @@ export const useWatchlist = create<WatchlistState>()(
 				const next = alreadyBookmarked
 					? current.filter(c => c.id !== creator.id)
 					: [...current, creator];
+
+				if (!alreadyBookmarked) {
+					useRecentlyViewed.getState().removeKey(creator.id);
+				}
 
 				set(state => ({
 					bookmarksByWallet: {

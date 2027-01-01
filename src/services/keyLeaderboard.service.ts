@@ -14,13 +14,13 @@ export type {
 	RawKeyLeaderboardEntry,
 };
 
-export type KeyHolderLeaderboardMetric = 'volume' | 'pnl' | 'holding_days';
+export type KeyHolderLeaderboardTab = 'volume' | 'earnings' | 'holdings';
 
 export interface KeyHolderLeaderboardEntry {
 	id: string;
 	rank: number;
 	wallet: string;
-	score: number;
+	value: number;
 }
 
 type RawKeyHolderLeaderboardEntry = Record<string, unknown>;
@@ -34,16 +34,27 @@ type KeyHolderLeaderboardPayload =
 			data?: RawKeyHolderLeaderboardEntry[];
 	  };
 
-const SCORE_KEYS: Record<KeyHolderLeaderboardMetric, string[]> = {
-	volume: ['score', 'metricValue', 'value', 'volume', 'volumeXlm', 'totalVolume'],
-	pnl: ['score', 'metricValue', 'value', 'pnl', 'profitLoss', 'profit'],
-	holding_days: [
-		'score',
-		'metricValue',
+const VALUE_KEYS: Record<KeyHolderLeaderboardTab, string[]> = {
+	volume: ['value', 'metricValue', 'score', 'volume', 'volumeXlm', 'totalVolume'],
+	earnings: [
 		'value',
-		'holdingDays',
-		'holding_days',
-		'days',
+		'metricValue',
+		'score',
+		'earnings',
+		'totalEarnings',
+		'earningsXlm',
+		'revenue',
+	],
+	holdings: [
+		'value',
+		'metricValue',
+		'score',
+		'holdings',
+		'totalHoldings',
+		'holding',
+		'quantity',
+		'keyCount',
+		'balance',
 	],
 };
 
@@ -81,14 +92,14 @@ function extractEntries(payload: KeyHolderLeaderboardPayload | undefined | null)
 export function normalizeKeyHolderLeaderboardEntry(
 	raw: RawKeyHolderLeaderboardEntry,
 	index: number,
-	metric: KeyHolderLeaderboardMetric
+	tab: KeyHolderLeaderboardTab
 ): KeyHolderLeaderboardEntry {
 	const wallet = readString(raw, WALLET_KEYS);
 	const rank = readNumber(raw, ['rank', 'position']) ?? index + 1;
-	const score = readNumber(raw, SCORE_KEYS[metric]) ?? 0;
+	const value = readNumber(raw, VALUE_KEYS[tab]) ?? 0;
 	const id = readString(raw, ['id', 'holderId', 'walletId']) || `${rank}-${wallet}`;
 
-	return { id, rank, wallet, score };
+	return { id, rank, wallet, value };
 }
 
 export class KeyLeaderboardService extends BaseApiService {
@@ -100,19 +111,17 @@ export class KeyLeaderboardService extends BaseApiService {
 
 	async getKeyHolderLeaderboard(
 		keyId: string,
-		metric: KeyHolderLeaderboardMetric
+		tab: KeyHolderLeaderboardTab
 	): Promise<KeyHolderLeaderboardEntry[]> {
 		try {
 			const response = await this.api.get<APIResponse<KeyHolderLeaderboardPayload>>(
 				`/keys/${keyId}/leaderboard`,
-				{ params: { metric } }
+				{ params: { tab } }
 			);
 
 			const entries = extractEntries(response.data.data);
 			return entries
-				.map((entry, index) =>
-					normalizeKeyHolderLeaderboardEntry(entry, index, metric)
-				)
+				.map((entry, index) => normalizeKeyHolderLeaderboardEntry(entry, index, tab))
 				.sort((a, b) => a.rank - b.rank);
 		} catch (error) {
 			throw this.handleError(error);

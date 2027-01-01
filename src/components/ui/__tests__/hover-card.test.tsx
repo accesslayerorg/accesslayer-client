@@ -147,8 +147,8 @@ describe('HoverCard', () => {
 		await user.hover(screen.getByRole('button', { name: /hover me/i }));
 
 		expect(await screen.findByText('User Info')).toBeInTheDocument();
-		expect(screen.getByText('user@example.com')).toBeInTheDocument();
-		expect(screen.getByText('Active')).toBeInTheDocument();
+		expect(screen.getByText('Email: user@example.com')).toBeInTheDocument();
+		expect(screen.getByText('Status: Active')).toBeInTheDocument();
 	});
 
 	it('manages hover card open state', async () => {

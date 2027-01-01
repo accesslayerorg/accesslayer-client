@@ -77,7 +77,11 @@ describe('simulated submit helpers outside demo mode', () => {
 		const pending = submitCreatorContractCall('submit_rating', {});
 		await vi.runAllTimersAsync();
 
-		await expect(pending).resolves.toEqual({ success: true });
+		await expect(pending).resolves.toEqual({
+			success: true,
+			hash: expect.any(String),
+			explorerUrl: expect.any(String),
+		});
 	});
 
 	it('run every simulated call in demo mode', async () => {
@@ -86,7 +90,11 @@ describe('simulated submit helpers outside demo mode', () => {
 		const pending = submitCreatorContractCall('place_bid', {});
 		await vi.runAllTimersAsync();
 
-		await expect(pending).resolves.toEqual({ success: true });
+		await expect(pending).resolves.toEqual({
+			success: true,
+			hash: expect.any(String),
+			explorerUrl: expect.any(String),
+		});
 	});
 });
 

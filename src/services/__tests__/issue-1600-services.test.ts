@@ -118,7 +118,7 @@ describe('issue 1600 API services', () => {
 		});
 	});
 
-	it('returns checkpoints and falls back when the indexer fails', async () => {
+	it('returns checkpoints and surfaces indexer errors without inventing data', async () => {
 		await expect(balanceHistoryService.getBalanceCheckpoints('')).resolves.toEqual([]);
 
 		mockGet.mockResolvedValueOnce(ok([{ id: 'cp-1' }]));
@@ -127,8 +127,9 @@ describe('issue 1600 API services', () => {
 		]);
 
 		mockGet.mockRejectedValueOnce(new Error('offline'));
-		const fallback = await balanceHistoryService.getBalanceCheckpoints('GW');
-		expect(fallback.length).toBeGreaterThan(0);
+		await expect(
+			balanceHistoryService.getBalanceCheckpoints('GW')
+		).rejects.toMatchObject({ message: 'offline', status: 500 });
 	});
 
 	it('normalizes secondary prices and sorts by timestamp', async () => {

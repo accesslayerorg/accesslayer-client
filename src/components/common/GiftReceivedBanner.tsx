@@ -82,8 +82,11 @@ const ReceivedGiftNotice = ({
 					data-testid="gift-received-summary"
 				>
 					{sender} sent you {formatNumber(latest.quantity)}{' '}
-					{latest.keyName ?? 'key'}
-					{latest.quantity === 1 ? '' : 's'}
+					{latest.keyName
+						? `${latest.keyName} ${latest.quantity === 1 ? 'key' : 'keys'}`
+						: latest.quantity === 1
+							? 'key'
+							: 'keys'}
 					{received.length > 1 ? ` (+${received.length - 1} more)` : ''}
 				</p>
 				{latest.message && (

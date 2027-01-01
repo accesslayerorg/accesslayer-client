@@ -415,14 +415,14 @@ export function calculatePositionPnL(
 ): PositionPnL {
 	const quantity = normalizeHeldQuantity(position.quantity);
 	const currentPriceStroops = resolveCurrentSellPriceStroops(position);
-	const averagePurchasePriceStroops = normalizeCostBasisStroops(
+	const suppliedAverage = normalizeCostBasisStroops(
 		position.averagePurchasePriceStroops
 	);
 
 	if (quantity === 0) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'unavailable'
 		);
@@ -431,7 +431,7 @@ export function calculatePositionPnL(
 	if (position.isPriceLoading) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'loading'
 		);
@@ -440,13 +440,17 @@ export function calculatePositionPnL(
 	if (currentPriceStroops == null) {
 		return buildEmptyPositionPnL(
 			quantity,
-			averagePurchasePriceStroops,
+			suppliedAverage,
 			currentPriceStroops,
 			'unavailable'
 		);
 	}
 
 	const currentValueStroops = Math.round(currentPriceStroops * quantity);
+	const explicitCostBasis = resolveCostBasisStroops(position);
+	const averagePurchasePriceStroops =
+		suppliedAverage ??
+		(explicitCostBasis != null ? explicitCostBasis / quantity : null);
 
 	if (averagePurchasePriceStroops == null) {
 		return {
@@ -455,7 +459,8 @@ export function calculatePositionPnL(
 		};
 	}
 
-	const costBasisStroops = Math.round(averagePurchasePriceStroops * quantity);
+	const costBasisStroops =
+		explicitCostBasis ?? Math.round(averagePurchasePriceStroops * quantity);
 	const unrealisedPnLStroops = currentValueStroops - costBasisStroops;
 
 	return {

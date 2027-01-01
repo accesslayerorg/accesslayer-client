@@ -167,12 +167,6 @@ export const DEMO_DATA_REGISTRY: DemoDataRegistry = {
 		movesFunds: true,
 		stubbedIn: ['src/services/escapeContract.service.ts'],
 	},
-	'earnings-streams': {
-		label: 'Earnings streams',
-		description: 'Streams are sample data, and withdrawals are simulated.',
-		movesFunds: true,
-		stubbedIn: ['src/services/creatorStreamContract.service.ts'],
-	},
 	ragequit: {
 		label: 'Ragequit exits',
 		description:

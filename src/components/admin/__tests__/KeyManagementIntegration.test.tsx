@@ -6,6 +6,8 @@ import MultiKeyStakingVault from '@/components/common/MultiKeyStakingVault';
 import { useKeyAnalyticsStore } from '@/hooks/useKeyAnalyticsStore';
 import { useTimelockStore, ADMIN_WALLETS } from '@/hooks/useTimelockStore';
 import { useStakingVaultStore } from '@/hooks/useStakingVaultStore';
+import { useCreatorKeyStore } from '@/hooks/useCreatorKeyStore';
+import { creatorKeyService } from '@/services/creatorKey.service';
 import { analyticsService } from '@/services/analytics.service';
 
 describe('Key Management & Analytics Integration (#964, #966, #968)', () => {
@@ -105,6 +107,30 @@ describe('Key Management & Analytics Integration (#964, #966, #968)', () => {
 	});
 
 	it('renders and exercises CreatorKeyDashboard (#965)', async () => {
+		useCreatorKeyStore.getState().reset();
+		vi.spyOn(creatorKeyService, 'getDeployedKeys').mockResolvedValue([
+			{
+				id: 'key-admin-1',
+				creatorAddress: adminWallet,
+				contractAddress: 'CKEYCONTRACTADMIN0000000000000000000000000000000000000',
+				metadata: {
+					name: 'Admin Access Key',
+					symbol: 'ADMIN',
+					description: 'Creator key for integration testing.',
+					imageUri: '',
+				},
+				config: { spreadBps: 500, cooldownSeconds: 300, holdingCap: 50 },
+				analytics: {
+					holderCount: 142,
+					volumeXlm: 48_200,
+					volumeUsd: 5_784,
+					tradeCount: 1_200,
+					currentPriceXlm: 12.5,
+					currentPriceUsd: 1.5,
+				},
+				deployedAt: Date.now(),
+			},
+		]);
 		const { CreatorKeyDashboard } = await import('@/components/common/CreatorKeyDashboard');
 		render(<CreatorKeyDashboard creatorAddress={adminWallet} />);
 

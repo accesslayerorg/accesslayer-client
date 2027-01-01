@@ -18,6 +18,7 @@ vi.mock('@/services/course.service', () => ({
 
 vi.mock('wagmi', () => ({
 	useAccount: vi.fn(),
+	useConnect: vi.fn(() => ({ connect: vi.fn(), connectors: [] })),
 }));
 
 const mockGetCourse = vi.mocked(courseService.getCourse);
@@ -92,7 +93,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Aura Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Aura Key' })).toBeInTheDocument();
 		});
 
 		// 1. Auction panel shows correctly during active auction period
@@ -158,7 +159,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Settled Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Settled Key' })).toBeInTheDocument();
 		});
 
 		// 1. Post-auction transition banner is present
@@ -205,7 +206,7 @@ describe('CreatorDetailPage Launch Auction Integration (#1164)', () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getByText('Direct Curve Key')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Direct Curve Key' })).toBeInTheDocument();
 		});
 
 		// No auction panel rendered

@@ -64,4 +64,18 @@ describe('MarketplaceSidebar watchlist badge', () => {
 		const link = screen.getByRole('link', { name: /watchlist/i });
 		expect(link.getAttribute('href')).toBe('/watchlist');
 	});
+
+	it('links to the collections, screener, and backtest routes', () => {
+		renderSidebar();
+
+		expect(
+			screen.getByRole('link', { name: /collections/i })
+		).toHaveAttribute('href', '/collections');
+		expect(
+			screen.getByRole('link', { name: /screener/i })
+		).toHaveAttribute('href', '/screener');
+		expect(
+			screen.getByRole('link', { name: /backtest/i })
+		).toHaveAttribute('href', '/tools/backtest');
+	});
 });

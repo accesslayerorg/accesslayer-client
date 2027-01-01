@@ -71,7 +71,7 @@ describe('Command', () => {
 	});
 
 	it('filters items based on input', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		const handleSelect = vi.fn();
 
 		render(
@@ -92,7 +92,7 @@ describe('Command', () => {
 		);
 
 		const input = screen.getByPlaceholderText('Search...');
-		await user.type(input, 'ap');
+		await _user.type(input, 'ap');
 
 		await waitFor(() => {
 			const apple = screen.queryByText('Apple');
@@ -106,7 +106,7 @@ describe('Command', () => {
 	});
 
 	it('allows selecting items with keyboard', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		const handleSelect = vi.fn();
 
 		render(
@@ -126,8 +126,8 @@ describe('Command', () => {
 		const input = screen.getByPlaceholderText('Search...');
 		input.focus();
 
-		await user.keyboard('{ArrowDown}');
-		await user.keyboard('{Enter}');
+		await _user.keyboard('{ArrowDown}');
+		await _user.keyboard('{Enter}');
 
 		expect(handleSelect).toHaveBeenCalled();
 	});
@@ -183,6 +183,7 @@ describe('Command', () => {
 	});
 
 	it('renders command dialog with accessible header', async () => {
+		const _user = userEvent.setup();
 		const { unmount } = render(
 			<CommandDialog open={true} title="Search">
 				<CommandInput placeholder="Search..." />
@@ -217,7 +218,7 @@ describe('Command', () => {
 	});
 
 	it('highlights selected item with data attribute', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 
 		render(
 			<Command>
@@ -233,7 +234,7 @@ describe('Command', () => {
 		const input = screen.getByPlaceholderText('Search...');
 		input.focus();
 
-		await user.keyboard('{ArrowDown}');
+		await _user.keyboard('{ArrowDown}');
 
 		await waitFor(() => {
 			const selectedItem = screen.getByText('Option 1').closest(
@@ -246,7 +247,7 @@ describe('Command', () => {
 	});
 
 	it('allows clearing input', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 
 		render(
 			<Command>
@@ -258,11 +259,11 @@ describe('Command', () => {
 		);
 
 		const input = screen.getByPlaceholderText('Search...') as HTMLInputElement;
-		await user.type(input, 'test');
+		await _user.type(input, 'test');
 
 		expect(input.value).toBe('test');
 
-		await user.clear(input);
+		await _user.clear(input);
 
 		expect(input.value).toBe('');
 	});
@@ -288,7 +289,7 @@ describe('Command', () => {
 	});
 
 	it('closes dialog on escape key', async () => {
-		const user = userEvent.setup();
+		const _user = userEvent.setup();
 		const onOpenChange = vi.fn();
 
 		const { unmount } = render(
@@ -308,7 +309,7 @@ describe('Command', () => {
 			expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
 		});
 
-		await user.keyboard('{Escape}');
+		await _user.keyboard('{Escape}');
 
 		unmount();
 	});

@@ -34,6 +34,11 @@ function withTransferRestrictionMetadata(
 	};
 }
 
+export interface WhitelistApplicationPayload {
+	walletAddress: string;
+	message?: string;
+}
+
 export interface AllowlistImportInvalidRow {
 	rowNumber: number;
 	reason: string;
@@ -148,6 +153,24 @@ class CreatorWhitelistService extends BaseApiService {
 			this.localStore.set(keyId, updated);
 			cacheManager.set(cacheKey, updated, WHITELIST_CACHE_TTL);
 			return updated;
+		}
+	}
+
+	/**
+	 * Submits an early-access whitelist application for a wallet.
+	 * POST /keys/:keyId/whitelist/apply
+	 */
+	async applyForWhitelistAccess(
+		keyId: string,
+		payload: WhitelistApplicationPayload
+	): Promise<void> {
+		try {
+			await this.api.post(`/keys/${keyId}/whitelist/apply`, {
+				walletAddress: payload.walletAddress,
+				message: payload.message ?? '',
+			});
+		} catch (error) {
+			throw this.handleError(error);
 		}
 	}
 

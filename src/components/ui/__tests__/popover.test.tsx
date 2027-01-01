@@ -228,7 +228,7 @@ describe('Popover', () => {
 					<Button>Open</Button>
 				</PopoverTrigger>
 				<PopoverContent>
-					<input placeholder="Focus test" autoFocus />
+					<input placeholder="Focus test" />
 				</PopoverContent>
 			</Popover>
 		);

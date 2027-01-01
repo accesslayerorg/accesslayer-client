@@ -409,7 +409,10 @@ const BondingCurveChart: React.FC<BondingCurveChartProps> = ({
 				</div>
 			)}
 
-			<div style={{ height: displayHeight, width: displayWidth }}>
+			<div
+				data-testid="bonding-curve-chart-surface"
+				style={{ height: displayHeight, width: displayWidth }}
+			>
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
 						data={chartData}

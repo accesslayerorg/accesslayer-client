@@ -47,11 +47,27 @@ export default function DashboardHeader({
 					</Link>
 
 					<Link
+						to={`/creator/${id}/earnings`}
+						className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+						data-testid="creator-dashboard-earnings-link"
+					>
+						Earnings breakdown
+					</Link>
+
+					<Link
 						to={`/creator/${id}/spotlight`}
 						className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-300 underline-offset-4 hover:text-sky-200 hover:underline"
 						data-testid="creator-dashboard-spotlight-link"
 					>
 						Spotlight auction
+					</Link>
+
+					<Link
+						to={`/creator/${id}/roles`}
+						className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+						data-testid="creator-dashboard-roles-link"
+					>
+						Manage ACL roles
 					</Link>
 					{isKeyCreator && (
 						<Link

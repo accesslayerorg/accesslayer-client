@@ -1,7 +1,24 @@
+import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import CreatorCard from '@/components/common/CreatorCard';
+vi.mock('@/components/common/PrefetchLink', () => ({
+	default: ({
+		children,
+		to,
+		...props
+	}: {
+		children?: ReactNode;
+		to?: unknown;
+		[key: string]: unknown;
+	}) => (
+		<a href={typeof to === 'string' ? to : '#'} {...props}>
+			{children}
+		</a>
+	),
+}));
+
 import type { Course } from '@/services/course.service';
 
 vi.mock('wagmi', () => ({
@@ -58,9 +75,7 @@ describe('CreatorCard sparkline', () => {
 
 	it('renders sparkline for two price history points', () => {
 		const { container } = render(
-			<CreatorCard
-				creator={createCreator({ priceHistory: [100, 200] })}
-			/>
+			<CreatorCard creator={createCreator({ priceHistory: [100, 200] })} />
 		);
 
 		expect(container.querySelector('polyline')).toBeInTheDocument();

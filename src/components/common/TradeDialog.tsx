@@ -64,7 +64,7 @@ const TradeDialog: React.FC<TradeDialogProps> = props => {
 					onOpenChange={next => !isBusy && onOpenChange(next)}
 				>
 					<BottomSheetContent
-						className="max-h-[calc(100vh-80px)] overflow-y-auto"
+						className="max-h-[calc(100dvh-80px)] overflow-y-auto"
 						enableDrag={!isBusy}
 						hideCloseButton={isBusy}
 						{...contentHandlers}
@@ -80,7 +80,7 @@ const TradeDialog: React.FC<TradeDialogProps> = props => {
 						</div>
 						<TradeDialogBody controller={controller} />
 						<div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-							<TradeDialogActions controller={controller} />
+							<TradeDialogActions controller={controller} isMobile />
 						</div>
 					</BottomSheetContent>
 				</BottomSheet>

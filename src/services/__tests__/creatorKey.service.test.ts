@@ -25,9 +25,10 @@ describe('CreatorKeyService (#965)', () => {
 		expect(keys2.length).toBe(1);
 		expect(keys2[0].metadata.symbol).toBe('CHEN');
 
-		// Unknown wallet
-		const unknown = await creatorKeyService.getDeployedKeys('0x0000000000000000000000000000000000000000');
-		expect(unknown.length).toBe(0);
+		// Unknown wallet with no known keys surfaces the API error
+		await expect(
+			creatorKeyService.getDeployedKeys('0x0000000000000000000000000000000000000000')
+		).rejects.toThrow();
 	});
 
 	it('validates key config parameters against allowed ranges', () => {

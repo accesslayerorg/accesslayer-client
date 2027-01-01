@@ -109,6 +109,78 @@ describe('GlobalSearch (#1053)', () => {
 		expect(searchService.search).toHaveBeenCalledWith('alp');
 	});
 
+	it('coalesces rapid typing into a single fetch with the latest query', async () => {
+		vi.mocked(searchService.search).mockResolvedValue(mockResults);
+
+		render(
+			<BrowserRouter>
+				<GlobalSearch />
+			</BrowserRouter>
+		);
+
+		const input = screen.getByTestId('global-search-input');
+		fireEvent.change(input, { target: { value: 'a' } });
+		act(() => {
+			vi.advanceTimersByTime(150);
+		});
+		fireEvent.change(input, { target: { value: 'al' } });
+		act(() => {
+			vi.advanceTimersByTime(150);
+		});
+		fireEvent.change(input, { target: { value: 'alp' } });
+		expect(searchService.search).not.toHaveBeenCalled();
+
+		await act(async () => {
+			vi.advanceTimersByTime(300);
+		});
+
+		expect(searchService.search).toHaveBeenCalledTimes(1);
+		expect(searchService.search).toHaveBeenCalledWith('alp');
+	});
+
+	it('fetches immediately on explicit submit without waiting for the debounce', async () => {
+		vi.mocked(searchService.search).mockResolvedValue(mockResults);
+
+		render(
+			<BrowserRouter>
+				<GlobalSearch />
+			</BrowserRouter>
+		);
+
+		const input = screen.getByTestId('global-search-input');
+		fireEvent.change(input, { target: { value: 'alp' } });
+		expect(searchService.search).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(input, { key: 'Enter' });
+		expect(searchService.search).toHaveBeenCalledTimes(1);
+		expect(searchService.search).toHaveBeenCalledWith('alp');
+
+		await act(async () => {
+			vi.advanceTimersByTime(300);
+		});
+		expect(searchService.search).toHaveBeenCalledTimes(1);
+	});
+
+	it('cancels the pending debounced fetch when the query is cleared', async () => {
+		vi.mocked(searchService.search).mockResolvedValue(mockResults);
+
+		render(
+			<BrowserRouter>
+				<GlobalSearch />
+			</BrowserRouter>
+		);
+
+		const input = screen.getByTestId('global-search-input');
+		fireEvent.change(input, { target: { value: 'alp' } });
+		fireEvent.click(screen.getByTestId('global-search-clear'));
+
+		await act(async () => {
+			vi.advanceTimersByTime(300);
+		});
+
+		expect(searchService.search).not.toHaveBeenCalled();
+	});
+
 	it('shows loading skeleton while query is fetching', async () => {
 		let resolveSearch: (data: GlobalSearchResults) => void = () => {};
 		const searchPromise = new Promise<GlobalSearchResults>(resolve => {
@@ -165,7 +237,9 @@ describe('GlobalSearch (#1053)', () => {
 
 		// Verify Keys group
 		expect(screen.getByTestId('global-search-group-keys')).toBeInTheDocument();
-		expect(screen.getByText('Alpha Key')).toBeInTheDocument();
+		expect(screen.getByTestId('global-search-item-key')).toHaveTextContent(
+			'Alpha Key'
+		);
 
 		// Verify Creators group
 		expect(screen.getByTestId('global-search-group-creators')).toBeInTheDocument();

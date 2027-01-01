@@ -120,10 +120,11 @@ describe('TruncatedText', () => {
 	});
 
 	it('handles empty text gracefully', () => {
-		render(<TruncatedText text="" />);
+		const { container } = render(<TruncatedText text="" />);
 
-		const span = screen.getByRole('img', { hidden: true });
+		const span = container.querySelector('span');
 		expect(span).toBeInTheDocument();
+		expect(span).toHaveAttribute('aria-label', '');
 	});
 
 	it('updates truncation state on resize', async () => {
