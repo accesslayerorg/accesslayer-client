@@ -233,12 +233,12 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		);
 		expect(screen.getByTestId('buyback-expiry')).toBeInTheDocument();
 
-		// 2. Verify Initiate Buyback button shows keys held
+		// 2. Verify Exit Now button shows keys held
 		const initiateButton = screen.getByTestId('initiate-buyback-button');
 		expect(initiateButton).toBeEnabled();
 		expect(screen.getByText(/Holding 4 keys/i)).toBeInTheDocument();
 
-		// 3. Click Initiate Buyback to open confirmation modal
+		// 3. Click Exit Now to open confirmation modal
 		await user.click(initiateButton);
 
 		expect(
@@ -251,7 +251,7 @@ describe('CreatorDetailPage - Key Deprecation & Buyback Flow Integration (#923)'
 		// Payout for 4 keys @ 0.25 XLM = 1.00 XLM
 		expect(screen.getByText('1.00 XLM')).toBeInTheDocument();
 
-		// 4. Click Confirm Buyback to trigger contract transaction
+		// 4. Click Confirm exit to trigger contract transaction
 		const confirmButton = screen.getByTestId('confirm-buyback-button');
 		await user.click(confirmButton);
 

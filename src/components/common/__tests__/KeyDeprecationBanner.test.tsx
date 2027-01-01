@@ -108,7 +108,7 @@ describe('KeyDeprecationBanner (#923)', () => {
 		).toBeInTheDocument();
 	});
 
-	it('enables Initiate Buyback button when user holds keys and calls onInitiateBuyback on click', () => {
+	it('enables Exit Now button when user holds keys and calls onInitiateBuyback on click', () => {
 		const onInitiate = vi.fn();
 		renderBanner({
 			holdingsCount: 8,
@@ -117,13 +117,14 @@ describe('KeyDeprecationBanner (#923)', () => {
 
 		const btn = screen.getByTestId('initiate-buyback-button');
 		expect(btn).toBeEnabled();
+		expect(btn).toHaveTextContent('Exit Now');
 		expect(screen.getByText(/Holding 8 keys/i)).toBeInTheDocument();
 
 		fireEvent.click(btn);
 		expect(onInitiate).toHaveBeenCalledTimes(1);
 	});
 
-	it('disables Initiate Buyback button when user holds 0 keys', () => {
+	it('disables Exit Now button when user holds 0 keys', () => {
 		renderBanner({
 			holdingsCount: 0,
 		});
@@ -131,6 +132,29 @@ describe('KeyDeprecationBanner (#923)', () => {
 		const btn = screen.getByTestId('initiate-buyback-button');
 		expect(btn).toBeDisabled();
 		expect(btn).toHaveTextContent('No Keys Held');
+	});
+
+	it('shows countdown then hides banner after the window expires', async () => {
+		vi.useFakeTimers();
+		const expiresAt = new Date(Date.now() + 65_000).toISOString();
+		mockGetKeyBuyback.mockResolvedValue(
+			buildKeyBuybackInfo({
+				keyId: 'creator-dep-1',
+				expiryDate: expiresAt,
+			})
+		);
+
+		renderBanner({ holdingsCount: 3 });
+
+		expect(await screen.findByTestId('buyback-expiry')).toHaveTextContent(
+			/Closes in/
+		);
+
+		vi.advanceTimersByTime(70_000);
+		expect(
+			screen.queryByTestId('key-deprecation-banner')
+		).not.toBeInTheDocument();
+		vi.useRealTimers();
 	});
 
 	it('displays settlement receipt banner when recentSettlement is provided', () => {

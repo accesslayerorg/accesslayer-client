@@ -402,6 +402,17 @@ export default function WalletPortfolioPage() {
 								</thead>
 								<tbody>
 									{sortedRows.map(row => {
+										const creator = creators.find(
+											c => c.id === row.creatorId
+										);
+										const depWindowEndsAt =
+											(creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string } })?.deprecation
+												?.migrationWindowEndsAt ||
+											(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
+											creator?.retirementNoticeExpiresAt;
+										const isDeprecated =
+											Boolean(creator?.deprecated) &&
+											(!depWindowEndsAt || Date.now() < new Date(depWindowEndsAt).getTime());
 										const isLoadingRow = row.pnl.status === 'loading';
 										const isUnavailable =
 											row.pnl.status === 'unavailable';
@@ -441,10 +452,45 @@ export default function WalletPortfolioPage() {
 														>
 															{row.keyName}
 														</Link>
+														{isDeprecated && (
+															<span
+																className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-300"
+																data-testid="portfolio-deprecating-badge"
+															>
+																Deprecating
+															</span>
+														)}
 														{checkKeySplitActive(
 															row.creatorId
 														) && <SplitAppliedBadge />}
 													</div>
+													{isDeprecated && (
+														<p
+															className="mt-1 text-[0.68rem] text-amber-200/70"
+															data-testid="portfolio-deprecating-window"
+														>
+															{(() => {
+																const endsAt =
+																	(creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string } })?.deprecation
+																		?.migrationWindowEndsAt ||
+																	(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
+																	creator?.retirementNoticeExpiresAt;
+																if (endsAt) {
+																	const remaining = Math.max(
+																		0,
+																		Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)
+																	);
+																	if (remaining <= 0) return 'Exit window closed';
+																	const h = Math.floor(remaining / 3600);
+																	const m = Math.floor((remaining % 3600) / 60);
+																	return `Exit window: ${h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`} left`;
+																}
+																return creator?.deprecation?.deprecatedAt
+																	? `Exit window active since ${new Date(creator.deprecation.deprecatedAt).toLocaleDateString()}`
+																	: 'Exit window active';
+															})()}
+														</p>
+													)}
 												</td>
 												<td className="py-3 pr-4 text-right font-mono text-white/80">
 													{row.pnl.quantity}

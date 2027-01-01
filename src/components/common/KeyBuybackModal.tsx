@@ -18,11 +18,9 @@ import {
 	useSubmitKeyBuybackMutation,
 	type KeyBuybackReceipt,
 } from '@/hooks/useKeyBuyback';
-import { CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
+import { CheckCircle2, Copy, Check } from 'lucide-react';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
 import showToast from '@/utils/toast.util';
-import DemoDataBanner from '@/components/common/DemoDataBanner';
-import { getSimulatedActionState } from '@/utils/demoMode.utils';
 
 export interface KeyBuybackModalProps {
 	open: boolean;
@@ -48,12 +46,12 @@ export default function KeyBuybackModal({
 	holdingsCount,
 	buybackPriceStroops: explicitPriceStroops,
 	expiryDate: explicitExpiryDate,
-	terms: explicitTerms,
 	userAddress,
 	onSettled,
 }: KeyBuybackModalProps) {
 	const [receipt, setReceipt] = useState<KeyBuybackReceipt | null>(null);
 	const [copiedTx, setCopiedTx] = useState(false);
+	const [selectedQuantity, setSelectedQuantity] = useState(holdingsCount);
 	const triggerElementRef = useRef<HTMLElement | null>(null);
 
 	const { data: contractBuyback } = useKeyBuyback(creatorId, open);
@@ -62,15 +60,20 @@ export default function KeyBuybackModal({
 			? explicitPriceStroops
 			: (contractBuyback?.buybackPriceStroops ?? 0);
 	const expiryDate = explicitExpiryDate ?? contractBuyback?.expiryDate;
-	const terms = explicitTerms ?? contractBuyback?.terms;
 
 	const buybackMutation = useSubmitKeyBuybackMutation(userAddress);
-	const simulatedBuyback = getSimulatedActionState('key-buybacks');
 	const isSubmitting = buybackMutation.isPending;
+
+	const maxQuantity = Math.max(0, Math.floor(holdingsCount));
+	const quantity = Math.min(
+		maxQuantity,
+		Math.max(0, Math.floor(Number.isFinite(selectedQuantity) ? selectedQuantity : 0))
+	);
 
 	useEffect(() => {
 		if (open) {
 			triggerElementRef.current = document.activeElement as HTMLElement | null;
+			setSelectedQuantity(Math.max(0, Math.floor(holdingsCount)));
 		} else {
 			// Reset receipt state after closed
 			const timer = setTimeout(() => {
@@ -79,18 +82,18 @@ export default function KeyBuybackModal({
 			}, 200);
 			return () => clearTimeout(timer);
 		}
-	}, [open]);
+	}, [open, holdingsCount]);
 
-	const totalPayoutStroops = holdingsCount * buybackPriceStroops;
+	const totalPayoutStroops = quantity * buybackPriceStroops;
 	const totalPayoutXlm = totalPayoutStroops / STROOPS_PER_XLM;
 
 	const handleConfirmBuyback = async () => {
-		if (holdingsCount <= 0 || isSubmitting) return;
+		if (quantity <= 0 || isSubmitting) return;
 
 		try {
 			const result = await buybackMutation.mutateAsync({
 				creatorId,
-				quantity: holdingsCount,
+				quantity,
 				buybackPriceStroops,
 			});
 			setReceipt(result);
@@ -279,22 +282,44 @@ export default function KeyBuybackModal({
 
 						{/* Breakdown Card */}
 						<div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
-							<div className="flex items-center justify-between">
-								<span className="text-white/60">Keys held to redeem</span>
-								<span className="font-semibold text-white tabular-nums">
-									{formatNumber(holdingsCount)}
-								</span>
+							<div className="flex items-center justify-between gap-3">
+								<label
+									htmlFor="buyback-quantity"
+									className="text-white/60"
+								>
+									Keys to exit
+								</label>
+								<div className="flex items-center gap-2">
+									<input
+										id="buyback-quantity"
+										data-testid="buyback-quantity-input"
+										type="number"
+										inputMode="numeric"
+										min={1}
+										max={maxQuantity}
+										step={1}
+										value={quantity}
+										onChange={e =>
+											setSelectedQuantity(Number(e.target.value))
+										}
+										disabled={isSubmitting || maxQuantity <= 0}
+										className="w-24 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-right text-sm text-white tabular-nums outline-none focus:border-amber-400/40"
+									/>
+									<span className="text-xs text-white/45">
+										/ {formatNumber(maxQuantity)}
+									</span>
+								</div>
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Guaranteed buyback price</span>
+								<span className="text-white/60">Guaranteed floor price</span>
 								<span className="font-semibold text-white tabular-nums">
 									{formatDisplayKeyPrice(buybackPriceStroops)}
 								</span>
 							</div>
 
 							<div className="flex items-center justify-between">
-								<span className="text-white/60">Buyback expiry</span>
+								<span className="text-white/60">Exit window</span>
 								<span className="font-medium text-white/80 tabular-nums text-xs">
 									{formattedExpiry}
 								</span>
@@ -304,9 +329,12 @@ export default function KeyBuybackModal({
 
 							<div className="flex items-center justify-between">
 								<span className="font-medium text-white/80">
-									Total XLM Payout
+									Guaranteed proceeds
 								</span>
-								<span className="text-base font-bold text-amber-300 tabular-nums">
+								<span
+									className="text-base font-bold text-amber-300 tabular-nums"
+									data-testid="buyback-total-proceeds"
+								>
 									{formatNumber(totalPayoutXlm, {
 										minimumFractionDigits: 2,
 										maximumFractionDigits: 4,
@@ -316,19 +344,9 @@ export default function KeyBuybackModal({
 							</div>
 						</div>
 
-						{/* Contract Terms Box */}
-						<div
-							className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 space-y-1.5"
-							data-testid="buyback-terms"
-						>
-							<div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300 uppercase tracking-wider">
-								<ShieldCheck className="size-4 text-amber-400" />
-								<span>Contract Settlement Terms</span>
-							</div>
-							<p className="text-xs text-white/75 leading-relaxed">
-								{terms || DEFAULT_BUYBACK_TERMS}
-							</p>
-						</div>
+						<p className="text-xs text-white/55 leading-relaxed">
+							{DEFAULT_BUYBACK_TERMS}
+						</p>
 
 						<DialogFooter className="sm:justify-between gap-3">
 							<Button
@@ -346,21 +364,16 @@ export default function KeyBuybackModal({
 								onClick={() => {
 									void handleConfirmBuyback();
 								}}
-								disabled={
-									isSubmitting ||
-									holdingsCount <= 0 ||
-									simulatedBuyback.isBlocked
-								}
-								title={simulatedBuyback.blockedReason ?? undefined}
+								disabled={isSubmitting || quantity <= 0}
 								aria-busy={isSubmitting || undefined}
 								className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
 								data-testid="confirm-buyback-button"
 							>
 								<StableButtonContent
 									isLoading={isSubmitting}
-									loadingLabel="Settling Buyback…"
+									loadingLabel="Processing exit..."
 								>
-									Confirm Buyback
+									Confirm exit
 								</StableButtonContent>
 							</Button>
 						</DialogFooter>
