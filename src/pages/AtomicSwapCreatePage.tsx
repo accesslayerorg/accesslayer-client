@@ -19,6 +19,7 @@ import { useNetworkMismatch } from '@/hooks/useNetworkMismatch';
 import { useGlobalPause } from '@/hooks/useGlobalPause';
 import { UnavailableAction } from '@/components/ui/unavailable-action';
 import DemoDataBanner from '@/components/common/DemoDataBanner';
+import { useAtomicSwapNotifications } from '@/hooks/useAtomicSwapNotifications';
 
 const DEMO_WALLET_ADDRESS = 'demo-wallet-address';
 
@@ -33,6 +34,10 @@ export default function AtomicSwapCreatePage() {
   const { paused } = useGlobalPause();
 
   const { data: cachedHoldings = [] } = useWalletHoldings(activeWalletAddress);
+
+  // Refresh proposals and balances when the backend reports swap activity for
+  // this wallet instead of waiting for the next poll (#1650).
+  useAtomicSwapNotifications(activeWalletAddress);
 
   useEffect(() => {
     const fetchCreators = async () => {

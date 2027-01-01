@@ -40,6 +40,13 @@ const envSchema = z.object({
 		value => (value === '' ? undefined : value),
 		z.stringbool().default(false)
 	),
+	// Maximum value-parity deviation, in basis points, tolerated between the two
+	// legs of an atomic swap proposal (#1650). Proposals above this are blocked
+	// client-side. Leave unset to use the built-in 500 bps (5%) default.
+	VITE_MAX_PARITY_DEVIATION_BPS: z.preprocess(
+		value => (value === '' ? undefined : value),
+		z.coerce.number().nonnegative().max(10_000).optional()
+	),
 	// UTM configuration for share links. Optional — when not provided, share URLs remain unchanged.
 	VITE_UTM_SOURCE: z.string().optional(),
 	VITE_UTM_MEDIUM: z.string().optional(),
@@ -65,6 +72,7 @@ export const env = envSchema.parse({
 	VITE_KEY_FACTORY_WHITELIST: import.meta.env.VITE_KEY_FACTORY_WHITELIST,
 	VITE_EMBEDDED_REAUTH_THRESHOLD_XLM: import.meta.env.VITE_EMBEDDED_REAUTH_THRESHOLD_XLM,
 	VITE_DEMO_MODE: import.meta.env.VITE_DEMO_MODE,
+	VITE_MAX_PARITY_DEVIATION_BPS: import.meta.env.VITE_MAX_PARITY_DEVIATION_BPS,
 	VITE_UTM_SOURCE: import.meta.env.VITE_UTM_SOURCE,
 	VITE_UTM_MEDIUM: import.meta.env.VITE_UTM_MEDIUM,
 	VITE_UTM_CAMPAIGN: import.meta.env.VITE_UTM_CAMPAIGN,
