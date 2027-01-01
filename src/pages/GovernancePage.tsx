@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAccount } from 'wagmi';
-import { useGovernanceProposals } from '@/hooks/useGovernanceProposals';
+import {
+	useGovernanceProposals,
+	useGovernanceVotedHistory,
+} from '@/hooks/useGovernanceProposals';
 import { useWalletHoldings } from '@/hooks/useWallet';
 import ProposalCard from '@/components/common/ProposalCard';
 import ProposalVoteModal from '@/components/common/ProposalVoteModal';
@@ -10,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import type { Proposal, ProposalStatus } from '@/types/governance';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Filter } from 'lucide-react';
+import VotedHistorySection from '@/components/governance/VotedHistorySection';
 
 const STATUS_FILTERS: Array<{ label: string; value: ProposalStatus | 'all' }> =
 	[
@@ -22,8 +26,9 @@ const STATUS_FILTERS: Array<{ label: string; value: ProposalStatus | 'all' }> =
 
 function GovernancePageContent() {
 	const { data: proposals, isLoading, error } = useGovernanceProposals();
-	const { address } = useAccount();
+	const { address, isConnected } = useAccount();
 	const { data: holdings = [] } = useWalletHoldings(address ?? '');
+	const votedHistory = useGovernanceVotedHistory(address);
 	const [statusFilter, setStatusFilter] = useState<ProposalStatus | 'all'>(
 		'all'
 	);
@@ -169,7 +174,10 @@ function GovernancePageContent() {
 
 				{/* Proposal cards */}
 				{!isLoading && !error && filtered && filtered.length > 0 && (
-					<div className="space-y-4" data-testid="governance-proposal-list">
+					<div
+						className="space-y-4"
+						data-testid="governance-proposal-list"
+					>
 						{filtered.map(proposal => (
 							<div
 								key={proposal.id}
@@ -188,6 +196,13 @@ function GovernancePageContent() {
 						))}
 					</div>
 				)}
+
+				<VotedHistorySection
+					items={votedHistory.data ?? []}
+					isLoading={votedHistory.isLoading}
+					isError={votedHistory.isError}
+					isConnected={Boolean(isConnected && address)}
+				/>
 
 				<ProposalVoteModal
 					open={Boolean(votingProposal)}

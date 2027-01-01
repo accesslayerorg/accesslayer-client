@@ -3,6 +3,7 @@ import type {
 	ProposalOption,
 	ProposalOutcome,
 	ProposalStatus,
+	Vote,
 } from '@/types/governance';
 
 type UnknownRecord = Record<string, unknown>;
@@ -376,6 +377,42 @@ export function getLeadingOption(
 	proposal: Proposal
 ): ProposalOption | undefined {
 	return getLeadingOptionFromOptions(getProposalOptions(proposal));
+}
+
+/**
+ * Returns the side represented by an option label. Governance APIs have used
+ * both `For`/`Against` labels and lowercase direction values over time.
+ */
+export function normalizeVoteDirection(
+	value: string
+): Vote['direction'] | null {
+	const normalized = value.trim().toLowerCase();
+	if (normalized === 'for' || normalized === 'yes') return 'for';
+	if (normalized === 'against' || normalized === 'no') return 'against';
+	if (normalized === 'abstain' || normalized === 'abstention')
+		return 'abstain';
+	return null;
+}
+
+/**
+ * Computes whether a recorded vote was on the winning side. A proposal that
+ * is active or failed quorum has no winning side, so the result is unknown.
+ */
+export function didVoteWin(proposal: Proposal, vote: Vote): boolean | null {
+	if (proposal.status === 'active' || proposal.outcome === 'quorum_not_met') {
+		return null;
+	}
+
+	const outcome = proposal.outcome;
+	if (!outcome || outcome === 'quorum_not_met') return null;
+
+	const leadingOption = getLeadingOption(proposal);
+	const winningDirection = leadingOption
+		? normalizeVoteDirection(leadingOption.label)
+		: null;
+	return winningDirection === null
+		? false
+		: winningDirection === vote.direction;
 }
 
 export function getEligibleVotingWeight(

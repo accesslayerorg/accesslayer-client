@@ -6,7 +6,9 @@ import {
 	getProposalOptions,
 	getProposalOutcome,
 	getProposalVoteTotal,
+	didVoteWin,
 	isQuorumMet,
+	normalizeVoteDirection,
 	normalizeProposal,
 } from '@/utils/governance.utils';
 
@@ -31,6 +33,46 @@ function createProposal(overrides: Partial<Proposal> = {}): Proposal {
 }
 
 describe('governance utilities', () => {
+	it('normalizes directional labels and tracks the winning side', () => {
+		expect(normalizeVoteDirection('Against')).toBe('against');
+		const proposal = createProposal({
+			status: 'passed',
+			outcome: 'passed',
+			forVotes: 80,
+			againstVotes: 20,
+			totalVotingWeight: 100,
+		});
+
+		expect(
+			didVoteWin(proposal, {
+				voter: 'GTEST',
+				weight: 10,
+				direction: 'for',
+				timestamp: '2026-01-01T00:00:00.000Z',
+			})
+		).toBe(true);
+		expect(
+			didVoteWin(proposal, {
+				voter: 'GTEST',
+				weight: 10,
+				direction: 'against',
+				timestamp: '2026-01-01T00:00:00.000Z',
+			})
+		).toBe(false);
+	});
+
+	it('does not call a pending vote won or lost', () => {
+		const proposal = createProposal({ status: 'active' });
+		expect(
+			didVoteWin(proposal, {
+				voter: 'GTEST',
+				weight: 10,
+				direction: 'for',
+				timestamp: '2026-01-01T00:00:00.000Z',
+			})
+		).toBeNull();
+	});
+
 	it('calculates participation from explicit eligible voting weight', () => {
 		const proposal = createProposal({
 			eligibleVotingWeight: 80,
