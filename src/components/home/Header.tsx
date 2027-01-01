@@ -13,6 +13,7 @@ import PrefetchLink from '@/components/common/PrefetchLink';
 import BatchTradePanel from '@/components/common/BatchTradePanel';
 import { useConnectedWallet, useWatchlist } from '@/hooks/useWatchlist';
 import CurrencySelector from '@/components/common/CurrencySelector';
+import Img from '@/components/common/Img';
 import { navLinks } from '@/components/home/navigation';
 import PriceTickerBar from '@/components/ticker/PriceTickerBar';
 
@@ -46,7 +47,7 @@ export default function Header() {
 			<div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-5">
 				{/* Logo */}
 				<Link to="/" className="flex items-center gap-2.5 shrink-0">
-					<img
+					<Img width={24} height={24} priority
 						src="/icons/logo.svg"
 						alt={t('nav.logoAlt')}
 						className={`size-6 sm:size-5 transition-all duration-300 ${scrolled ? 'opacity-60 invert' : 'opacity-70'}`}

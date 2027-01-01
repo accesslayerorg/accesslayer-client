@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useKeyHolderLeaderboard } from '@/hooks/useKeyHolderLeaderboard';
 import CircularSpinner from '@/components/common/CircularSpinnerProps';
+import Img from '@/components/common/Img';
 import { Button } from '@/components/ui/button';
 import type {
 	KeyHolderLeaderboardEntry,
@@ -84,8 +85,10 @@ function LeaderboardRow({ entry, tab, isCurrentUser, isPinned = false }: RowProp
 			</div>
 			<div className="flex min-w-0 items-center gap-3">
 				{avatar ? (
-					<img
+					<Img
 						src={avatar}
+						width={32}
+						height={32}
 						alt=""
 						aria-hidden="true"
 						className="size-8 shrink-0 rounded-full border border-white/15 object-cover"

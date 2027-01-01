@@ -36,6 +36,7 @@ import {
 	useBatchTradeStore,
 	selectBatchItemCount,
 } from '@/hooks/useBatchTradeStore';
+import Img from '@/components/common/Img';
 
 /**
  * Key Discovery Page (#937).
@@ -127,7 +128,7 @@ export default function DiscoveryPage() {
 					spacing="major"
 					className="text-center"
 				>
-					<img
+					<Img width={40} height={40} priority
 						className="mx-auto mb-8 size-10"
 						src="/icons/logo.svg"
 						alt={t('discovery.logoAlt')}

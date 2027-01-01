@@ -103,6 +103,11 @@ export default tseslint.config([
 			'no-restricted-syntax': [
 				'error',
 				{
+					selector: "JSXOpeningElement[name.name='img']",
+					message:
+						'Use the shared <Img> component (src/components/common/Img) instead of a raw <img>. It enforces width/height, lazy loading and async decoding.',
+				},
+				{
 					selector:
 						"NewExpression:matches([callee.name='WebSocket'], [callee.property.name='WebSocket'])",
 					message:
@@ -158,5 +163,13 @@ export default tseslint.config([
 				]),
 			],
 		},
+	},
+	{
+		// The shared image components are the only places allowed to render <img>.
+		files: [
+			'src/components/common/Img.tsx',
+			'src/components/common/ResponsiveImage.tsx',
+		],
+		rules: { 'no-restricted-syntax': 'off' },
 	},
 ]);

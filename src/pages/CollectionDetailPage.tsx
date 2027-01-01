@@ -8,6 +8,7 @@ import { Helmet } from 'react-helmet-async';
 import { useCollectionDetail, useFollowCollectionMutation } from '@/hooks/useCollections';
 import { useWallet } from '@/hooks/useWallet';
 import { isAdminWallet } from '@/utils/adminAccess';
+import Img from '@/components/common/Img';
 
 export function CollectionDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -52,7 +53,7 @@ export function CollectionDetailPage() {
         <div className="container mx-auto px-4 py-12">
           {collection.coverImage && (
             <div className="mb-8 rounded-lg overflow-hidden h-96 bg-slate-700">
-              <img
+              <Img width={1152} height={384} priority
                 src={collection.coverImage}
                 alt={collection.title}
                 className="w-full h-full object-cover"

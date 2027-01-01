@@ -3,6 +3,7 @@ import makeBlockie from 'ethereum-blockies-base64';
 import { Award, Scale, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/ui/skeleton';
+import Img from '@/components/common/Img';
 import { RatingHistorySparkline } from '@/components/common/RatingHistorySparkline';
 import { HolderRatingModal } from '@/components/common/HolderRatingModal';
 import {
@@ -117,7 +118,9 @@ function WalletAvatar({ walletAddress }: WalletAvatarProps) {
 
 	if (blockieSrc) {
 		return (
-			<img
+			<Img
+				width={32}
+				height={32}
 				src={blockieSrc}
 				alt={`${truncateWalletAddress(walletAddress)} avatar`}
 				className="size-8 shrink-0 rounded-full border border-white/15 object-cover"

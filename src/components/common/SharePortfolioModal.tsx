@@ -14,6 +14,7 @@ import { PortfolioPerformanceCard } from '@/components/common/PortfolioPerforman
 import { captureElementToPng } from '@/utils/imageCapture.utils';
 import type { PnLSummary, HeldKeyPosition } from '@/utils/portfolioValue.utils';
 import type { Course } from '@/services/course.service';
+import Img from '@/components/common/Img';
 
 export interface SharePortfolioModalProps {
 	open: boolean;
@@ -187,7 +188,7 @@ export const SharePortfolioModal: React.FC<SharePortfolioModalProps> = ({
 							</div>
 						) : imageDataUrl ? (
 							<div className="w-full flex justify-center">
-								<img
+								<Img width={500} height={500}
 									src={imageDataUrl}
 									alt="Portfolio Performance Preview"
 									data-testid="portfolio-card-preview"

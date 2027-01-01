@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
+import Img from '@/components/common/Img';
 
 type Props = {
 	creator: RecentlyViewedKey;
@@ -36,7 +37,7 @@ export default function RecentlyViewedKeyCard({ creator }: Props) {
 				{/* Avatar */}
 				<div className="size-11 shrink-0 overflow-hidden rounded-full bg-gray-100">
 					{blockie ? (
-						<img
+						<Img width={44} height={44}
 							src={blockie}
 							alt={name}
 							className="size-full object-cover"

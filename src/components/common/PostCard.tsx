@@ -1,4 +1,5 @@
 import type { FeedPost } from '@/services/keySocialFeed.service';
+import Img from '@/components/common/Img';
 
 interface PostCardProps {
 	post: FeedPost;
@@ -31,7 +32,7 @@ export default function PostCard({ post }: PostCardProps) {
 				{post.content}
 			</p>
 			{post.imageUrl && (
-				<img
+				<Img width={640} height={256}
 					src={post.imageUrl}
 					alt="Post attachment"
 					data-testid="post-image"

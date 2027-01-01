@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Check, Copy } from 'lucide-react';
 import { useDebugDrawerStore } from '@/hooks/useDebugDrawerStore';
+import Img from '@/components/common/Img';
 import { footerLinks } from '@/components/home/navigation';
 import { buildInfo } from '@/utils/buildInfo.utils';
 import { copyTextToClipboard } from '@/utils/clipboard.utils';
@@ -27,7 +28,7 @@ export default function Footer() {
 				<div className="flex flex-col items-start justify-between gap-10 sm:flex-row sm:items-center">
 					{/* Brand */}
 					<div className="flex items-center gap-3">
-						<img src="/icons/logo.svg" alt="Access Layer" className="size-5 opacity-30 invert" />
+						<Img width={20} height={20} src="/icons/logo.svg" alt="Access Layer" className="size-5 opacity-30 invert" />
 						<span className="font-mono text-[12px] uppercase tracking-[0.08em] text-gray-400">
 							Access Layer
 						</span>
