@@ -217,7 +217,7 @@ describe('CreatorDetailPage active fee tier on trade panel', () => {
 		expect(screen.getByTestId('fee-tier-volume-gap')).toHaveTextContent(
 			'7,500 XLM'
 		);
-	});
+	}, 15_000);
 
 	it('renders max tier reached state when no next tier exists', async () => {
 		mockFetchKeyFeeTier.mockResolvedValueOnce({

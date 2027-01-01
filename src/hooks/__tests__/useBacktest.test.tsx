@@ -67,6 +67,7 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data).toEqual(mockHistoricalPrices);
@@ -139,6 +140,7 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data).toEqual([]);
@@ -156,6 +158,7 @@ describe('useHistoricalPrices', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error).toBeDefined();
@@ -200,6 +203,7 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data).toEqual(mockXlmPrices);
@@ -238,6 +242,7 @@ describe('useXlmPrices', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data).toEqual([]);
@@ -270,6 +275,7 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => !result.current.isPending);
 		await waitFor(() => expect(result.current.isPending).toBe(false));
 
 		expect(result.current.data).toBe('2023-06-15');
@@ -312,6 +318,7 @@ describe('useKeyCreatedDate', () => {
 			{ wrapper }
 		);
 
+		await waitFor(() => result.current.isError);
 		await waitFor(() => expect(result.current.isError).toBe(true));
 
 		expect(result.current.error).toBeDefined();
@@ -420,6 +427,7 @@ describe('useBacktestComputation', () => {
 		const result = useBacktestComputation(
 			mockKeyPrices,
 			mockXlmPrices,
+			paramsNoKeyId as never,
 			paramsNoKeyId as unknown as BacktestParams,
 			{ protocolFee: 0.02, creatorFee: 0.05 }
 		);

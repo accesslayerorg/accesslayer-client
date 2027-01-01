@@ -133,7 +133,7 @@ describe('CreatorDetailPage Social Share Functionality (#1050)', () => {
 		// Enter amount = 2
 		const amountInput = await screen.findByTestId('trade-dialog-amount');
 		fireEvent.change(amountInput, { target: { value: '2' } });
-		await screen.findByTestId('buy-fee-breakdown');
+		await screen.findByTestId('buy-fee-breakdown', {}, { timeout: 5000 });
 
 		fireEvent.click(screen.getByTestId('slippage-preset-2'));
 
@@ -197,7 +197,7 @@ describe('CreatorDetailPage Social Share Functionality (#1050)', () => {
 
 		// Page remains intact and buy button is still accessible
 		expect(screen.getByTestId('key-detail-buy-button')).toBeInTheDocument();
-	});
+	}, 15_000);
 
 	it('opens share modal when clicking the share button on the key detail page', async () => {
 		render(

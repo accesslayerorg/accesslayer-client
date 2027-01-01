@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Loader2, Key, User, Hash, X, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { useDebounce } from '@/hooks/useDebounce';
 import {
 	searchService,
 	type GlobalSearchResults,
 	type SearchKeyItem,
 	type SearchCreatorItem,
 } from '@/services/search.service';
+import { debounce } from '@/utils/debounce.utils';
 import { highlightMatchingSubstring } from '@/utils/substringHighlight.utils';
 import { cn } from '@/lib/utils';
 import { Kbd } from '@/components/ui/kbd';
@@ -19,11 +19,14 @@ interface GlobalSearchProps {
 	placeholder?: string;
 }
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 const GlobalSearch: React.FC<GlobalSearchProps> = ({
 	className,
 	placeholder = 'Search keys, creators, transactions...',
 }) => {
 	const [query, setQuery] = useState('');
+	const [debouncedQuery, setDebouncedQuery] = useState('');
 	const [results, setResults] = useState<GlobalSearchResults>({
 		keys: [],
 		creators: [],
@@ -34,9 +37,8 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 	const [isFocused, setIsFocused] = useState(false);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const requestIdRef = useRef(0);
 	const navigate = useNavigate();
-
-	const debouncedQuery = useDebounce(query, 300);
 
 	// Cmd+K / Ctrl+K keyboard shortcut to focus input
 	useEffect(() => {
@@ -54,43 +56,56 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 		};
 	}, []);
 
-	// Fetch search results on debounced query change (300ms)
-	useEffect(() => {
-		const trimmed = debouncedQuery.trim();
+	const executeSearch = useCallback((raw: string) => {
+		const trimmed = raw.trim();
+		const requestId = ++requestIdRef.current;
+
 		if (!trimmed) {
+			setDebouncedQuery('');
 			setResults({ keys: [], creators: [], transactions: [] });
 			setIsLoading(false);
 			setIsOpen(false);
 			return;
 		}
 
-		let cancelled = false;
+		setDebouncedQuery(trimmed);
 		setIsLoading(true);
 		setIsOpen(true);
 
 		searchService
 			.search(trimmed)
 			.then(data => {
-				if (!cancelled) {
-					setResults({
-						keys: Array.isArray(data?.keys) ? data.keys : [],
-						creators: Array.isArray(data?.creators) ? data.creators : [],
-						transactions: Array.isArray(data?.transactions) ? data.transactions : [],
-					});
-					setIsLoading(false);
-				}
+				if (requestId !== requestIdRef.current) return;
+				setResults({
+					keys: Array.isArray(data?.keys) ? data.keys : [],
+					creators: Array.isArray(data?.creators) ? data.creators : [],
+					transactions: Array.isArray(data?.transactions) ? data.transactions : [],
+				});
+				setIsLoading(false);
 			})
 			.catch(() => {
-				if (!cancelled) {
-					setResults({ keys: [], creators: [], transactions: [] });
-					setIsLoading(false);
-				}
+				if (requestId !== requestIdRef.current) return;
+				setResults({ keys: [], creators: [], transactions: [] });
+				setIsLoading(false);
 			});
+	}, []);
 
-		return () => {
-			cancelled = true;
-		};
-	}, [debouncedQuery]);
+	const debouncedSearch = useMemo(
+		() => debounce(executeSearch, SEARCH_DEBOUNCE_MS),
+		[executeSearch]
+	);
+
+	useEffect(() => () => debouncedSearch.cancel(), [debouncedSearch]);
+
+	const handleChange = (value: string) => {
+		setQuery(value);
+		debouncedSearch(value);
+	};
+
+	const handleSubmit = () => {
+		debouncedSearch.cancel();
+		executeSearch(query);
+	};
 
 	// Handle click outside to close dropdown
 	useEffect(() => {
@@ -108,15 +123,24 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 	// Handle Escape key to clear dropdown and reset input
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === 'Escape') {
+			debouncedSearch.cancel();
+			requestIdRef.current += 1;
 			setQuery('');
+			setDebouncedQuery('');
 			setResults({ keys: [], creators: [], transactions: [] });
 			setIsOpen(false);
 			inputRef.current?.blur();
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			handleSubmit();
 		}
 	};
 
 	const handleNavigate = (path: string) => {
+		debouncedSearch.cancel();
+		requestIdRef.current += 1;
 		setQuery('');
+		setDebouncedQuery('');
 		setResults({ keys: [], creators: [], transactions: [] });
 		setIsOpen(false);
 		void navigate(path);
@@ -136,7 +160,10 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 	};
 
 	const handleClear = () => {
+		debouncedSearch.cancel();
+		requestIdRef.current += 1;
 		setQuery('');
+		setDebouncedQuery('');
 		setResults({ keys: [], creators: [], transactions: [] });
 		setIsOpen(false);
 		inputRef.current?.focus();
@@ -154,7 +181,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 					ref={inputRef}
 					type="text"
 					value={query}
-					onChange={e => setQuery(e.target.value)}
+					onChange={e => handleChange(e.target.value)}
 					onKeyDown={handleKeyDown}
 					onFocus={() => {
 						setIsFocused(true);

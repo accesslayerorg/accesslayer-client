@@ -13,7 +13,7 @@ import type {
 	ProtocolTimeRange,
 	LeaderboardMetric,
 } from '@/services/analytics.service';
-import type { KeyHolderLeaderboardMetric } from '@/services/keyLeaderboard.service';
+import type { KeyHolderLeaderboardTab } from '@/services/keyLeaderboard.service';
 import type { ReferralHoldFilters } from '@/services/adminReferralHolds.service';
 
 export const queryKeys = {
@@ -390,8 +390,8 @@ export const queryKeys = {
 		all: () => ['analytics', 'keys', 'leaderboard'] as const,
 		byMetric: (metric: LeaderboardMetric = 'volume') =>
 			['analytics', 'keys', 'leaderboard', metric] as const,
-		holders: (keyId: string, metric: KeyHolderLeaderboardMetric = 'volume') =>
-			['keys', keyId, 'leaderboard', metric] as const,
+		holders: (keyId: string, tab: KeyHolderLeaderboardTab = 'volume') =>
+			['keys', keyId, 'leaderboard', tab] as const,
 	},
 	// Creator earnings dashboard with per-stream claim state (#1258).
 	creatorEarnings: {
