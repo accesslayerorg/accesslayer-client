@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import WalletPortfolioPage from '../WalletPortfolioPage';
 import type { HeldKeyPosition } from '@/utils/portfolioValue.utils';
@@ -107,6 +107,10 @@ describe('WalletPortfolioPage (#1116)', () => {
 		mockWallet();
 	});
 
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('renders summary cards with total value and total unrealised PnL', async () => {
 		renderPage();
 
@@ -205,5 +209,41 @@ describe('WalletPortfolioPage (#1116)', () => {
 		expect(
 			await screen.findByTestId('portfolio-connect-empty')
 		).toBeInTheDocument();
+	});
+
+	it('hides the deprecating badge and window automatically after expiry', async () => {
+		vi.useFakeTimers({
+			toFake: ['Date', 'setInterval', 'clearInterval'],
+		});
+		const endsAt = new Date(Date.now() + 65_000).toISOString();
+		const expiringCreator = {
+			...CREATORS[0],
+			deprecated: true,
+			deprecation: { migrationWindowEndsAt: endsAt },
+		} as Course;
+
+		mockWallet({
+			holdings: [GAIN],
+			creators: [expiringCreator],
+		});
+		renderPage();
+
+		expect(
+			await screen.findByTestId('portfolio-deprecating-badge')
+		).toBeInTheDocument();
+		expect(
+			screen.getByTestId('portfolio-deprecating-window')
+		).toHaveTextContent(/Exit window: .* left/);
+
+		await act(async () => {
+			vi.advanceTimersByTime(70_000);
+		});
+
+		expect(
+			screen.queryByTestId('portfolio-deprecating-badge')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('portfolio-deprecating-window')
+		).not.toBeInTheDocument();
 	});
 });

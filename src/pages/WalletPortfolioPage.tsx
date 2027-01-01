@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccount } from 'wagmi';
 import { BarChart3, Wallet, Layers } from 'lucide-react';
@@ -44,6 +44,8 @@ import {
 } from '@/utils/portfolioTable.utils';
 import GainsReport from '@/components/common/GainsReport';
 import BalanceHistoryChart from '@/components/common/BalanceHistoryChart';
+import { formatCooldownDuration } from '@/utils/buyCooldown.utils';
+import { isKeyDeprecated } from '@/utils/keyDeprecation.utils';
 
 const SKELETON_ROW_COUNT = 4;
 
@@ -98,6 +100,33 @@ export default function WalletPortfolioPage() {
 		useState<PortfolioTableSortDirection>(
 			defaultDirectionForSortKey('current_value')
 		);
+
+	const deprecationWindowEndsSignature = useMemo(
+		() =>
+			creators
+				.map(
+					c =>
+						(c as {
+							deprecation?: {
+								migrationWindowEndsAt?: string;
+								expiresAt?: string;
+							};
+						})?.deprecation?.migrationWindowEndsAt ||
+						(c as { deprecation?: { expiresAt?: string } })?.deprecation
+							?.expiresAt ||
+						c?.retirementNoticeExpiresAt ||
+						''
+				)
+				.filter(Boolean)
+				.join('|'),
+		[creators]
+	);
+	const [nowMs, setNowMs] = useState(() => Date.now());
+	useEffect(() => {
+		if (!deprecationWindowEndsSignature) return;
+		const intervalId = window.setInterval(() => setNowMs(Date.now()), 1000);
+		return () => window.clearInterval(intervalId);
+	}, [deprecationWindowEndsSignature]);
 
 	const batchItemCount = useBatchTradeStore(selectBatchItemCount);
 	const openBatchDrawer = useBatchTradeStore(state => state.openDrawer);
@@ -402,6 +431,28 @@ export default function WalletPortfolioPage() {
 								</thead>
 								<tbody>
 									{sortedRows.map(row => {
+										const creator = creators.find(
+											c => c.id === row.creatorId
+										);
+										const depWindowEndsAt =
+											(creator as { deprecation?: { migrationWindowEndsAt?: string; expiresAt?: string } })?.deprecation
+												?.migrationWindowEndsAt ||
+											(creator as { deprecation?: { expiresAt?: string } })?.deprecation?.expiresAt ||
+											creator?.retirementNoticeExpiresAt;
+										const deprecationRemainingSeconds = depWindowEndsAt
+											? Math.max(
+													0,
+													Math.floor(
+														(new Date(depWindowEndsAt).getTime() -
+															nowMs) /
+															1000
+													)
+												)
+											: null;
+										const isDeprecated =
+											isKeyDeprecated(creator) &&
+											(deprecationRemainingSeconds === null ||
+												deprecationRemainingSeconds > 0);
 										const isLoadingRow = row.pnl.status === 'loading';
 										const isUnavailable =
 											row.pnl.status === 'unavailable';
@@ -441,10 +492,30 @@ export default function WalletPortfolioPage() {
 														>
 															{row.keyName}
 														</Link>
+														{isDeprecated && (
+															<span
+																className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-300"
+																data-testid="portfolio-deprecating-badge"
+															>
+																Deprecating
+															</span>
+														)}
 														{checkKeySplitActive(
 															row.creatorId
 														) && <SplitAppliedBadge />}
 													</div>
+													{isDeprecated && (
+														<p
+															className="mt-1 text-[0.68rem] text-amber-200/70"
+															data-testid="portfolio-deprecating-window"
+														>
+															{deprecationRemainingSeconds !== null
+																? `Exit window: ${formatCooldownDuration(deprecationRemainingSeconds)} left`
+																: creator?.deprecation?.deprecatedAt
+																	? `Exit window active since ${new Date(creator.deprecation.deprecatedAt).toLocaleDateString()}`
+																	: 'Exit window active'}
+														</p>
+													)}
 												</td>
 												<td className="py-3 pr-4 text-right font-mono text-white/80">
 													{row.pnl.quantity}

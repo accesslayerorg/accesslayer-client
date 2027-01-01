@@ -64,16 +64,17 @@ export const ExitNoticeBanner: React.FC<ExitNoticeBannerProps> = ({
 		return () => clearInterval(intervalId);
 	}, [notice?.noticeExpiresAt]);
 
+	const isRetirement = notice?.actionType === 'retirement';
+	const hasDeadline = Boolean(notice?.noticeExpiresAt);
+	const expired = hasDeadline && remainingSeconds <= 0;
+
 	if (
 		!notice ||
-		(!showWithoutHoldings && hasFullyExitedPosition(holdingsCount))
+		(!showWithoutHoldings && hasFullyExitedPosition(holdingsCount)) ||
+		(expired && notice.actionType === 'deprecation')
 	) {
 		return null;
 	}
-
-	const isRetirement = notice.actionType === 'retirement';
-	const hasDeadline = Boolean(notice.noticeExpiresAt);
-	const expired = hasDeadline && remainingSeconds <= 0;
 	const noticeStartedAtMs = notice.noticeStartedAt
 		? Date.parse(notice.noticeStartedAt)
 		: Number.NaN;

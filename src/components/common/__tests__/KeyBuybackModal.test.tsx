@@ -1,9 +1,25 @@
 import { screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import type { ComponentProps } from 'react';
-import KeyBuybackModal from '@/components/common/KeyBuybackModal';
+import KeyBuybackModal, {
+	DEFAULT_BUYBACK_TERMS,
+} from '@/components/common/KeyBuybackModal';
 import * as keyBuybackHooks from '@/hooks/useKeyBuyback';
 import { buildKeyBuybackInfo, renderWithProviders } from '@/test';
+
+const demo = vi.hoisted(() => ({ mode: true }));
+
+vi.mock('@/utils/env.utils', async importOriginal => {
+	const actual = await importOriginal<typeof import('@/utils/env.utils')>();
+	return {
+		env: {
+			...actual.env,
+			get VITE_DEMO_MODE() {
+				return demo.mode;
+			},
+		},
+	};
+});
 
 vi.mock('@/utils/clipboard.utils', () => ({
 	copyTextToClipboard: vi.fn().mockResolvedValue(undefined),
@@ -11,6 +27,10 @@ vi.mock('@/utils/clipboard.utils', () => ({
 
 describe('KeyBuybackModal (#923)', () => {
 	const mockMutateAsync = vi.fn();
+
+	afterEach(() => {
+		demo.mode = true;
+	});
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -61,12 +81,13 @@ describe('KeyBuybackModal (#923)', () => {
 
 		expect(screen.getByTestId('key-buyback-modal')).toBeInTheDocument();
 		expect(screen.getByText('Confirm Key Buyback')).toBeInTheDocument();
-		expect(screen.getByText('10')).toBeInTheDocument();
+		expect(screen.getByTestId('buyback-quantity-input')).toHaveValue(10);
 		expect(screen.getByText('0.25 XLM')).toBeInTheDocument();
 		expect(screen.getByText('2.50 XLM')).toBeInTheDocument();
 		expect(screen.getByTestId('buyback-terms')).toHaveTextContent(
-			'Guaranteed settlement at 0.25 XLM per key.'
+			DEFAULT_BUYBACK_TERMS
 		);
+		expect(screen.getByTestId('demo-data-banner')).toBeInTheDocument();
 		expect(screen.getByTestId('confirm-buyback-button')).toBeEnabled();
 	});
 
@@ -87,6 +108,7 @@ describe('KeyBuybackModal (#923)', () => {
 			buybackPriceStroops: 2_500_000,
 			totalPayoutStroops: 25_000_000,
 			settledAt: '2026-09-25T12:00:00Z',
+			simulated: true as const,
 		};
 
 		mockMutateAsync.mockResolvedValue(mockReceipt);
@@ -104,24 +126,72 @@ describe('KeyBuybackModal (#923)', () => {
 		await waitFor(() => {
 			expect(
 				screen.getByTestId('buyback-settlement-confirmed')
-			).toBeInTheDocument();
+			).toHaveTextContent('Simulated Exit Complete');
 		});
 
-		// Check settlement receipt
 		const receipt = screen.getByTestId('buyback-settlement-receipt');
 		expect(receipt).toBeInTheDocument();
 		expect(receipt).toHaveTextContent('2.50 XLM');
 		expect(receipt).toHaveTextContent('10');
 		expect(receipt).toHaveTextContent('0.25 XLM');
 		expect(receipt).toHaveTextContent(mockReceipt.txHash);
+		expect(receipt).toHaveTextContent('Simulated');
 		expect(receipt).toHaveTextContent(
-			'Position cleared. 0 keys remaining in your wallet.'
+			'Simulated exit applied locally. 0 keys remaining in this demo portfolio view.'
 		);
 
 		expect(onSettled).toHaveBeenCalledWith(mockReceipt);
 
-		// Test Done button closes modal
 		fireEvent.click(screen.getByTestId('buyback-done-button'));
 		expect(props.onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it('computes simulated proceeds for a partial exit and shows remaining keys', async () => {
+		const onSettled = vi.fn();
+		mockMutateAsync.mockResolvedValue({
+			txHash: '0xpartial',
+			creatorId: 'creator-dep-1',
+			quantity: 4,
+			buybackPriceStroops: 2_500_000,
+			totalPayoutStroops: 10_000_000,
+			settledAt: '2026-09-25T12:00:00Z',
+			simulated: true as const,
+		});
+
+		renderModal({ holdingsCount: 6, onSettled });
+
+		fireEvent.change(screen.getByTestId('buyback-quantity-input'), {
+			target: { value: '4' },
+		});
+		expect(screen.getByTestId('buyback-total-proceeds')).toHaveTextContent(
+			'1.00 XLM'
+		);
+
+		fireEvent.click(screen.getByTestId('confirm-buyback-button'));
+		expect(mockMutateAsync).toHaveBeenCalledWith({
+			creatorId: 'creator-dep-1',
+			quantity: 4,
+			buybackPriceStroops: 2_500_000,
+		});
+
+		await waitFor(() => {
+			expect(
+				screen.getByTestId('buyback-settlement-receipt')
+			).toHaveTextContent(
+				'Simulated exit applied locally. 2 keys remaining in this demo portfolio view.'
+			);
+		});
+	});
+
+	it('disables confirmation and surfaces the blocked reason outside demo mode', () => {
+		demo.mode = false;
+		renderModal();
+
+		expect(screen.getByTestId('confirm-buyback-button')).toBeDisabled();
+		expect(screen.getByTestId('buyback-blocked-reason')).toHaveTextContent(
+			'Key buybacks is not connected to the network yet, so this action is disabled.'
+		);
+		fireEvent.click(screen.getByTestId('confirm-buyback-button'));
+		expect(mockMutateAsync).not.toHaveBeenCalled();
 	});
 });
