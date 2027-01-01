@@ -87,6 +87,13 @@ describe('issue 1602 calculation utilities', () => {
 		expect(calculatePriceDistance(12, 10)).toBeGreaterThan(0);
 	});
 
+	it('rejects non-finite trigger prices', () => {
+		expect(validateTriggerPrice(Number.NaN, 10, 'take-profit').valid).toBe(false);
+		expect(validateTriggerPrice(Number.NaN, 10, 'stop-loss').valid).toBe(false);
+		expect(validateTriggerPrice(Number.POSITIVE_INFINITY, 10, 'take-profit').valid).toBe(false);
+		expect(validateTriggerPrice(Number.NEGATIVE_INFINITY, 10, 'stop-loss').valid).toBe(false);
+	});
+
 	it('calculates break-even and max position with boundary stops', () => {
 		expect(calculateBreakEvenPrice(100, 0.01, 0.02)).toBeCloseTo(103);
 		expect(calculateMaxPosition(1000, 2, 90, 100)).toBeCloseTo(2);
