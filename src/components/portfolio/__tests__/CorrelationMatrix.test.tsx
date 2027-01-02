@@ -9,7 +9,6 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import CorrelationMatrix from '@/components/portfolio/CorrelationMatrix';
 import type { CorrelationMatrix as CorrelationMatrixData } from '@/utils/portfolioCorrelation.utils';
-import { HIGH_CORRELATION_THRESHOLD } from '@/utils/portfolioCorrelation.utils';
 
 const TWO_KEY_MATRIX: CorrelationMatrixData = {
 	keyIds: ['key-a', 'key-b'],
@@ -77,7 +76,7 @@ describe('CorrelationMatrix (#1684)', () => {
 		expect(within(heatmap).getAllByText('n/a').length).toBeGreaterThanOrEqual(1);
 	});
 
-	it('marks cells above HIGH_CORRELATION_THRESHOLD with data-high="true"', () => {
+	it('marks cells above the high-correlation threshold (0.8) with data-high="true"', () => {
 		// k1–k2 correlation is 0.9, above the 0.8 threshold.
 		const { getByTestId } = render(
 			<CorrelationMatrix matrix={THREE_KEY_MATRIX} names={{ k1: 'Key One', k2: 'Key Two', k3: 'Key Three' }} />

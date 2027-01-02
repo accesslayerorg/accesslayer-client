@@ -15,7 +15,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import RecentlyViewedSection from '@/components/home/RecentlyViewedSection';
 import { useRecentlyViewed, type RecentlyViewedKey } from '@/hooks/useRecentlyViewed';
-import type { XlmFiatRateQuery } from '@/components/common/xlmFiatRateContext';
 
 // Stub wagmi account hook.
 vi.mock('wagmi', () => ({
