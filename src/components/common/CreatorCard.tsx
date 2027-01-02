@@ -88,6 +88,7 @@ import { CREATOR_CARD_MEDIA_RADIUS_CLASS } from '@/utils/creatorCardTokens';
 import FiatValue from '@/components/common/FiatValue';
 import { STROOPS_PER_XLM } from '@/constants/stellar';
 import { getSimulatedActionState } from '@/utils/demoMode.utils';
+import { creatorPath } from '@/lib/routes';
 
 interface CreatorCardProps {
 	creator: Course;
@@ -219,7 +220,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	const keyPriceStroops = resolveCreatorKeyPriceStroops(creator);
 
 	const handleCopyLink = async () => {
-		const url = `${window.location.origin}/creator/${creator.id}`;
+		const url = `${window.location.origin}${creatorPath(creator.id)}`;
 		try {
 			await copyTextToClipboard(url);
 			toast.success('Profile link copied');
@@ -231,7 +232,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 	};
 
 	const handleShare = async () => {
-		const url = `${window.location.origin}/creator/${creator.id}`;
+		const url = `${window.location.origin}${creatorPath(creator.id)}`;
 		if (navigator.share) {
 			navigator.share({ title: displayCreatorName, url }).catch(() => {});
 		} else {
@@ -402,7 +403,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						</DropdownMenuItem>
 						<DropdownMenuItem asChild>
 							<PrefetchLink
-								to={`/creator/${creator.id}`}
+								to={creatorPath(creator.id)}
 								className="cursor-pointer gap-2 text-white/70 focus:bg-white/10 focus:text-white flex items-center w-full"
 							>
 								<ExternalLink className="size-3.5" aria-hidden="true" />
@@ -457,7 +458,7 @@ const CreatorCard: React.FC<CreatorCardProps> = ({
 						className="font-jakarta text-lg font-bold text-white"
 					>
 						<PrefetchLink
-							to={`/creator/${creator.id}`}
+							to={creatorPath(creator.id)}
 							data-testid="creator-profile-link"
 							className="hover:underline"
 						>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import RootLayout from './components/common/RootLayout';
+import { RedirectCreatorDetail, RedirectCreatorDashboard } from './components/common/CreatorRedirects';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import MediaKitPage from './pages/MediaKitPage';
@@ -234,10 +235,7 @@ export const routes = [
 			},
 			{
 				path: '/creator/:id',
-				element: withRouteErrorBoundary(
-					<CreatorDetailPage />,
-					'Key detail'
-				),
+				element: <RedirectCreatorDetail />,
 			},
 			{
 				path: '/creators/:id',
@@ -314,7 +312,7 @@ export const routes = [
 			},
 			{
 				path: '/creator/:id/dashboard',
-				element: <CreatorDashboardPage />,
+				element: <RedirectCreatorDashboard />,
 			},
 			{
 				path: '/creators/:id/dashboard',

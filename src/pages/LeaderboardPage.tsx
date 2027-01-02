@@ -17,6 +17,7 @@ import CreatorInitialsAvatar from '@/components/common/CreatorInitialsAvatar';
 import { cn } from '@/lib/utils';
 import { useNavigationTiming } from '@/hooks/useNavigationTiming';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { creatorPath } from '@/lib/routes';
 
 type LeaderboardView = 'ratings' | 'volume';
 
@@ -152,7 +153,7 @@ function RatingsRow({
 }: RatingsRowProps) {
         return (
                 <Link
-                        to={`/creator/${creatorId}`}
+                        to={creatorPath(creatorId)}
                         className="flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors hover:bg-accent/40 last:border-b-0"
                         aria-label={`${name} — ${formatRatingScore(averageRating)} stars from ${formatNumber(
                                 reviewCount
@@ -235,7 +236,7 @@ function VolumeRow({
 
         return (
                 <Link
-                        to={`/creator/${creatorId}`}
+                        to={creatorPath(creatorId)}
                         className="flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors hover:bg-accent/40 last:border-b-0"
                         aria-label={`${name} — rank ${rank}`}
                 >

@@ -35,7 +35,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 		expect(buyKeysButtons).toHaveLength(6);
 		
 		// Assert the first link points to the correct creator profile URL
-		expect(buyKeysButtons[0]).toHaveAttribute('href', '/creator/1');
+		expect(buyKeysButtons[0]).toHaveAttribute('href', '/creators/1');
 	});
 
 	it('navigates to creator profile page when clicking Buy Keys button from discovery list', async () => {
@@ -46,7 +46,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 					element: <TrendingCreators />,
 				},
 				{
-					path: '/creator/:id',
+					path: '/creators/:id',
 					element: <div data-testid="creator-profile">Creator Profile</div>,
 				},
 			],
@@ -64,7 +64,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 		await userEvent.click(buyKeysButtons[0]);
 
 		// Assert navigation occurred to the correct route
-		expect(router.state.location.pathname).toBe('/creator/1');
+		expect(router.state.location.pathname).toBe('/creators/1');
 	});
 
 	it('navigates with correct creator ID when clicking different creators from discovery list', async () => {
@@ -75,7 +75,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 					element: <TrendingCreators />,
 				},
 				{
-					path: '/creator/:id',
+					path: '/creators/:id',
 					element: <div data-testid="creator-profile">Creator Profile</div>,
 				},
 			],
@@ -91,7 +91,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 		// Click the second creator's Buy Keys button (Dario Fuentes, ID: '2')
 		await userEvent.click(buyKeysButtons[1]);
 
-		expect(router.state.location.pathname).toBe('/creator/2');
+		expect(router.state.location.pathname).toBe('/creators/2');
 	});
 
 	it('profile page begins loading data for correct creator ID from URL after navigation', async () => {
@@ -115,7 +115,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 					element: <TrendingCreators />,
 				},
 				{
-					path: '/creator/:id',
+					path: '/creators/:id',
 					element: <MockCreatorProfilePage />,
 				},
 			],
@@ -142,7 +142,7 @@ describe('TrendingCreatorCard navigation integration (#601)', () => {
 					element: <TrendingCreators />,
 				},
 				{
-					path: '/creator/:id',
+					path: '/creators/:id',
 					element: <div data-testid="creator-profile">Creator Profile</div>,
 				},
 			],

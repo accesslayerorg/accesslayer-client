@@ -113,7 +113,7 @@ describe('CreatorCard props rendering', () => {
 		);
 
 		const link = screen.getByTestId('creator-profile-link');
-		expect(link).toHaveAttribute('href', '/creator/alex-rivers');
+		expect(link).toHaveAttribute('href', '/creators/alex-rivers');
 	}, 15000);
 
 	it('exposes stable test ids for the primary card actions', () => {
