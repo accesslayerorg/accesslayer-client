@@ -1,11 +1,27 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CreatorDetailPage from '../CreatorDetailPage';
 import { useCreatorDetail } from '@/hooks/useCreators';
 import { useTradeMutation } from '@/hooks/useWallet';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import showToast from '@/utils/toast.util';
+import { creatorKeysContractService } from '@/services/creatorKeysContract.service';
+
+const mockSigner = { type: 'extension' as const, getPublicKey: vi.fn(), sign: vi.fn() };
+
+vi.mock('@/hooks/useStellarWallet', () => ({
+	useStellarWallet: () => ({
+		address: 'GBUYERWALLET123',
+		isConnected: true,
+		loading: false,
+		activeSigner: mockSigner,
+	}),
+}));
+
+vi.mock('@/services/creatorKeysContract.service', () => ({
+	creatorKeysContractService: { tradeKeys: vi.fn() },
+}));
 
 vi.mock('@/hooks/useCreators', () => ({
 	CREATOR_DETAIL_REFRESH_INTERVAL_MS: 30_000,
@@ -80,6 +96,7 @@ describe('CreatorDetailPage Buy Key Flow with slippage protection (#919)', () =>
 	beforeEach(() => {
 		vi.clearAllMocks();
 		window.localStorage.clear();
+		vi.mocked(creatorKeysContractService.tradeKeys).mockResolvedValue({ success: true, txHash: 'tx-123', hash: 'tx-123' });
 		vi.mocked(useTradeMutation).mockReturnValue({
 			mutateAsync: vi.fn().mockResolvedValue({ txHash: 'tx-123' }),
 			isPending: false,
