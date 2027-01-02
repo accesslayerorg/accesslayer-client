@@ -61,6 +61,14 @@ export default function DashboardHeader({
 					>
 						Spotlight auction
 					</Link>
+
+					<Link
+						to={`/creator/${id}/roles`}
+						className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 underline-offset-4 hover:text-amber-200 hover:underline"
+						data-testid="creator-dashboard-roles-link"
+					>
+						Manage ACL roles
+					</Link>
 					{isKeyCreator && (
 						<Link
 							to={`/creator/media-kit?key=${encodeURIComponent(id)}`}

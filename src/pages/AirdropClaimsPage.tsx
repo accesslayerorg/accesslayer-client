@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Networks } from '@stellar/stellar-sdk';
 import { useAccount } from 'wagmi';
-import { ArrowLeft, Gift, History, PartyPopper } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Gift, History, PartyPopper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConnectWalletButton from '@/components/common/ConnectWalletButton';
 import EmptyState from '@/components/common/EmptyState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useNowMs } from '@/hooks/useNowMs';
 import { useSigner } from '@/hooks/useSigner';
 import {
 	useAirdropClaims,
@@ -14,6 +15,12 @@ import {
 	useClaimAllAirdropsMutation,
 } from '@/hooks/useAirdropClaims';
 import type { AirdropAllocation } from '@/services/airdropClaims.service';
+import {
+	getClaimableAmount,
+	isAirdropClaimable,
+	isAirdropEligible,
+	isAirdropExpired,
+} from '@/utils/airdropClaim.utils';
 import { env } from '@/utils/env.utils';
 import { cn } from '@/lib/utils';
 
@@ -39,17 +46,64 @@ function formatClaimDate(isoDate: string): string {
 	});
 }
 
-// ── Single airdrop row ──────────────────────────────────────────────────
+function airdropDisplayName(airdrop: AirdropAllocation): string {
+	return airdrop.name?.trim() || airdrop.keyName;
+}
+
+// ── Badges ──────────────────────────────────────────────────────────────
+
+function EligibilityBadge({
+	airdropId,
+	eligible,
+}: {
+	airdropId: string;
+	eligible: boolean;
+}) {
+	return (
+		<span
+			data-testid={`airdrop-eligibility-${airdropId}`}
+			className={cn(
+				'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest',
+				eligible
+					? 'bg-emerald-500/15 text-emerald-300'
+					: 'bg-white/5 text-white/40'
+			)}
+		>
+			{eligible ? 'Eligible' : 'Not Eligible'}
+		</span>
+	);
+}
+
+function ExpiredChip({ airdropId }: { airdropId: string }) {
+	return (
+		<span
+			data-testid={`airdrop-expired-${airdropId}`}
+			className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-red-300"
+		>
+			<Clock className="size-3" aria-hidden="true" />
+			Expired
+		</span>
+	);
+}
+
+// ── Single airdrop card ─────────────────────────────────────────────────
 
 function AirdropRow({
 	airdrop,
 	onClaim,
 	isClaiming,
+	nowMs,
 }: {
 	airdrop: AirdropAllocation;
-	onClaim: (airdropId: string) => void;
+	onClaim: (airdrop: AirdropAllocation) => void;
 	isClaiming: boolean;
+	nowMs: number;
 }) {
+	const eligible = isAirdropEligible(airdrop);
+	const expired = isAirdropExpired(airdrop, nowMs);
+	const claimableAmount = getClaimableAmount(airdrop);
+	const canClaim = isAirdropClaimable(airdrop, nowMs);
+
 	return (
 		<div
 			data-testid={`airdrop-row-${airdrop.id}`}
@@ -58,11 +112,21 @@ function AirdropRow({
 				'flex flex-col gap-4 p-5 transition-all hover:border-white/20 sm:flex-row sm:items-center sm:justify-between'
 			)}
 		>
-			{/* Snapshot info */}
+			{/* Airdrop + snapshot info */}
 			<div className="min-w-0 flex-1">
+				<div className="flex flex-wrap items-center gap-2">
+					<p
+						data-testid={`airdrop-name-${airdrop.id}`}
+						className="text-sm font-bold text-white"
+					>
+						{airdropDisplayName(airdrop)}
+					</p>
+					<EligibilityBadge airdropId={airdrop.id} eligible={eligible} />
+					{expired && <ExpiredChip airdropId={airdrop.id} />}
+				</div>
 				<p
 					data-testid={`airdrop-snapshot-date-${airdrop.id}`}
-					className="text-sm font-bold text-white"
+					className="mt-1.5 text-xs text-white/50"
 				>
 					Snapshot {formatClaimDate(airdrop.snapshotDate)}
 				</p>
@@ -77,30 +141,37 @@ function AirdropRow({
 				</span>
 			</div>
 
-			{/* User allocation */}
+			{/* Claimable amount */}
 			<div className="flex flex-col items-start sm:items-end">
 				<span className="text-[10px] font-bold uppercase tracking-widest text-white/30">
-					Your allocation
+					Claimable amount
 				</span>
 				<span
 					data-testid={`airdrop-allocation-${airdrop.id}`}
 					className="font-mono text-sm font-bold text-emerald-300"
 				>
-					{formatXlm(airdrop.userAllocation)}
+					{formatXlm(claimableAmount)}
 				</span>
 			</div>
 
-			{/* Claim action */}
+			{/* Claim action: only eligible, unexpired airdrops can be claimed */}
 			<div className="flex items-center gap-2">
-				<Button
-					size="sm"
-					onClick={() => onClaim(airdrop.id)}
-					disabled={isClaiming}
-					data-testid={`airdrop-claim-${airdrop.id}`}
-					className="rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
-				>
-					{isClaiming ? 'Claiming…' : 'Claim'}
-				</Button>
+				{canClaim && (
+					<Button
+						size="sm"
+						onClick={() => onClaim(airdrop)}
+						disabled={isClaiming}
+						data-testid={`airdrop-claim-${airdrop.id}`}
+						className="rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+					>
+						{isClaiming ? 'Claiming…' : 'Claim'}
+					</Button>
+				)}
+				{!canClaim && !expired && !eligible && (
+					<span className="text-xs text-white/30">
+						Snapshot balance too low
+					</span>
+				)}
 			</div>
 		</div>
 	);
@@ -134,6 +205,7 @@ function AirdropClaimsContent() {
 	const { address, isConnected } = useAccount();
 	const wallet = address ?? '';
 	const { activeSigner } = useSigner(networkPassphrase);
+	const nowMs = useNowMs(60_000);
 
 	const {
 		data: claimsData,
@@ -144,14 +216,35 @@ function AirdropClaimsContent() {
 	const claimMutation = useClaimAirdropMutation(wallet, activeSigner);
 	const claimAllMutation = useClaimAllAirdropsMutation(wallet, activeSigner);
 
-	const airdrops = useMemo(
-		() => claimsData?.airdrops ?? [],
-		[claimsData?.airdrops]
-	);
+	// Local overlay so a successful claim shows its claimed state and tx hash
+	// immediately, even before the refetch returns.
+	const [claimedOverrides, setClaimedOverrides] = useState<
+		Record<string, { amount: number; claimedAt: string; txHash: string }>
+	>({});
+
+	const airdrops = useMemo(() => {
+		const source = claimsData?.airdrops ?? [];
+		return source.map(airdrop => {
+			const override = claimedOverrides[airdrop.id];
+			if (!override || airdrop.claimed) return airdrop;
+			return {
+				...airdrop,
+				claimed: true,
+				receivedAmount: override.amount,
+				claimedAt: override.claimedAt,
+				claimTxHash: override.txHash,
+			};
+		});
+	}, [claimsData?.airdrops, claimedOverrides]);
 
 	const unclaimed = useMemo(
 		() => airdrops.filter(a => !a.claimed),
 		[airdrops]
+	);
+
+	const claimable = useMemo(
+		() => airdrops.filter(a => isAirdropClaimable(a, nowMs)),
+		[airdrops, nowMs]
 	);
 
 	const claimed = useMemo(
@@ -187,15 +280,56 @@ function AirdropClaimsContent() {
 	const claimInProgress =
 		claimMutation.isPending || claimAllMutation.isPending;
 
-	const handleClaim = (airdropId: string) => {
-		claimMutation.mutate({ airdropId });
+	const handleClaim = (airdrop: AirdropAllocation) => {
+		const amount = getClaimableAmount(airdrop);
+		claimMutation.mutate(
+			{
+				airdropId: airdrop.id,
+				snapshotId: airdrop.snapshotId ?? airdrop.id,
+				proof: airdrop.proof ?? [],
+				claimableAmount: amount,
+			},
+			{
+				onSuccess: result => {
+					setClaimedOverrides(prev => ({
+						...prev,
+						[airdrop.id]: {
+							amount,
+							claimedAt: new Date().toISOString(),
+							txHash: result.hash,
+						},
+					}));
+				},
+			}
+		);
 	};
 
 	const handleClaimAll = () => {
-		if (unclaimed.length === 0) return;
-		claimAllMutation.mutate(
-			unclaimed.map(airdrop => ({ airdropId: airdrop.id }))
-		);
+		if (claimable.length === 0) return;
+		const variables = claimable.map(airdrop => ({
+			airdropId: airdrop.id,
+			snapshotId: airdrop.snapshotId ?? airdrop.id,
+			proof: airdrop.proof ?? [],
+			claimableAmount: getClaimableAmount(airdrop),
+		}));
+		claimAllMutation.mutate(variables, {
+			onSuccess: result => {
+				const claimedAt = new Date().toISOString();
+				setClaimedOverrides(prev => {
+					const next = { ...prev };
+					variables.forEach((variable, index) => {
+						const txHash = result.hashes[index];
+						if (!txHash) return;
+						next[variable.airdropId] = {
+							amount: variable.claimableAmount,
+							claimedAt,
+							txHash,
+						};
+					});
+					return next;
+				});
+			},
+		});
 	};
 
 	return (
@@ -223,8 +357,8 @@ function AirdropClaimsContent() {
 					</h1>
 					<p className="mt-2 max-w-lg text-sm text-white/50">
 						View every airdrop allocated to the creator keys you hold,
-						based on each campaign&apos;s holder snapshot, and claim them
-						individually or all at once.
+						check your eligibility from each holder snapshot, and claim
+						your share on-chain.
 					</p>
 				</header>
 
@@ -244,14 +378,14 @@ function AirdropClaimsContent() {
 					</section>
 				)}
 
-				{/* Available airdrops */}
+				{/* Airdrops */}
 				{isConnected && (
 					<section data-testid="airdrop-claims-section">
 						<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 							<h2 className="text-lg font-bold text-white">
-								Available airdrops
+								Your airdrops
 							</h2>
-							{unclaimed.length > 0 && (
+							{claimable.length > 0 && (
 								<Button
 									size="sm"
 									onClick={handleClaimAll}
@@ -261,7 +395,7 @@ function AirdropClaimsContent() {
 								>
 									{claimAllMutation.isPending
 										? 'Claiming…'
-										: `Claim All (${unclaimed.length})`}
+										: `Claim All (${claimable.length})`}
 								</Button>
 							)}
 						</div>
@@ -357,6 +491,7 @@ function AirdropClaimsContent() {
 											airdrop={airdrop}
 											onClaim={handleClaim}
 											isClaiming={claimInProgress}
+											nowMs={nowMs}
 										/>
 									))}
 								</div>
@@ -375,7 +510,7 @@ function AirdropClaimsContent() {
 									className="size-4 text-white/40"
 									aria-hidden="true"
 								/>
-								Claim history
+								Claimed airdrops
 							</h2>
 							<div className="space-y-3">
 								{claimed.map(airdrop => (
@@ -388,17 +523,38 @@ function AirdropClaimsContent() {
 										)}
 									>
 										<div className="min-w-0 flex-1">
-											<p className="truncate text-sm font-bold text-white">
-												{airdrop.keyName}
-											</p>
+											<div className="flex flex-wrap items-center gap-2">
+												<p className="truncate text-sm font-bold text-white">
+													{airdropDisplayName(airdrop)}
+												</p>
+												<span
+													data-testid={`airdrop-claimed-${airdrop.id}`}
+													className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300"
+												>
+													<CheckCircle2
+														className="size-3"
+														aria-hidden="true"
+													/>
+													Claimed
+												</span>
+											</div>
 											<span className="mt-1 block text-xs text-white/40">
 												Snapshot{' '}
 												{formatClaimDate(airdrop.snapshotDate)}
 											</span>
+											<span className="mt-1 block truncate font-mono text-[11px] text-white/40">
+												Tx:{' '}
+												<span
+													data-testid={`airdrop-tx-hash-${airdrop.id}`}
+													className="text-white/60"
+												>
+													{airdrop.claimTxHash ?? '—'}
+												</span>
+											</span>
 										</div>
 										<div className="flex flex-col items-start sm:items-end">
 											<span className="text-[10px] font-bold uppercase tracking-widest text-white/30">
-												Received
+												Claimed amount
 											</span>
 											<span
 												data-testid={`airdrop-received-${airdrop.id}`}
@@ -406,7 +562,7 @@ function AirdropClaimsContent() {
 											>
 												{formatXlm(
 													airdrop.receivedAmount ??
-														airdrop.userAllocation
+														getClaimableAmount(airdrop)
 												)}
 											</span>
 										</div>

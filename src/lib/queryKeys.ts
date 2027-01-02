@@ -13,7 +13,7 @@ import type {
 	ProtocolTimeRange,
 	LeaderboardMetric,
 } from '@/services/analytics.service';
-import type { KeyHolderLeaderboardMetric } from '@/services/keyLeaderboard.service';
+import type { KeyHolderLeaderboardTab } from '@/services/keyLeaderboard.service';
 import type { ReferralHoldFilters } from '@/services/adminReferralHolds.service';
 
 export const queryKeys = {
@@ -102,6 +102,8 @@ export const queryKeys = {
 			['creators', creatorId, 'snapshot-history', range] as const,
 		reputation: (creatorId: string) =>
 			['creators', creatorId, 'reputation'] as const,
+		holderReputation: (creatorId: string) =>
+			['creators', creatorId, 'holder-reputation'] as const,
 		priceFloor: (creatorId: string) =>
 			['creators', creatorId, 'price-floor'] as const,
 		// Optional wallet scopes the cache per connected wallet (#915); omit it
@@ -125,6 +127,7 @@ export const queryKeys = {
 				: (['creators', creatorId, 'lockup'] as const),
 		whitelist: (creatorId: string) =>
 			['creators', creatorId, 'whitelist'] as const,
+		roles: (creatorId: string) => ['creators', creatorId, 'roles'] as const,
 		earlyIncentive: (creatorId: string) =>
 			['creators', creatorId, 'early-incentive'] as const,
 		secondaryPrices: (creatorId: string, range: string) =>
@@ -387,8 +390,8 @@ export const queryKeys = {
 		all: () => ['analytics', 'keys', 'leaderboard'] as const,
 		byMetric: (metric: LeaderboardMetric = 'volume') =>
 			['analytics', 'keys', 'leaderboard', metric] as const,
-		holders: (keyId: string, metric: KeyHolderLeaderboardMetric = 'volume') =>
-			['keys', keyId, 'leaderboard', metric] as const,
+		holders: (keyId: string, tab: KeyHolderLeaderboardTab = 'volume') =>
+			['keys', keyId, 'leaderboard', tab] as const,
 	},
 	// Creator earnings dashboard with per-stream claim state (#1258).
 	creatorEarnings: {

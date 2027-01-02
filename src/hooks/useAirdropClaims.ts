@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
-import { fetchAirdropClaims } from '@/services/airdropClaims.service';
+import {
+	fetchAirdropClaims,
+	type AirdropClaimsResponse,
+} from '@/services/airdropClaims.service';
 import { airdropContractService } from '@/services/airdropContract.service';
 import type { Signer } from '@/lib/signing/types';
 import showToast from '@/utils/toast.util';
@@ -28,6 +31,39 @@ export function useAirdropClaims(wallet: string) {
 export interface ClaimAirdropVariables {
 	/** Airdrop id being claimed, forwarded to the contract call. */
 	airdropId: string;
+	/** Snapshot id that determined eligibility, sent to the contract. */
+	snapshotId: string;
+	/** Merkle proof of the wallet's snapshot balance, sent to the contract. */
+	proof: string[];
+	/** Amount claimed, used to update the cached claim state. */
+	claimableAmount?: number;
+}
+
+function markAirdropsClaimed(
+	previous: AirdropClaimsResponse | undefined,
+	claims: Array<{ airdropId: string; claimableAmount?: number; txHash: string }>
+): AirdropClaimsResponse | undefined {
+	if (!previous) return previous;
+	const byId = new Map(claims.map(claim => [claim.airdropId, claim]));
+	const claimedAt = new Date().toISOString();
+
+	return {
+		...previous,
+		airdrops: previous.airdrops.map(airdrop => {
+			const claim = byId.get(airdrop.id);
+			if (!claim) return airdrop;
+			return {
+				...airdrop,
+				claimed: true,
+				receivedAmount:
+					claim.claimableAmount ??
+					airdrop.claimableAmount ??
+					airdrop.userAllocation,
+				claimedAt: airdrop.claimedAt ?? claimedAt,
+				claimTxHash: claim.txHash,
+			};
+		}),
+	};
 }
 
 /**
@@ -43,6 +79,8 @@ export function useClaimAirdropMutation(wallet: string, signer: Signer | null) {
 			requireTransactionHash(
 				await airdropContractService.claimAirdrop({
 					airdropId: variables.airdropId,
+					snapshotId: variables.snapshotId,
+					proof: variables.proof,
 					wallet,
 					signer,
 				})
@@ -50,7 +88,18 @@ export function useClaimAirdropMutation(wallet: string, signer: Signer | null) {
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: result => {
+		onSuccess: (result, variables) => {
+			queryClient.setQueryData<AirdropClaimsResponse>(
+				queryKeys.airdropClaims.list(wallet),
+				previous =>
+					markAirdropsClaimed(previous, [
+						{
+							airdropId: variables.airdropId,
+							claimableAmount: variables.claimableAmount,
+							txHash: result.hash,
+						},
+					])
+			);
 			showToast.transactionSuccess(
 				'Airdrop claimed',
 				undefined,
@@ -97,10 +146,12 @@ export function useClaimAllAirdropsMutation(
 			}
 			const hashes: string[] = [];
 
-			for (const { airdropId } of variables) {
+			for (const { airdropId, snapshotId, proof } of variables) {
 				const result = requireTransactionHash(
 					await airdropContractService.claimAirdrop({
 						airdropId,
+						snapshotId,
+						proof,
 						wallet,
 						signer,
 					})
@@ -117,7 +168,25 @@ export function useClaimAllAirdropsMutation(
 		onError: error => {
 			showToast.error(getSignatureErrorMessage(error));
 		},
-		onSuccess: result => {
+		onSuccess: (result, variables) => {
+			queryClient.setQueryData<AirdropClaimsResponse>(
+				queryKeys.airdropClaims.list(wallet),
+				previous =>
+					markAirdropsClaimed(
+						previous,
+						variables.flatMap((variable, index) => {
+							const txHash = result.hashes[index];
+							if (!txHash) return [];
+							return [
+								{
+									airdropId: variable.airdropId,
+									claimableAmount: variable.claimableAmount,
+									txHash,
+								},
+							];
+						})
+					)
+			);
 			showToast.transactionSuccess(
 				result.claimed === 1 ? 'Airdrop claimed' : 'Airdrops claimed',
 				`${result.claimed} transaction${result.claimed === 1 ? '' : 's'} submitted`,

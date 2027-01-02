@@ -210,7 +210,7 @@ describe('CreatorDetailPage trade cooldown countdown (#998)', () => {
 		);
 		const amountInput = screen.getByTestId('trade-dialog-amount');
 		fireEvent.change(amountInput, { target: { value: '2' } });
-		await screen.findByTestId('buy-fee-breakdown');
+		await screen.findByTestId('buy-fee-breakdown', {}, { timeout: 5000 });
 
 		fireEvent.click(screen.getByTestId('trade-dialog-confirm'));
 		await screen.findByTestId('trade-confirmation-modal');

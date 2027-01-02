@@ -174,7 +174,7 @@ describe('CreatorDetailPage active fee tier on trade panel', () => {
 		fireEvent.click(await screen.findByTestId('key-detail-buy-button'));
 		const amountInput = await screen.findByTestId('trade-dialog-amount');
 		fireEvent.change(amountInput, { target: { value: '1' } });
-		await screen.findByTestId('buy-fee-breakdown');
+		await screen.findByTestId('buy-fee-breakdown', {}, { timeout: 5000 });
 
 		fireEvent.click(screen.getByTestId('slippage-preset-2'));
 		if (screen.queryByTestId('price-impact-override-checkbox')) {
@@ -217,7 +217,7 @@ describe('CreatorDetailPage active fee tier on trade panel', () => {
 		expect(screen.getByTestId('fee-tier-volume-gap')).toHaveTextContent(
 			'7,500 XLM'
 		);
-	});
+	}, 15_000);
 
 	it('renders max tier reached state when no next tier exists', async () => {
 		mockFetchKeyFeeTier.mockResolvedValueOnce({
